@@ -7,9 +7,28 @@
 
 html,
 body {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+
   @apply bg-white dark:bg-gray-950;
 
   @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
+    color-scheme: light;
   }
+}
+
+.log-reg-input{
+  @apply h-[45px] rounded-[10px] border-1 border-gray-300 focus:ring-[#7b2cbf] focus:ring-1 focus:outline-none px-[1rem];
+}
+
+button{
+  cursor: pointer;
+}
+button:hover{
+  @apply scale-102  duration-200 ease-in-out;
+}
+
+button:active{
+  @apply scale-95 duration-100 ease-in-out;
 }

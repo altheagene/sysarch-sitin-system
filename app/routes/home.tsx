@@ -1,13 +1,16 @@
 import type { Route } from "./+types/home";
+import Landing from "./landing";
 import { Welcome } from "../welcome/welcome";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
+    { title: "Sit-In System" },
     { name: "description", content: "Welcome to React Router!" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  return (
+      <Landing />
+  )
 }
