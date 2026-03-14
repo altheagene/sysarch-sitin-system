@@ -10,17 +10,17 @@ export default function Login(){
         <div className="flex">
             <Side />
             <div className="flex-[1.2] bg-white flex flex-col h-screen items-center">
-                <div className=" max-w-[600px] w-full pt-[3rem] px-[2rem] relative">
-                    <div className="bg-gray-100 rounded-[50%] h-[40px] w-[40px]  absolute right-[2rem] top-[3rem] flex items-center justify-center">
-                        <Link to={'/'} className="text-[#85409D] font-bold">x</Link>
+                <div className=" max-w-[600px] w-full pt-[3rem] px-[2rem]">
+                    <div className="bg-gray-100 rounded-[50%] h-[40px] w-[40px]  absolute right-[3rem] top-[2rem] flex items-center justify-center">
+                        <Link to={'/'} className="bi bi-close text-[#85409D] font-bold w-full block text-center">X</Link>
                     </div>
                     <div  className="mb-[2.5rem] border border-[#E5E7EB] dm-font bg-[#F9FAFB] rounded-[5px]">
                         <ul className="flex text-md font-semibold p-[0.3rem] text-center">
                             <li className=" bg-[#2D1B69] text-white flex-1 rounded-[5px] p-[0.4rem]">
-                                <Link to={'/login'} className="w-full">Login</Link>
+                                <Link to={'/login'} className="block w-full">Login</Link>
                             </li>
                             <li className="flex-1 p-[0.4rem] opacity-25">
-                                <Link to={'/register'} className="w-full">Register</Link>
+                                <Link to={'/register'} className="block w-full">Register</Link>
                             </li>
                         </ul>
                     </div>
