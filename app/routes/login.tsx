@@ -1,29 +1,33 @@
 import Side from "~/components/logregside"
 import { Link } from "react-router"
+import { useState } from "react";
 
 export default function Login(){
+
+    const [showPass, setShowPass] = useState(false);
+
     return(
         <div className="flex">
             <Side />
-            <div className="flex-[1.5] bg-white flex flex-col h-screen items-center">
-                <div className=" max-w-[700px] w-full pt-[3rem] px-[2rem] relative">
+            <div className="flex-[1.2] bg-white flex flex-col h-screen items-center">
+                <div className=" max-w-[600px] w-full pt-[3rem] px-[2rem] relative">
                     <div className="bg-gray-100 rounded-[50%] h-[40px] w-[40px]  absolute right-[2rem] top-[3rem] flex items-center justify-center">
                         <Link to={'/'} className="text-[#85409D] font-bold">x</Link>
                     </div>
-                    <div className="mb-[2.5rem]">
-                        <ul className="flex gap-[2rem] text-xl font-semibold">
-                            <li className="border-b-[5px] border-[#FFD150]">
-                                <Link to={'/login'}>Login</Link>
+                    <div  className="mb-[2.5rem] border border-[#E5E7EB] dm-font bg-[#F9FAFB] rounded-[5px]">
+                        <ul className="flex text-md font-semibold p-[0.3rem] text-center">
+                            <li className=" bg-[#2D1B69] text-white flex-1 rounded-[5px] p-[0.4rem]">
+                                <Link to={'/login'} className="w-full">Login</Link>
                             </li>
-                            <li>
-                                <Link to={'/register'}>Register</Link>
+                            <li className="flex-1 p-[0.4rem] opacity-25">
+                                <Link to={'/register'} className="w-full">Register</Link>
                             </li>
                         </ul>
                     </div>
 
-                    <div className="mb-[2.5rem]">
+                    <div className="mb-[2.5rem] dm-font text-[#1A1033]">
                         <h3 className="text-2xl font-bold">Welcome Back!</h3>
-                        <p>Please enter your credentials to log in.</p>
+                        <p className="opacity-75">Please enter your credentials to log in.</p>
                     </div>
 
                     <form method="POST" className="flex flex-col gap-[1.5rem]">
@@ -34,12 +38,18 @@ export default function Login(){
 
                         <div  className="flex flex-col gap-1">
                             <label htmlFor="password">Password</label>
-                            <input type="password" id="password" name="password" className="log-reg-input" />
+                            <div className="relative">
+                                <input type={showPass ? 'text' : 'password'} 
+                                        id="password" 
+                                        name="password" 
+                                        className="log-reg-input w-full" />
+                                <span className={`bi ${showPass ? 'bi-eye-slash' : 'bi-eye'} absolute right-[1rem] top-[0.7rem]`}></span>
+                            </div>
                         </div>
 
                         <div className="flex flex-col gap-[1rem]">
-                            <button type="button" className="w-full h-[45px] bg-[#85409D] text-white py-2 rounded-[25px]">Login</button>
-                            <button type="button" className="w-full h-[45px] border-1 border-gray-500  py-2 rounded-[25px]">Register</button>
+                            <button type="button" className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
+                            <button type="button" className="w-full h-[45px] border-1 border-gray-500  py-2 rounded-[10px]">Register</button>
                         </div>
                     </form>
                 </div>  
@@ -47,3 +57,5 @@ export default function Login(){
         </div>
     )
 }
+
+// purple = #85409D

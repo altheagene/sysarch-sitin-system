@@ -19,9 +19,24 @@ body {
 }
 
 .log-reg-input{
-  @apply h-[45px] rounded-[10px] border-1 border-gray-300 focus:ring-[#7b2cbf] focus:ring-1 focus:outline-none px-[1rem];
+  @apply h-[45px] bg-[#F9FAFB] rounded-[10px] border-1 border-gray-300 focus:ring-[#7b2cbf] focus:ring-1 focus:outline-none px-[1rem];
 }
 
+label{
+  @apply text-[0.80rem] uppercase tracking-wider font-medium
+}
+
+li{
+  transition: 0.3s ease-in;
+}
+
+.inputs-div{
+  @apply flex flex-col gap-1
+}
+
+input, option, button{
+  font-family: 'DM Sans', sans-serif;
+}
 button{
   cursor: pointer;
 }
@@ -31,4 +46,8 @@ button:hover{
 
 button:active{
   @apply scale-95 duration-100 ease-in-out;
+}
+
+.dm-font{
+  font-family: "DM Sans", sans-serif;
 }
