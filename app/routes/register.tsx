@@ -9,6 +9,7 @@ export default function Register(){
     const [confirmPassShow, setConfirmPassShow] = useState(false);
     const [passwordMatch, setPasswordMatch] = useState(false);
     const [invalidEmail, setInvalidEmail] = useState(false);
+    const [missingFields, setMissingFields] = useState(false);
 
     const [registerInfo, setRegisterInfo] = useState({
         firstName: '',
@@ -16,7 +17,7 @@ export default function Register(){
         lastName: '',
         email: '',
         address: '',
-        idNum: '',
+        idNum : 0,
         course: '',
         level: '',
         password: ''
@@ -55,11 +56,15 @@ export default function Register(){
         //loop thru input fields and check validity
         setRegisterInfo(prev => ({...prev, password: password}))
         Object.keys(registerInfo).forEach( key => {
+            
+        })
+
+        for(const key of Object.keys(registerInfo) as (keyof typeof registerInfo)[]){
             const value = registerInfo[key as keyof typeof registerInfo];
             
-            if(key){
+            if(typeof(value) == "string"){
                 if(value.trim().length == 0){
-                    console.log('Missing fields!')
+                    setMissingFields(true)
                     return false;
                 }
             }
@@ -78,16 +83,19 @@ export default function Register(){
             }
 
             
-        })
+        }
 
+        setMissingFields(false)
         return true;
     }
 
     function submitForm(){
         const check = checkFields();
-
+        console.log(check)
         if(check){
             console.log('All inputs are valid!')
+        }else{
+            
         }
     }
     
@@ -118,10 +126,10 @@ export default function Register(){
                     </div>
                     
                     <form action="" className="flex flex-col gap-[1.3rem]">
-                      
+                      {missingFields && <p className="text-red-500">Please fill out all required fields!</p>}
                         <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">First Name</label>
+                                <label htmlFor="">First Name <span className="text-red-500">*</span></label>
                                 <input 
                                     className="log-reg-input"
                                     value={registerInfo.firstName}
@@ -130,7 +138,7 @@ export default function Register(){
                             </div>
 
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">Middle Name</label>
+                                <label htmlFor="">Middle Name <span className="text-red-500">*</span></label>
                                 <input 
                                     className="log-reg-input" 
                                     onChange={(e) => setRegisterInfo(prev => ({...prev, middleName: e.target.value.trim()}))}
@@ -140,7 +148,7 @@ export default function Register(){
                         
 
                         <div className="inputs-div flex-1">
-                            <label htmlFor="">Last Name</label>
+                            <label htmlFor="">Last Name<span className="text-red-500">*</span></label>
                             <input 
                                 className="log-reg-input" 
                                 onChange={(e) => setRegisterInfo(prev => ({...prev, lastName : e.target.value.trim()}))}
@@ -148,7 +156,7 @@ export default function Register(){
                         </div> 
 
                         <div className="inputs-div flex-1">
-                            <label htmlFor="">Address</label>
+                            <label htmlFor="">Address <span className="text-red-500">*</span></label>
                             <input 
                                 className="log-reg-input" 
                                 onChange={(e) => setRegisterInfo(prev => ({...prev, address: e.target.value.trim()}))}
@@ -156,16 +164,17 @@ export default function Register(){
                         </div> 
 
                         <div className="inputs-div flex-1">
-                            <label htmlFor="">ID Number</label>
+                            <label htmlFor="">ID Number <span className="text-red-500">*</span></label>
                             <input 
+                                type="number"
                                 className="log-reg-input" 
-                                onChange={(e) => setRegisterInfo(prev => ({...prev, idNum: e.target.value.trim()}))}
+                                onChange={(e) => setRegisterInfo(prev => ({...prev, idNum: Number(e.target.value)}))}
                                 required/>
                         </div>
 
                         <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">Course</label>
+                                <label htmlFor="">Course <span className="text-red-500">*</span></label>
                                 <select 
                                     className="log-reg-input" 
                                     onChange={(e) => setRegisterInfo(prev => ({...prev, course: e.target.value.trim()}))}
@@ -178,7 +187,7 @@ export default function Register(){
                             </div>
 
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">Level</label>
+                                <label htmlFor="">Level <span className="text-red-500">*</span></label>
                                 <select 
                                     className="log-reg-input" 
                                     onChange={(e) => setRegisterInfo(prev => ({...prev, level: e.target.value.trim()}))}
@@ -192,7 +201,7 @@ export default function Register(){
                             </div>  
                         </div> 
                         <div className="inputs-div flex-1">
-                            <label htmlFor="">Email</label>
+                            <label htmlFor="">Email <span className="text-red-500">*</span></label>
                             <input 
                                 type="email" 
                                 className="log-reg-input" 
@@ -206,7 +215,7 @@ export default function Register(){
                         </div>
                          <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">Password</label>
+                                <label htmlFor="">Password <span className="text-red-500">*</span></label>
                                 <div className="relative">
                                     <input 
                                         className="log-reg-input w-full"
@@ -220,7 +229,7 @@ export default function Register(){
                             </div>
 
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">Confirm Password</label>
+                                <label htmlFor="">Confirm Password <span className="text-red-500">*</span></label>
                                 <div className="relative">
                                     <input 
                                         onChange={(e) => setConfirmPass(e.target.value)}
