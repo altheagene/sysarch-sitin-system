@@ -36,35 +36,35 @@ export default function Register(){
                         <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
                                 <label htmlFor="">First Name</label>
-                                <input className="log-reg-input"/>
+                                <input className="log-reg-input" required/>
                             </div>
 
                             <div className="inputs-div flex-1">
                                 <label htmlFor="">Middle Name</label>
-                                <input className="log-reg-input"/>
+                                <input className="log-reg-input" required/>
                             </div>  
                         </div> 
                         
 
                         <div className="inputs-div flex-1">
                             <label htmlFor="">Last Name</label>
-                            <input className="log-reg-input"/>
+                            <input className="log-reg-input" required/>
                         </div> 
 
                         <div className="inputs-div flex-1">
                             <label htmlFor="">Address</label>
-                            <input className="log-reg-input"/>
+                            <input className="log-reg-input" required/>
                         </div> 
 
                         <div className="inputs-div flex-1">
                             <label htmlFor="">ID Number</label>
-                            <input className="log-reg-input"/>
+                            <input className="log-reg-input" required/>
                         </div>
 
                         <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
                                 <label htmlFor="">Course</label>
-                                <select className="log-reg-input">
+                                <select className="log-reg-input" required>
                                     <option value="" className="disabled selected hidden">Select your course</option>
                                     <option value='BSIT'>Information Technology</option>
                                     <option value="BSCS">Computer Science</option>
@@ -73,7 +73,7 @@ export default function Register(){
 
                             <div className="inputs-div flex-1">
                                 <label htmlFor="">Level</label>
-                                <select className="log-reg-input">
+                                <select className="log-reg-input" required>
                                     <option value="" className="disabled selected hidden">Year Level</option>
                                     <option value='1'>1</option>
                                     <option value="2">2</option>
@@ -84,13 +84,13 @@ export default function Register(){
                         </div> 
                         <div className="inputs-div flex-1">
                             <label htmlFor="">Email</label>
-                            <input className="log-reg-input"/>
+                            <input type="email" className="log-reg-input" required/>
                         </div>
                          <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
                                 <label htmlFor="">Password</label>
                                 <div className="relative">
-                                    <input className="log-reg-input w-full" type={origPassShow ? 'text' : 'password'}></input>
+                                    <input className="log-reg-input w-full" type={origPassShow ? 'text' : 'password'} required></input>
                                     <span
                                         onClick={() => setOrigPassShow(!origPassShow)}
                                         className={`bi ${ origPassShow ? 'bi-eye-slash' : 'bi-eye'} absolute right-[1rem] top-[0.6rem] hover:cursor-pointer`}></span> 
@@ -100,7 +100,7 @@ export default function Register(){
                             <div className="inputs-div flex-1">
                                 <label htmlFor="">Confirm Password</label>
                                 <div className="relative">
-                                    <input className="log-reg-input w-full" type={confirmPassShow ? 'text' : "password"}></input>
+                                    <input className="log-reg-input w-full" type={confirmPassShow ? 'text' : "password"} required></input>
                                     <span 
                                         onClick={() => setConfirmPassShow(!confirmPassShow)}
                                         className={`bi ${ confirmPassShow ? 'bi-eye-slash' : 'bi-eye'} absolute right-[1rem] top-[0.6rem] hover:cursor-pointer`}></span> 
@@ -109,7 +109,7 @@ export default function Register(){
                         </div> 
 
                         <div className="mt-[2rem] flex flex-col gap-[1rem]">
-                            <button type="button" className="w-full rounded-[10px] text-white bg-[#2D1B69] h-[45px]">
+                            <button type="submit" className="w-full rounded-[10px] text-white bg-[#2D1B69] h-[45px]">
                                 Register
                             </button>
 

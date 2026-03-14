@@ -33,7 +33,7 @@ export default function Login(){
                     <form method="POST" className="flex flex-col gap-[1.5rem]">
                         <div className="flex flex-col gap-1">
                             <label htmlFor="email">Email</label>
-                            <input type="email" id="email" name="email" className="log-reg-input"/>
+                            <input type="email" id="email" name="email" className="log-reg-input" required/>
                         </div>
 
                         <div  className="flex flex-col gap-1">
@@ -42,13 +42,15 @@ export default function Login(){
                                 <input type={showPass ? 'text' : 'password'} 
                                         id="password" 
                                         name="password" 
-                                        className="log-reg-input w-full" />
-                                <span className={`bi ${showPass ? 'bi-eye-slash' : 'bi-eye'} absolute right-[1rem] top-[0.7rem]`}></span>
+                                        className="log-reg-input w-full" required/>
+                                <span
+                                    onClick={() => setShowPass(!showPass)}
+                                    className={`bi ${showPass ? 'bi-eye-slash' : 'bi-eye'} absolute right-[1rem] top-[0.7rem] hover:cursor-pointer`}></span>
                             </div>
                         </div>
 
-                        <div className="flex flex-col gap-[1rem]">
-                            <button type="button" className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
+                        <div className="flex flex-col gap-[1rem] mt-[3rem]">
+                            <button type="submit" className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
                             <button type="button" className="w-full h-[45px] border-1 border-gray-500  py-2 rounded-[10px]">Register</button>
                         </div>
                     </form>
