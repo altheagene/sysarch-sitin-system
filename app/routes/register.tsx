@@ -2,9 +2,10 @@ import Side from "~/components/logregside"
 import { Link } from "react-router"
 import { use, useState } from "react"
 import { useEffect } from "react";
+import { useNavigate } from "react-router";
 
 export default function Register(){
-
+    const navigate = useNavigate();
     const [origPassShow, setOrigPassShow] = useState(false);
     const [confirmPassShow, setConfirmPassShow] = useState(false);
     const [passwordMatch, setPasswordMatch] = useState(false);
@@ -40,6 +41,7 @@ export default function Register(){
        }else{
         setPasswordMatch(false);
        }
+       setRegisterInfo(prev => ({...prev, password: password}))
     }, [password]);
 
     useEffect(() => {
@@ -50,11 +52,11 @@ export default function Register(){
         }else{
             setInvalidEmail(false)
         }
-    }, [registerInfo])
+    }, [registerInfo.email])
 
     function checkFields(){
         //loop thru input fields and check validity
-        setRegisterInfo(prev => ({...prev, password: password}))
+        
         Object.keys(registerInfo).forEach( key => {
             
         })
@@ -89,13 +91,21 @@ export default function Register(){
         return true;
     }
 
-    function submitForm(){
+    async function submitForm(){
         const check = checkFields();
         console.log(check)
         if(check){
-            console.log('All inputs are valid!')
-        }else{
-            
+            console.log('All inputs are valid!');
+
+            const data = await fetch('http://127.0.0.1:5000/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type' : 'application/json'
+                },
+                body: JSON.stringify(registerInfo)
+            }).then(res => res.json())
+
+            console.log(data);
         }
     }
     

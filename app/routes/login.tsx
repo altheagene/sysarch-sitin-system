@@ -1,11 +1,30 @@
 import Side from "~/components/logregside"
 import { Link } from "react-router"
-import { useState } from "react";
+import { use, useState } from "react";
+import { useNavigate } from "react-router";
 
 export default function Login(){
-
+    const navigate = useNavigate();
     const [showPass, setShowPass] = useState(false);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [invalid, setInvalid] = useState(false);
 
+    async function submitLogin(){
+         const data = await fetch('http://127.0.0.1:5000/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type' : 'application/json'
+                },
+                body: JSON.stringify({email: email, password:password})
+            }).then(res => res.json())
+
+            if(data.success){
+                navigate('/userdashboard', { state: { email: email, password: password } })
+            }else{
+                setInvalid(true);
+            }
+    }
     return(
         <div className="flex">
             <Side />
@@ -31,16 +50,23 @@ export default function Login(){
                     </div>
 
                     <form method="POST" className="flex flex-col gap-[1.5rem]">
+                        {
+                            invalid && <p className="text-red-500">Invalid Credentials!</p>
+                        }
+                        
                         <div className="flex flex-col gap-1">
                             <label htmlFor="email">Email</label>
-                            <input type="email" id="email" name="email" className="log-reg-input" required/>
+                            <input 
+                                onChange={(e) => setEmail(e.target.value)}
+                                type="email" id="email" name="email" className="log-reg-input"  required/>
                         </div>
 
                         <div  className="flex flex-col gap-1">
                             <label htmlFor="password">Password</label>
                             <div className="relative">
                                 <input type={showPass ? 'text' : 'password'} 
-                                        id="password" 
+                                        id="password"
+                                         onChange={(e) => setPassword(e.target.value)} 
                                         name="password" 
                                         className="log-reg-input w-full" required/>
                                 <span
@@ -50,7 +76,10 @@ export default function Login(){
                         </div>
 
                         <div className="flex flex-col gap-[1rem] mt-[3rem]">
-                            <button type="submit" className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
+                            <button 
+                                onClick={() => submitLogin()}
+                                type="button" 
+                                className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
                             <button type="button" className="w-full h-[45px] border-1 border-gray-500  py-2 rounded-[10px]">Register</button>
                         </div>
                     </form>
