@@ -1,10 +1,28 @@
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router";
 import Navbar from "~/components/navbar";
+import { useLocation } from "react-router";
+
 
 export default function UserUI(){
+    const location = useLocation();
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    const [userInfo, setUserInfo] = useState(null); 
+    useEffect(() => {
 
-    //style
-    
+        const token = sessionStorage.getItem('token')
+        console.log(token)
+        fetch('http://127.0.0.1:5000/getaccinfo',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type' : 'application/json',
+                    'Authorization' : `Bearer ${token}`
+                },
+                body: JSON.stringify({email: user.email, role: user.role})
+            }
+        ).then(res => res.json()).then(data => setUserInfo(data));
+    }, []);
     return(
         <div className="main-div dm-font">
             <Navbar chosen="dashboard"/>
@@ -21,11 +39,11 @@ export default function UserUI(){
                                 <img></img>
                             </div>
                             <div className="">
-                                <p className="text-xl font-semibold">Juan Dela Cruz</p>
-                                <p className="opacity-60 font-medium text-sm">Student ID: 23827876</p>
+                                <p className="text-xl font-semibold">{userInfo?.first_name} {userInfo?.middle_name} {userInfo?.last_name}</p>
+                                <p className="opacity-60 font-medium text-sm">Student ID: {userInfo?.id_num}</p>
                                 <div className="flex gap-[0.7rem] font-semibold text-[0.8rem] mt-[0.7rem]">
-                                    <p className="flex items-center justify-center h-[30px] text-[#4A2C8F] bg-[#EDE9FB] px-[0.8rem] rounded-[20px]">Computer Science</p>
-                                    <p className="flex items-center justify-center h-[30px] text-[#E8B400] bg-[#F5C518]/20 px-[0.8rem] rounded-[20px]">3rd Year</p>
+                                    <p className="flex items-center justify-center h-[30px] text-[#4A2C8F] bg-[#EDE9FB] px-[0.8rem] rounded-[20px]">{userInfo?.course}</p>
+                                    <p className="flex items-center justify-center h-[30px] text-[#E8B400] bg-[#F5C518]/20 px-[0.8rem] rounded-[20px]">Year {userInfo?.level}</p>
                                 </div>
                             </div>
                             <div className="flex flex-col gap-[0.7rem]">
@@ -35,7 +53,7 @@ export default function UserUI(){
                                     </div>
                                     <div className="flex flex-col">
                                         <p className="text-xs">Email</p>
-                                        <p className="font-medium">juandelacruz@gmail.com</p>
+                                        <p className="font-medium">{userInfo?.email}</p>
                                     </div>
                                 </div>
 
@@ -45,7 +63,7 @@ export default function UserUI(){
                                     </div>
                                     <div className="flex flex-col">
                                         <p className="text-xs">Address</p>
-                                        <p className="font-medium">Paris, Texas</p>
+                                        <p className="font-medium">{userInfo?.address}</p>
                                     </div>
                                 </div>
                             </div>

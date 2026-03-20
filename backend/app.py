@@ -2,17 +2,23 @@ from flask import Flask, request, jsonify
 from sqlite3 import Row
 import sqlite3
 from flask_cors import CORS
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
+from datetime import timedelta
 
 app = Flask(__name__)
-CORS(app)
-DATABASE = "sitin_system.db"
+CORS(app, resources={r"/*": {"origins": "*"}}, supports_credentials=True, headers=["Content-Type", "Authorization"])
 
+# Secret key for JWT
+app.config["JWT_SECRET_KEY"] = "super-secret-key" 
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
+jwt = JWTManager(app)
+
+DATABASE = "sitin_system.db"
 
 def get_db():
     return sqlite3.connect(DATABASE)
 
-
-# REGISTER
+# ================= REGISTER =================
 @app.route("/register", methods=["POST"])
 def register():
     data = request.get_json()
@@ -32,9 +38,9 @@ def register():
 
     try:
         cursor.execute("""
-        INSERT INTO accounts 
-        (first_name, middle_name, last_name, email, address, id_num, course, level, password, role)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO accounts 
+            (first_name, middle_name, last_name, email, address, id_num, course, level, password, role)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (firstName, middleName, lastName, email, address, idNum, course, level, password, 'student'))
 
         conn.commit()
@@ -46,42 +52,10 @@ def register():
     finally:
         conn.close()
 
-
-# LOGIN
+# ================= LOGIN =================
 @app.route("/login", methods=["POST"])
 def login():
     data = request.json
-
-    email = data["email"]
-    password = data["password"]
-
-    conn = get_db()
-    conn.row_factory = Row
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT * FROM accounts
-        WHERE email = ? AND password = ?
-    """, (email, password))
-
-    user = cursor.fetchone()
-    conn.close()
-
-    if user:
-        user_dict = dict(user)
-        return jsonify({"message": "Login successful", "success" : True, "role" : user_dict['role']})
-    else:
-        return jsonify({"error": "Invalid email or password", "success" : False}), 401
-
-
-#GET ACCOUNT INFO
-@app.route('/getaccinfo', methods=['POST'])
-def get_acc_info():
-    data = request.get_json()
-    if not data:
-        print('what')
-        return jsonify({"error": "Invalid request"}), 400
-
     email = data.get("email")
     password = data.get("password")
 
@@ -98,10 +72,110 @@ def get_acc_info():
     conn.close()
 
     if user:
-        return jsonify(dict(user))  # <-- convert Row to dictionary
+        user_dict = dict(user)
+        # Create JWT token
+        access_token = create_access_token(identity={"email": user_dict["email"], "role": user_dict["role"]})
+        return jsonify({
+            "message": "Login successful",
+            "success": True,
+            "role": user_dict["role"],
+            "token": access_token,
+            "user" : user_dict
+        })
     else:
-        return jsonify({"error": "Invalid credentials"}), 401
+        return jsonify({"error": "Invalid email or password", "success": False}), 401
 
+# ================= GET ACCOUNT INFO =================
+@app.route('/getaccinfo', methods=['POST'])
+def get_acc_info():
+    data = request.get_json()
+    # role=data['role']
 
+    # if(role != 'admin'):
+    #      return jsonify({"error": "Invalid email or password", "success": False}), 401
+
+    email = data.get('email')
+
+    conn = get_db()
+    conn.row_factory = Row
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT * FROM accounts
+        WHERE email = ?
+    """, (email,))
+
+    user = cursor.fetchone()
+    conn.close()
+
+    if user:
+        return jsonify(dict(user))
+    else:
+        return jsonify({"error": "User not found"}), 404
+    
+
+@app.route('/updateaccinfo', methods=['POST'])
+def update_acc_info():
+    data = request.get_json()
+    email = data.get('email')
+
+    # Validate required fields
+    required_fields = ['first_name','middle_name','last_name','address','id_num','course','level']
+    if not all(field in data for field in required_fields):
+        return jsonify({'success': False, 'message': 'Missing required fields'}), 400
+
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            UPDATE accounts
+            SET first_name = ?, middle_name = ?, last_name = ?, address = ?, 
+                id_num = ?, course = ?, level = ?
+            WHERE email = ?
+        """, (
+            data['first_name'],
+            data['middle_name'],
+            data['last_name'],
+            data['address'],
+            data['id_num'],
+            data['course'],
+            data['level'],
+            email
+        ))
+        conn.commit()
+        conn.close()
+        return jsonify({'success': True, 'message': 'Profile updated successfully'})
+
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+    
+
+@app.route('/resetpassword', methods=['POST'])
+def reset_password():
+    data = request.get_json()
+    email = data.get("email")
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+
+    conn = get_db()
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    # Check current password
+    cursor.execute("SELECT * FROM accounts WHERE email=? AND password=?", (email, current_password))
+    user = cursor.fetchone()
+
+    if not user:
+        return jsonify({"success": False, "message": "Current password is incorrect"}), 400
+
+    # Update password
+    cursor.execute("UPDATE accounts SET password=? WHERE email=?", (new_password, email))
+    conn.commit()
+    conn.close()
+
+    return jsonify({"success": True, "message": "Password updated successfully"})
+
+# ================= RUN SERVER =================
 if __name__ == "__main__":
     app.run(debug=True)

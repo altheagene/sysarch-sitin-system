@@ -1,6 +1,69 @@
 import Navbar from "~/components/navbar"
 import { Link } from "react-router"
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+
 export default function EditProfile(){
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    const navigate = useNavigate();
+    const [userInfo, setUserInfo] = useState(null);
+
+    // Form state to control inputs
+    const [form, setForm] = useState({
+        first_name: "",
+        middle_name: "",
+        last_name: "",
+        email: "",
+        address: "",
+        id_num: "",
+        course: "",
+        level: ""
+    });
+
+    async function saveChanges(){
+        const response = await fetch('http://127.0.0.1:5000/updateaccinfo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)  // form state from EditProfile
+        })
+        
+        const data = await response.json()
+
+        if(data){
+            navigate('/myprofile')
+        }
+    }
+    // Fetch account info on mount
+    useEffect(() => {
+        if (!user) return;
+
+        fetch('http://127.0.0.1:5000/getaccinfo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: user.email })  // send email to backend
+        })
+        .then(res => res.json())
+        .then(data => {
+            setUserInfo(data);
+            setForm({
+                first_name: data.first_name || "",
+                middle_name: data.middle_name || "",
+                last_name: data.last_name || "",
+                email: data.email || "",
+                address: data.address || "",
+                id_num: data.id_num || "",
+                course: data.course || "",
+                level: data.level || ""
+            });
+        })
+        .catch(err => console.error(err));
+    }, []);
+
+    // Handle input changes
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setForm(prev => ({ ...prev, [name]: value }));
+    }
 
     return(
         <div className="h-dvh w-full bg-white flex dm-font">
@@ -32,61 +95,80 @@ export default function EditProfile(){
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
                             <div className="flex gap-[0.9rem]">
                                 <div className="inputs-div flex-1">
-                                    <label htmlFor="">First Name <span className="text-red-500">*</span></label>
+                                    <label>First Name <span className="text-red-500">*</span></label>
                                     <input 
                                         className="log-reg-input"
+                                        name="first_name"
+                                        value={form.first_name}
+                                        onChange={handleChange}
                                         required/>
                                 </div>
 
                                 <div className="inputs-div flex-1">
-                                    <label htmlFor="">Middle Name <span className="text-red-500">*</span></label>
+                                    <label>Middle Name <span className="text-red-500">*</span></label>
                                     <input 
                                         className="log-reg-input" 
+                                        name="middle_name"
+                                        value={form.middle_name}
+                                        onChange={handleChange}
                                         required/>
                                 </div>  
 
-                                <div className="flex gap-[0.9rem] flex-1">
-                                    <div className="inputs-div flex-1">
-                                        <label htmlFor="">Last Name <span className="text-red-500">*</span></label>
-                                        <input 
-                                            className="log-reg-input"
-                                            required/>
-                                    </div>
-                                </div> 
+                                <div className="inputs-div flex-1">
+                                    <label>Last Name <span className="text-red-500">*</span></label>
+                                    <input 
+                                        className="log-reg-input"
+                                        name="last_name"
+                                        value={form.last_name}
+                                        onChange={handleChange}
+                                        required/>
+                                </div>
                             </div> 
 
                             <div className="flex gap-[0.9rem]">
                                 <div className="inputs-div flex-1">
-                                    <label htmlFor="">Email <span className="text-red-500">*</span></label>
+                                    <label>Email <span className="text-red-500">*</span></label>
                                     <input 
                                         className="log-reg-input"
+                                        name="email"
+                                        value={form.email}
+                                        onChange={handleChange}
                                         required/>
                                 </div>
 
                                 <div className="inputs-div flex-1">
-                                    <label htmlFor="">Home Address <span className="text-red-500">*</span></label>
+                                    <label>Home Address <span className="text-red-500">*</span></label>
                                     <input 
                                         className="log-reg-input" 
+                                        name="address"
+                                        value={form.address}
+                                        onChange={handleChange}
                                         required/>
                                 </div>  
                             </div> 
                             
 
                             <div className="inputs-div flex-1">
-                                <label htmlFor="">ID Number <span className="text-red-500">*</span></label>
+                                <label>ID Number <span className="text-red-500">*</span></label>
                                 <input 
                                     type="number"
                                     className="log-reg-input" 
+                                    name="id_num"
+                                    value={form.id_num}
+                                    onChange={handleChange}
                                     required/>
                             </div>
 
                             <div className="flex gap-[0.9rem]">
                                 <div className="inputs-div flex-1">
-                                    <label htmlFor="">Course <span className="text-red-500">*</span></label>
+                                    <label>Course <span className="text-red-500">*</span></label>
                                     <select 
                                         className="log-reg-input" 
+                                        name="course"
+                                        value={form.course}
+                                        onChange={handleChange}
                                         required>
-                                        <option value="" className="disabled selected hidden opacity-75">Select your course</option>
+                                        <option value="" disabled hidden>Select your course</option>
                                         <option value='BSIT'>BS in Information Technology</option>
                                         <option value="BSCS">BS in Computer Science</option>
                                         <option value="ACT">Associate in Computer Technology</option>
@@ -94,11 +176,14 @@ export default function EditProfile(){
                                 </div>
 
                                 <div className="inputs-div flex-1">
-                                    <label htmlFor="">Level <span className="text-red-500">*</span></label>
+                                    <label>Level <span className="text-red-500">*</span></label>
                                     <select 
                                         className="log-reg-input" 
+                                        name="level"
+                                        value={form.level}
+                                        onChange={handleChange}
                                         required>
-                                        <option value="" className="disabled selected hidden">Year Level</option>
+                                        <option value="" disabled hidden>Year Level</option>
                                         <option value='1'>1</option>
                                         <option value="2">2</option>
                                         <option value="3">3</option>
@@ -109,9 +194,8 @@ export default function EditProfile(){
                         </div>
                         
                     </div>
+                    <button onClick={() => saveChanges()}>Save Changes</button>
                 </div>
-                
-                
             </div>
         </div>
     )

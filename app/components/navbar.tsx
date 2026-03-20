@@ -10,7 +10,7 @@ export default function Navbar({ chosen } : NavbarProps) {
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
       <div className="h-[15%] flex items-center justify-center font-bold text-lg">
-        My System
+        Student
       </div>
 
       <div className="h-[70%] flex flex-col gap-[0.8rem] px-[1rem]">
@@ -35,7 +35,7 @@ export default function Navbar({ chosen } : NavbarProps) {
         <div>
           <span className={spanStyle}>ACCOUNT</span>
           <ul className="mt-2 flex flex-col gap-[0.5rem]">
-            <NavListItem iconClass="bi bi-person" label="My Profile" name="my-profile" chosen={chosen} link='/profile'/>
+            <NavListItem iconClass="bi bi-person" label="My Profile" name="my-profile" chosen={chosen} link='/myprofile'/>
             <NavListItem iconClass="bi bi-gear" label="Settings" name="settings" chosen={chosen} link='/user'/>
           </ul>
         </div>

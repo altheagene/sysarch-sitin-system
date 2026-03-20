@@ -5,7 +5,7 @@ import { useLocation } from "react-router";
 export default function UserDashboard(){
 
      const location = useLocation();
-     const { email, password } = location.state as { email: string; password: string }; 
+     const { email, password, role } = location.state as { email: string; password: string: role : string }; 
      const [userInfo, setUserInfo] = useState(null); 
      useEffect(() => {
         fetch('http://127.0.0.1:5000/getaccinfo', {

@@ -10,7 +10,7 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
       <div className="h-[15%] flex items-center justify-center font-bold text-lg">
-        My System
+        Admin
       </div>
 
       <div className="h-[70%] flex flex-col gap-[0.8rem] px-[1rem]">

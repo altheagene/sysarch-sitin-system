@@ -11,19 +11,30 @@ export default function Login(){
     const [invalid, setInvalid] = useState(false);
 
     async function submitLogin(){
-         const data = await fetch('http://127.0.0.1:5000/login', {
+         const response = await fetch('http://127.0.0.1:5000/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type' : 'application/json'
                 },
                 body: JSON.stringify({email: email, password:password})
-            }).then(res => res.json())
+            })
 
-            console.log(data.user)
+            const data = await response.json();
+
+            console.log(data)
+
+            if(data.success){
+                sessionStorage.setItem('token', data.token);
+                sessionStorage.setItem('user', JSON.stringify({
+                    email: email,
+                    role: data.role
+                }));
+            }
+
             if(data.success && data.role == 'student'){
-                navigate('/user', { state: { email: email, password: password } })
+                navigate('/user', { state: { email: email, password: password, role: data.role } })
             }else if(data.success && data.role == 'admin'){
-                navigate('/admin', {state: {email: email, password: password}})
+                navigate('/admin', {state: {email: email, password: password, role: data.role}})
             }else{
                 setInvalid(true);
             }
