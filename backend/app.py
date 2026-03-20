@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+from sqlite3 import Row
 import sqlite3
 from flask_cors import CORS
 
@@ -55,6 +56,7 @@ def login():
     password = data["password"]
 
     conn = get_db()
+    conn.row_factory = Row
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -66,7 +68,8 @@ def login():
     conn.close()
 
     if user:
-        return jsonify({"message": "Login successful", "success" : True})
+        user_dict = dict(user)
+        return jsonify({"message": "Login successful", "success" : True, "role" : user_dict['role']})
     else:
         return jsonify({"error": "Invalid email or password", "success" : False}), 401
 
@@ -76,13 +79,14 @@ def login():
 def get_acc_info():
     data = request.get_json()
     if not data:
+        print('what')
         return jsonify({"error": "Invalid request"}), 400
 
     email = data.get("email")
     password = data.get("password")
 
     conn = get_db()
-    conn.row_factory = sqlite3.Row  # make rows dict-like
+    conn.row_factory = Row
     cursor = conn.cursor()
 
     cursor.execute("""

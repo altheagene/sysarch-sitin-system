@@ -6,7 +6,7 @@ export default function UserDashboard(){
 
      const location = useLocation();
      const { email, password } = location.state as { email: string; password: string }; 
-     const [userInfo, setUserInfo] = useState(); 
+     const [userInfo, setUserInfo] = useState(null); 
      useEffect(() => {
         fetch('http://127.0.0.1:5000/getaccinfo', {
             method: 'POST',
@@ -21,9 +21,13 @@ export default function UserDashboard(){
 
      console.log(userInfo)
     return(
-        <div>
+        <div className="bg-white h-">
            <div>
-                <h1>{userInfo.first_name} {userInfo.middle_name} {userInfo.last_name} </h1>
+                {
+                    userInfo && 
+                    <h1>{userInfo.first_name} {userInfo.middle_name} {userInfo.last_name} </h1>
+                }
+                
            </div>
         </div>
     )

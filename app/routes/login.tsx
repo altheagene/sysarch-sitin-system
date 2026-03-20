@@ -19,8 +19,11 @@ export default function Login(){
                 body: JSON.stringify({email: email, password:password})
             }).then(res => res.json())
 
-            if(data.success){
-                navigate('/userdashboard', { state: { email: email, password: password } })
+            console.log(data.user)
+            if(data.success && data.role == 'student'){
+                navigate('/user', { state: { email: email, password: password } })
+            }else if(data.success && data.role == 'admin'){
+                navigate('/admin', {state: {email: email, password: password}})
             }else{
                 setInvalid(true);
             }

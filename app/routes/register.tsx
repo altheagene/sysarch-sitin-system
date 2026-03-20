@@ -44,6 +44,7 @@ export default function Register(){
        setRegisterInfo(prev => ({...prev, password: password}))
     }, [password]);
 
+    
     useEffect(() => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         

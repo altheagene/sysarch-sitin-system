@@ -1,0 +1,92 @@
+import { useState } from "react";
+import Navbar from "~/components/navbar";
+import { Link } from "react-router";
+
+export default function ResetPassword(){
+
+    const [showCurrent, setShowCurrent] = useState(false);
+    const [showNew, setShowNew] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+
+    return(
+        <div className="h-dvh w-full bg-white flex dm-font">
+            <Navbar chosen="my-profile"/>
+
+            <div className="w-full">
+                <div className="bg-white h-[55px] border-b-[#E5E7EB] border flex items-center px-[1rem]">
+                    <Link to='/myprofile'>
+                        <span className="bi bi-arrow-left text-xl"></span>
+                    </Link>
+                </div>
+
+                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem]">
+                    
+                    <div className="w-full bg-white rounded-[20px] border-[#E5E7EB] border overflow-hidden">
+
+                        {/* HEADER */}
+                        <div className="border-b border-[#E5E7EB] p-[1rem] flex items-center">
+                            <div className="flex w-[40px] h-[40px]">
+                                <span className="bi bi-lock text-xl"></span>
+                            </div>
+
+                            <div className="flex flex-col">
+                                <p className="text-xl font-semibold">Change Password</p>
+                                <p>Your basic identity details</p>
+                            </div>
+                        </div>
+
+                        {/* INPUT FIELDS */}
+                        <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
+
+                            {/* CURRENT PASSWORD */}
+                            <div className="inputs-div flex-1 relative">
+                                <label>Current Password <span className="text-red-500">*</span></label>
+                                <input 
+                                    type={showCurrent ? "text" : "password"}
+                                    className="log-reg-input pr-10"
+                                    required
+                                />
+                                <span 
+                                    onClick={() => setShowCurrent(!showCurrent)}
+                                    className={`bi ${showCurrent ? "bi-eye-slash" : "bi-eye"} absolute right-3 top-[35px] cursor-pointer`}
+                                ></span>
+                            </div>
+
+                            {/* NEW + CONFIRM */}
+                            <div className="flex gap-[0.9rem]">
+
+                                <div className="inputs-div flex-1 relative">
+                                    <label>New Password <span className="text-red-500">*</span></label>
+                                    <input 
+                                        type={showNew ? "text" : "password"}
+                                        className="log-reg-input pr-10"
+                                        required
+                                    />
+                                    <span 
+                                        onClick={() => setShowNew(!showNew)}
+                                        className={`bi ${showNew ? "bi-eye-slash" : "bi-eye"} absolute right-3 top-[35px] cursor-pointer`}
+                                    ></span>
+                                </div>
+
+                                <div className="inputs-div flex-1 relative">
+                                    <label>Confirm Password <span className="text-red-500">*</span></label>
+                                    <input 
+                                        type={showConfirm ? "text" : "password"}
+                                        className="log-reg-input pr-10"
+                                        required
+                                    />
+                                    <span 
+                                        onClick={() => setShowConfirm(!showConfirm)}
+                                        className={`bi ${showConfirm ? "bi-eye-slash" : "bi-eye"} absolute right-3 top-[35px] cursor-pointer`}
+                                    ></span>
+                                </div>  
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}

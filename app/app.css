@@ -27,7 +27,7 @@ label{
 }
 
 li{
-  transition: 0.3s ease-in;
+  /* transition: 0.3s ease-in; */
 }
 
 .inputs-div{
@@ -50,4 +50,8 @@ button:active{
 
 .dm-font{
   font-family: "DM Sans", sans-serif;
+}
+
+.main-div{
+  @apply flex h-dvh w-full bg-white;
 }
