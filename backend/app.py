@@ -4,6 +4,10 @@ import sqlite3
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 from datetime import timedelta
+import os
+
+UPLOAD_FOLDER = "uploads"
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}}, supports_credentials=True, headers=["Content-Type", "Authorization"])
@@ -116,6 +120,68 @@ def get_acc_info():
 
 @app.route('/updateaccinfo', methods=['POST'])
 def update_acc_info():
+    # Get text fields from form
+    form = request.form
+    email = form.get('email')
+
+    # Validate required fields
+    required_fields = ['first_name','middle_name','last_name','address','id_num','course','level']
+    if not all(form.get(field) for field in required_fields):
+        return jsonify({'success': False, 'message': 'Missing required fields'}), 400
+
+    # Get uploaded file (optional)
+    photo = request.files.get('photo')
+    photo_path = None
+    if photo:
+        # Save the uploaded photo
+        photo_path = os.path.join(UPLOAD_FOLDER, photo.filename)
+        photo.save(photo_path)
+
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+
+        # Build SQL dynamically depending on whether photo is uploaded
+        if photo_path:
+            cursor.execute("""
+                UPDATE accounts
+                SET first_name = ?, middle_name = ?, last_name = ?, address = ?, 
+                    id_num = ?, course = ?, level = ?, photo_path = ?
+                WHERE email = ?
+            """, (
+                form['first_name'],
+                form['middle_name'],
+                form['last_name'],
+                form['address'],
+                form['id_num'],
+                form['course'],
+                form['level'],
+                photo_path,
+                email
+            ))
+        else:
+            cursor.execute("""
+                UPDATE accounts
+                SET first_name = ?, middle_name = ?, last_name = ?, address = ?, 
+                    id_num = ?, course = ?, level = ?
+                WHERE email = ?
+            """, (
+                form['first_name'],
+                form['middle_name'],
+                form['last_name'],
+                form['address'],
+                form['id_num'], 
+                form['course'],
+                form['level'],
+                email
+            ))
+
+        conn.commit()
+        conn.close()
+        return jsonify({'success': True, 'message': 'Profile updated successfully'})
+
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
     data = request.get_json()
     email = data.get('email')
 

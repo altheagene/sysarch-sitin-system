@@ -17,7 +17,8 @@ export default function EditProfile(){
         address: "",
         id_num: "",
         course: "",
-        level: ""
+        level: "",
+        photo:null
     });
 
     async function saveChanges(){
@@ -53,7 +54,8 @@ export default function EditProfile(){
                 address: data.address || "",
                 id_num: data.id_num || "",
                 course: data.course || "",
-                level: data.level || ""
+                level: data.level || "",
+                photo: data.photo || ""
             });
         })
         .catch(err => console.error(err));
@@ -86,13 +88,22 @@ export default function EditProfile(){
                             </div>
 
                             <div className="flex flex-col">
-                                <p className="text-xl font-semibold">Personal Information</p>
+                                <p className="text-xl font-semibold">Account Information</p>
                                 <p>Your basic identity details</p>
                             </div>
                         </div>
 
                         {/* INPUT FIELDS */}
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
+
+                            <div className="inputs-div flex-1">
+                                    <label>Profile Photo</label>
+                                        <input 
+                                            type="file" 
+                                            accept="image/*"
+                                            onChange={(e) => setForm(prev => ({ ...prev, photo: e.target.files[0] }))}
+                                        />
+                                </div>
                             <div className="flex gap-[0.9rem]">
                                 <div className="inputs-div flex-1">
                                     <label>First Name <span className="text-red-500">*</span></label>
