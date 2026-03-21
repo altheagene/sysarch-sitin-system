@@ -238,7 +238,6 @@ def create_sit_in():
     id_num = data.get("id_num")
     purpose = data.get("purpose")
     lab_room = data.get("lab_room")
-    session = data.get("session", "Morning")  # default session
 
     if not all([id_num, purpose, lab_room]):
         return jsonify({"success": False, "message": "Missing required fields"}), 400
@@ -254,8 +253,8 @@ def create_sit_in():
             return jsonify({"success": False, "message": "Student not found"}), 404
 
         cursor.execute("""
-            INSERT INTO sit_ins (id_num, purpose, lab_room, session)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO sit_ins (id_num, purpose, lab_room,)
+            VALUES (?, ?, ?)
         """, (id_num, purpose, lab_room, session))
 
         conn.commit()
@@ -269,6 +268,9 @@ from sqlite3 import Row
 
 from sqlite3 import Row
 
+from flask import jsonify
+from sqlite3 import Row
+
 @app.route("/api/getsitins", methods=["GET"])
 def get_sitins():
     try:
@@ -276,9 +278,10 @@ def get_sitins():
         conn.row_factory = Row  # <-- MUST be before cursor
         cursor = conn.cursor()
 
+        # Fetch ongoing sit-ins with student info and remaining sessions
         cursor.execute("""
-             SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room, s.session, s.status, s.created_at,
-                a.first_name, a.middle_name, a.last_name, a.course, a.level
+            SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room, s.session, s.status, s.created_at,
+                   a.first_name, a.middle_name, a.last_name, a.course, a.level, a.sessions AS remaining_sessions
             FROM sit_ins s
             LEFT JOIN accounts a ON s.id_num = a.id_num
             WHERE s.status = 'Ongoing'
@@ -294,7 +297,7 @@ def get_sitins():
             row_dict["row"] = idx
             sitins.append(row_dict)
 
-        return jsonify(sitins)  # <-- must be a list
+        return jsonify(sitins)  # <-- returns list of ongoing sit-ins with remaining sessions
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
 
