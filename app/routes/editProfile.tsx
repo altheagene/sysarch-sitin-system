@@ -21,17 +21,26 @@ export default function EditProfile(){
         photo:null
     });
 
-    async function saveChanges(){
+    async function saveChanges() {
+        const formData = new FormData();
+        
+        for (let key in form) {
+            if (form[key] !== null) {
+                formData.append(key, form[key]);
+            }
+        }
+
         const response = await fetch('http://127.0.0.1:5000/updateaccinfo', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(form)  // form state from EditProfile
-        })
+            body: formData, // do NOT set Content-Type, browser will set it automatically
+        });
         
-        const data = await response.json()
-
-        if(data){
-            navigate('/myprofile')
+        const data = await response.json();
+        
+        if (data.success) {
+            navigate('/myprofile');
+        } else {
+            console.error(data.message);
         }
     }
     // Fetch account info on mount
@@ -95,7 +104,24 @@ export default function EditProfile(){
 
                         {/* INPUT FIELDS */}
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
-
+                            <div className="inputs-div flex-1 flex flex-col gap-2">
+                                <label>Profile Photo</label>
+                                {/* Show current photo if available */}
+                                {userInfo?.photo_path && (
+                                    <div className="h-[80px] w-[80px] rounded-full overflow-hidden mb-2 border border-gray-200">
+                                        <img
+                                            src={`http://127.0.0.1:5000/static/${userInfo.photo_path}`}
+                                            alt="Current Profile"
+                                            className="h-full w-full object-cover"
+                                        />
+                                    </div>
+                                )}
+                                <input 
+                                    type="file" 
+                                    accept="image/*"
+                                    onChange={(e) => setForm(prev => ({ ...prev, photo: e.target.files[0] }))}
+                                />
+                            </div>
                             <div className="inputs-div flex-1">
                                     <label>Profile Photo</label>
                                         <input 

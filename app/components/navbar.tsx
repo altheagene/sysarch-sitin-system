@@ -15,9 +15,9 @@ export default function Navbar({ chosen } : NavbarProps) {
     
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
-      <div className="h-[15%] flex items-center justify-center font-bold text-lg">
-            <img src="/images/ccs_logo.png" alt="CCS logo" className="absolute h-[60px] w-auto top-[1.5rem] left-[1rem]"/>
-            Student
+      <div className="h-[15%] flex items-center gap-[1rem] font-bold text-lg px-[1rem]">
+            <img src="/images/ccs_logo.png" alt="CCS logo" className=" h-[60px] w-auto"/>
+            <p className='font-bold text-lg'>Student</p>
       </div>
 
       <div className="h-[70%] flex flex-col gap-[0.8rem] px-[1rem]">

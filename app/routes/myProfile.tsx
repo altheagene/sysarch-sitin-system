@@ -9,7 +9,6 @@ export default function MyProfile(){
         useEffect(() => {
     
             const token = sessionStorage.getItem('token')
-            console.log(token)
             fetch('http://127.0.0.1:5000/getaccinfo',
                 {
                     method: 'POST',
@@ -21,8 +20,7 @@ export default function MyProfile(){
                 }
             ).then(res => res.json()).then(data => setUserInfo(data));
         }, []);
-    
-    return(
+        return(
         <div className="h-dvh w-full bg-white flex dm-font">
             <Navbar chosen='my-profile'></Navbar>
             <div className="w-full">
@@ -35,8 +33,12 @@ export default function MyProfile(){
                     <div className="w-[full] bg-white rounded-[20px] border-[#E5E7EB] border  overflow-hidden">
                         <div className="h-[30px] bg-[#4A2C8F]"></div>
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
-                            <div className="h-[60px] w-[60px] rounded-[50%] bg-[#2D1B69]">
-                                <img></img>
+                             <div className="h-[80px] w-[80px] rounded-full overflow-hidden bg-[#2D1B69]">
+                                <img
+                                    className="h-full w-full object-cover"
+                                    src={`http://127.0.0.1:5000/static/${userInfo?.photo_path}`}
+                                    alt="Profile"
+                                />
                             </div>
                             <div className="">
                                 <p className="text-xl font-semibold">{userInfo?.first_name} {userInfo?.middle_name} {userInfo?.last_name}</p>
