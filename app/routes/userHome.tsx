@@ -13,7 +13,11 @@ export default function UserUI(){
 
         const token = sessionStorage.getItem('token')
        
+<<<<<<< HEAD
         fetch(`http://127.0.0.1:5000/getaccinfo`,
+=======
+        fetch(`${API_URL}/getaccinfo`,
+>>>>>>> d4d8bb67d38ae49c309d184626edb52fa50abccb
             {
                 method: 'POST',
                 headers: {
