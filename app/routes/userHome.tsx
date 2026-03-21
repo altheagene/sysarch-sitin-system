@@ -6,13 +6,14 @@ import { useLocation } from "react-router";
 
 export default function UserUI(){
     const location = useLocation();
+    const API_URL = import.meta.env.VITE_API_URL;
     const user = JSON.parse(sessionStorage.getItem('user'));
     const [userInfo, setUserInfo] = useState(null); 
     useEffect(() => {
 
         const token = sessionStorage.getItem('token')
-        console.log(token)
-        fetch('http://127.0.0.1:5000/getaccinfo',
+       
+        fetch(`http://127.0.0.1:5000/getaccinfo`,
             {
                 method: 'POST',
                 headers: {
@@ -23,20 +24,27 @@ export default function UserUI(){
             }
         ).then(res => res.json()).then(data => setUserInfo(data));
     }, []);
+
+    console.log(userInfo?.photo_path)
+
     return(
         <div className="main-div dm-font">
             <Navbar chosen="dashboard"/>
-            <div className="w-full">
+            <div className="w-full pb-[2rem]">
                 <div className="bg-white h-[55px] border-b-[#E5E7EB] border flex items-center px-[1rem]">
                     <p className="font-semibold text-xl">Student Dashboard</p>
                 </div>
-                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem]">
+                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
                     {/* PROFILE CARD */}
                     <div className="w-[full] bg-white rounded-[20px] border-[#E5E7EB] border  overflow-hidden">
                         <div className="h-[30px] bg-[#4A2C8F]"></div>
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
-                            <div className="h-[60px] w-[60px] rounded-[50%] bg-[#2D1B69]">
-                                <img></img>
+                            <div className="h-[80px] w-[80px] rounded-full overflow-hidden bg-[#2D1B69]">
+                                <img
+                                    className="h-full w-full object-cover"
+                                    src={`http://127.0.0.1:5000/static/${userInfo?.photo_path}`}
+                                    alt="Profile"
+                                />
                             </div>
                             <div className="">
                                 <p className="text-xl font-semibold">{userInfo?.first_name} {userInfo?.middle_name} {userInfo?.last_name}</p>
@@ -86,18 +94,51 @@ export default function UserUI(){
 
                         {/* RULES */}
                         <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
-                            <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
-                            <p className="text-xl font-semibold">Rules</p>
-                            <p className="text-sm opacity-70">Important guidelines for students.</p>
-                            {/* Example rule item */}
-                            <div className="border-t pt-2">
-                                <p className="text-sm">1. Attendance is mandatory for all classes.</p>
-                                <p className="text-sm">2. Students must follow the dress code.</p>
-                                <p className="text-sm">3. No use of mobile phones in class.</p>
-                            </div>
+                            <div className="px-[1.5rem] py-[1.2rem] flex flex-col gap-[1rem]">
+                                
+                                <div>
+                                    <p className="text-xl font-semibold">College of Information & Computer Studies</p>
+                                    <p className="text-sm opacity-70">Laboratory Rules and Regulations</p>
+                                </div>
+
+                                <div className="border-t pt-3 text-sm leading-relaxed flex flex-col gap-2 max-h-[400px] overflow-auto pr-2">
+                                    <p>To avoid embarrassment and maintain camaraderie with your friends and superiors at our laboratories, please observe the following:</p>
+
+                                    <ol className="list-decimal pl-5 flex flex-col gap-2">
+                                        <li>Maintain silence, proper decorum, and discipline inside the laboratory. Mobile phones and other personal equipment must be switched off.</li>
+                                        <li>Games are not allowed inside the lab. This includes computer-related games, card games and other games that may disturb the operation of the lab.</li>
+                                        <li>Surfing the Internet is allowed only with the permission of the instructor. Downloading and installing of software are strictly prohibited.</li>
+                                        <li>Getting access to other websites not related to the course is not allowed.</li>
+                                        <li>Deleting computer files, programs, and applications is strictly prohibited.</li>
+                                        <li>Observe computer time usage carefully. A fifteen-minute allowance is given for each use. Otherwise, the unit will be given to those who wish to sit-in.</li>
+                                        <li>
+                                            Observe proper decorum while inside the laboratory:
+                                            <ul className="list-disc pl-5 mt-1">
+                                                <li>Do not enter the lab unless the instructor is present.</li>
+                                                <li>All bags and knapsacks must be deposited at the counter.</li>
+                                                <li>Follow the seating arrangement of your instructor.</li>
+                                                <li>At the end of class, all software programs must be closed.</li>
+                                                <li>Return all chairs to their proper places after using.</li>
+                                            </ul>
+                                        </li>
+                                        <li>Chewing gum, eating, drinking, smoking, and vandalism are prohibited inside the lab.</li>
+                                        <li>Anyone causing a continual disturbance will be asked to leave the lab.</li>
+                                        <li>Persons exhibiting hostile or threatening behavior will be asked to leave the lab.</li>
+                                        <li>For serious offense, the lab personnel may call the Civil Security Office (CSU).</li>
+                                        <li>Any technical problem must be reported to the laboratory supervisor or instructor immediately.</li>
+                                    </ol>
+
+                                    <div className="border-t pt-3 mt-2">
+                                        <p className="font-semibold text-red-600">Disciplinary Action</p>
+                                        <p className="text-sm">
+                                            Students who violate the laboratory rules may be subject to disciplinary action, 
+                                            including suspension of laboratory privileges depending on the severity of the offense.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        </div>
+                    </div>
                 </div>                
             </div>
             

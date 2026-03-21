@@ -21,17 +21,26 @@ export default function EditProfile(){
         photo:null
     });
 
-    async function saveChanges(){
+    async function saveChanges() {
+        const formData = new FormData();
+        
+        for (let key in form) {
+            if (form[key] !== null) {
+                formData.append(key, form[key]);
+            }
+        }
+
         const response = await fetch('http://127.0.0.1:5000/updateaccinfo', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(form)  // form state from EditProfile
-        })
+            body: formData, // do NOT set Content-Type, browser will set it automatically
+        });
         
-        const data = await response.json()
-
-        if(data){
-            navigate('/myprofile')
+        const data = await response.json();
+        
+        if (data.success) {
+            navigate('/myprofile');
+        } else {
+            console.error(data.message);
         }
     }
     // Fetch account info on mount
@@ -95,15 +104,30 @@ export default function EditProfile(){
 
                         {/* INPUT FIELDS */}
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
-
-                            <div className="inputs-div flex-1">
-                                    <label>Profile Photo</label>
-                                        <input 
-                                            type="file" 
-                                            accept="image/*"
-                                            onChange={(e) => setForm(prev => ({ ...prev, photo: e.target.files[0] }))}
-                                        />
+                            <div className="inputs-div flex-1 flex flex-col gap-2">
+                                <label>Profile Photo</label>
+                                {/* Show current photo if available */}
+                                <div className="h-[80px] w-[80px] rounded-full overflow-hidden mb-2 border border-gray-200">
+                                    <img
+                                        src={
+                                            form.photo
+                                                ? URL.createObjectURL(form.photo) // preview new photo
+                                                : userInfo?.photo_path
+                                                    ? `http://127.0.0.1:5000/static/${userInfo.photo_path}` // current photo
+                                                    : "/default-profile.png" // fallback
+                                        }
+                                        alt="Profile Preview"
+                                        className="h-full w-full object-cover"
+                                    />
                                 </div>
+
+                                <input 
+                                    type="file" 
+                                    accept="image/*"
+                                    onChange={(e) => setForm(prev => ({ ...prev, photo: e.target.files[0] }))}
+                                />
+                            </div>
+
                             <div className="flex gap-[0.9rem]">
                                 <div className="inputs-div flex-1">
                                     <label>First Name <span className="text-red-500">*</span></label>
@@ -205,10 +229,23 @@ export default function EditProfile(){
                         </div>
                         
                     </div>
-                    <div className="flex justify-end gap-[1rem]">
-                        <button onClick={() => navigate('/myprofile')}>Cancel</button>
-                        <button onClick={() => saveChanges()}>Save Changes</button>
-                    </div>    
+                    <div className="flex justify-end gap-[1rem] mt-[1.5rem]">
+                        <button 
+                            onClick={() => navigate('/myprofile')}
+                            className="px-5 py-2 rounded-[10px] border border-[#E5E7EB] font-medium hover:bg-[#F3F4F6] transition"
+                        >
+                            <span className="bi bi-x-circle mr-2"></span>
+                            Cancel
+                        </button>
+
+                        <button 
+                            onClick={() => saveChanges()}
+                            className="px-5 py-2 rounded-[10px] bg-[#4A2C8F] text-white font-medium hover:bg-[#3b2372] transition"
+                        >
+                            <span className="bi bi-check-circle mr-2"></span>
+                            Save Changes
+                        </button>
+                    </div>   
                 </div>
             </div>
         </div>

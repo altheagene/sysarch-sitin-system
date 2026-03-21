@@ -9,26 +9,72 @@ export default function SearchModal({ show, close }: Props) {
     const [id, setId] = useState("");
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
+    const [selectedPurpose, setSelectedPurpose] = useState("");
+    const [selectedLabRoom, setSelectedLabRoom] = useState("");
+    const [selectedSession, setSelectedSession] = useState("Morning");
 
+    // Search for student by ID
     async function handleSearch() {
         setError("");
         setResult(null);
 
-        const res = await fetch("http://127.0.0.1:5000/api/searchstudent", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id_num: id })
-        });
+        try {
+            const res = await fetch("http://127.0.0.1:5000/api/searchstudent", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id_num: id })
+            });
 
-        const data = await res.json();
+            const data = await res.json();
 
-        if (res.ok) {
-            setResult(data);
-        } else {
-            setError(data.message);
+            if (res.ok) {
+                setResult(data);
+            } else {
+                setError(data.message);
+            }
+        } catch (err: any) {
+            setError("Error connecting to server");
         }
     }
 
+
+    async function handleSitIn() {
+        if (!result) return;
+        if (!selectedPurpose || !selectedLabRoom) {
+            alert("Please select purpose and lab room");
+            return;
+        }
+
+        const sitInData = {
+            id_num: result.id_num,
+            purpose: selectedPurpose,
+            lab_room: selectedLabRoom,
+            session: selectedSession || "Morning",
+            status: "Ongoing"  // <-- automatically set status
+        };
+
+        try {
+            const res = await fetch("http://127.0.0.1:5000/api/createsitin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(sitInData)
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                alert("Sit-In started! Status: Ongoing");
+                // Reset selections if desired
+                setSelectedPurpose("");
+                setSelectedLabRoom("");
+                setSelectedSession("Morning");
+            } else {
+                alert("Error: " + data.message);
+            }
+        } catch (err: any) {
+            alert("Error connecting to server");
+        }
+    }
     if (!show) return null;
 
     return (
@@ -67,14 +113,95 @@ export default function SearchModal({ show, close }: Props) {
                 </div>
 
                 {result && (
-                    <div className="border-t pt-3">
-                        <p className="font-semibold">
-                            {result.first_name} {result.last_name}
-                        </p>
-                        <p className="text-sm opacity-70">
-                            {result.course} - Year {result.level}
-                        </p>
-                        <p className="text-sm">{result.email}</p>
+                    <div className="border-t border-[#E5E7EB] pt-4">
+                        <p className="text-sm font-semibold mb-3 text-gray-500">Student Information</p>
+
+                        <div className="flex flex-col gap-4 bg-[#F9FAFB] p-4 rounded-[15px] border border-[#E5E7EB]">
+                            
+                            {/* TOP INFO */}
+                            <div className="flex items-center gap-4">
+                                <div className="h-[60px] w-[60px] rounded-full overflow-hidden bg-[#2D1B69]">
+                                    {result.photo_path ? (
+                                        <img
+                                            src={`http://127.0.0.1:5000/static/${result.photo_path}`}
+                                            className="h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="h-full w-full flex items-center justify-center text-white font-bold">
+                                            {result.first_name?.charAt(0)}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="flex flex-col">
+                                    <p className="font-semibold text-lg">
+                                        {result.first_name} {result.middle_name} {result.last_name}
+                                    </p>
+                                    <p className="text-sm opacity-70">ID: {result.id_num}</p>
+
+                                    <div className="flex gap-2 mt-1">
+                                        <span className="px-3 py-1 rounded-full bg-[#EDE9FB] text-[#4A2C8F] text-xs font-semibold">
+                                            {result.course}
+                                        </span>
+                                        <span className="px-3 py-1 rounded-full bg-[#F5C518]/20 text-[#E8B400] text-xs font-semibold">
+                                            Year {result.level}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* PURPOSE + LAB */}
+                            <div className="flex gap-3">
+                                <div className="flex-1">
+                                    <label className="text-sm">Purpose</label>
+                                    <select
+                                        className="log-reg-input w-full"
+                                        value={selectedPurpose}
+                                        onChange={e => setSelectedPurpose(e.target.value)}
+                                    >
+                                        <option value="">Select Purpose</option>
+                                        <option value="C Programming">C Programming</option>
+                                        <option value="Java Programming">Java Programming</option>
+                                        <option value="Python Programming">Python Programming</option>
+                                        <option value="C# Programming">C# Programming</option>
+                                    </select>
+                                </div>
+
+                                <div className="flex-1">
+                                    <label className="text-sm">Lab Room</label>
+                                    <select
+                                        className="log-reg-input w-full"
+                                        value={selectedLabRoom}
+                                        onChange={e => setSelectedLabRoom(e.target.value)}
+                                    >
+                                        <option value="">Select Lab Room</option>
+                                        <option value="524">524</option>
+                                        <option value="526">526</option>
+                                        <option value="528">528</option>
+                                        <option value="530">530</option>
+                                        <option value="542">542</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* SESSIONS */}
+                            <div className="flex justify-between items-center">
+                                <p className="text-sm">
+                                    Remaining Sessions: 
+                                    <span className="font-semibold ml-1">
+                                        {result.sessions || 0}
+                                    </span>
+                                </p>
+
+                                <button
+                                    onClick={handleSitIn}
+                                    className="bg-[#2D1B69] text-white px-4 py-2 rounded-lg text-sm"
+                                >
+                                    Sit In
+                                </button>
+                            </div>
+
+                        </div>
                     </div>
                 )}
 
