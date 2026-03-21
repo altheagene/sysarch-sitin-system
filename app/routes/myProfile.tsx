@@ -71,8 +71,10 @@ export default function MyProfile(){
                         
                     </div>
 
-                    <Link to={'/editprofile'}>Edit Profile</Link>
-                    <Link to={'/resetpassword'}>Reset Password</Link>
+                    <div className="flex justify-end gap-[1rem]">
+                        <Link to={'/editprofile'}>Edit Profile</Link>
+                        <Link to={'/resetpassword'}>Reset Password</Link>
+                    </div> 
                 </div>   
             </div>
         </div>

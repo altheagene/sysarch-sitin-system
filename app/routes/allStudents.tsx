@@ -1,7 +1,17 @@
+import { useEffect, useState } from "react"
 import AdminNavbar from "~/components/adminNavbar"
 
 export default function AllStudents(){
 
+    const [students, setStudents] = useState(null)
+    useEffect(() => {
+        fetch('http://127.0.0.1:5000/api/getstudents', 
+            {
+                method: 'GET',
+                
+            }
+        )
+    }, [])
     return(
         <div className="main-div dm-font">
             <AdminNavbar chosen="students"/>

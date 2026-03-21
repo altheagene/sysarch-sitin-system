@@ -116,6 +116,9 @@ export default function ResetPassword() {
                             >
                                 Save Changes
                             </button>
+                            <Link to={'/myprofile'} className="text-center border border-[#E5E7EB] bg-[#F3F4F6] py-2 rounded-[10px] mt-2">
+                                Cancel
+                            </Link>
                         </div>
                     </div>
                 </div>

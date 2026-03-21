@@ -176,6 +176,29 @@ def reset_password():
 
     return jsonify({"success": True, "message": "Password updated successfully"})
 
+@app.route('/api/getstudents', methods=['POST'])
+def get_students():
+    data = request.get_json()
+    role = data.get('role')
+    
+    if(role != 'admin'):
+        return jsonify({'message' : 'Unauthorized access!'}), 400
+    
+    conn = get_db()
+    conn.row_factory = Row
+    cursor = conn.cursor()
+
+    cursor.execute('''
+            SELECT * from accounts WHERE role = 'student'
+                ''')
+    
+    students = cursor.fetchall()
+    conn.commit()
+    conn.close()
+    
+    student_dict = dict(students)
+    return jsonify({"students" : student_dict})
+
 # ================= RUN SERVER =================
 if __name__ == "__main__":
     app.run(debug=True)

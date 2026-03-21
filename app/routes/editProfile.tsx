@@ -194,7 +194,10 @@ export default function EditProfile(){
                         </div>
                         
                     </div>
-                    <button onClick={() => saveChanges()}>Save Changes</button>
+                    <div className="flex justify-end gap-[1rem]">
+                        <button onClick={() => navigate('/myprofile')}>Cancel</button>
+                        <button onClick={() => saveChanges()}>Save Changes</button>
+                    </div>    
                 </div>
             </div>
         </div>
