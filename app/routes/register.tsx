@@ -275,7 +275,7 @@ export default function Register(){
                                 Register
                             </button>
 
-                            <button type="button" className="w-full rounded-[10px] border h-[45px]">
+                            <button type="button" className="w-full rounded-[10px] border h-[45px]" onClick={() => navigate('/login')}>
                                 Log In
                             </button>
                         </div>

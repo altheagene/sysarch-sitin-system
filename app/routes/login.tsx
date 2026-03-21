@@ -94,7 +94,10 @@ export default function Login(){
                                 onClick={() => submitLogin()}
                                 type="button" 
                                 className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
-                            <button type="button" className="w-full h-[45px] border-1 border-gray-500  py-2 rounded-[10px]">Register</button>
+                            <button 
+                                onClick={() => navigate('/register')}
+                                type="button" 
+                                className="w-full h-[45px] border-1 border-gray-500  py-2 rounded-[10px]">Register</button>
                         </div>
                     </form>
                 </div>  
