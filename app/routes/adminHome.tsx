@@ -1,18 +1,42 @@
 import { Outlet } from "react-router";
 import AdminNavbar from "~/components/adminNavbar";
+import { useEffect, useState } from "react";
+import SearchModal from "~/components/searchModal";
 
 export default function UserUI(){
 
-    //style
+    const user = JSON.parse(sessionStorage.getItem('user'));
+        const [userInfo, setUserInfo] = useState(null); 
+        const [showModal , setShowModal] = useState(false);
+
+        useEffect(() => {
+    
+            const token = sessionStorage.getItem('token')
+            console.log(token)
+            fetch('http://127.0.0.1:5000/getaccinfo',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type' : 'application/json',
+                        'Authorization' : `Bearer ${token}`
+                    },
+                    body: JSON.stringify({email: user.email, role: user.role})
+                }
+            ).then(res => res.json()).then(data => setUserInfo(data));
+        }, []);
+
+        console.log(showModal)
     
     return(
         <div className="main-div dm-font">
             <AdminNavbar chosen="home"/>
+            {showModal && <SearchModal show={showModal} close={() => setShowModal(false)}/>}
             <div className="w-full">
                 <div className="bg-white h-[60px] border-b-[#E5E7EB] border flex items-center px-[1.5rem]">
                     <div className="relative flex items-center w-[50%] max-w-[700px] h-[70%]">
                         <span className="absolute bi bi-search top-[0.5rem] left-[0.5rem] opacity-60"></span>
-                        <input 
+                        <input
+                            onClick={() => setShowModal(true)}
                             className="h-full w-full bg-[#F3F4F6] border-[#D1D5DB]  border rounded-[10px] pl-[2rem]"
                             placeholder="Search student"></input>
                     </div>

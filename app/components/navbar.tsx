@@ -7,10 +7,17 @@ interface NavbarProps {
 export default function Navbar({ chosen } : NavbarProps) {
   const spanStyle = 'text-[0.72rem] opacity-55 text-white';
 
+    function handleLogout() {
+        sessionStorage.removeItem("user");
+        sessionStorage.removeItem("token"); // if you still have token
+        window.location.href = "/login";
+    }
+    
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
       <div className="h-[15%] flex items-center justify-center font-bold text-lg">
-        Student
+            <img src="/images/ccs_logo.png" alt="CCS logo" className="absolute h-[60px] w-auto top-[1.5rem] left-[1rem]"/>
+            Student
       </div>
 
       <div className="h-[70%] flex flex-col gap-[0.8rem] px-[1rem]">
@@ -43,8 +50,9 @@ export default function Navbar({ chosen } : NavbarProps) {
 
       <div className="h-[15%] flex items-center justify-center">
         <div></div>
-        <div>
-            <p>Juan Dela Cruz</p>
+        <div className='w-full flex gap-[1.5rem] px-[2rem] items-center'>
+            <p>Logout</p>
+            <button onClick={handleLogout} className=' w-[40px] h-[40px] bg-[#6B46C1]/30 bi bi-box-arrow-right rounded-[10px]'></button>
         </div>
       </div>
     </nav>

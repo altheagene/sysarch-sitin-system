@@ -10,6 +10,8 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
       <div className="h-[15%] flex items-center justify-center font-bold text-lg">
+          <img src="/images/ccs_logo.png" alt="CCS logo" className="absolute h-[60px] w-auto top-[1.5rem] left-[1rem]"/>
+
         Admin
       </div>
 

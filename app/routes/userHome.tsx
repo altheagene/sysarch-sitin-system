@@ -70,17 +70,34 @@ export default function UserUI(){
                         </div>
                         
                     </div>
-                    <div>
+                    <div className="flex flex-col md:flex-row gap-4 mt-4">
                         {/* ANNOUNCEMENTS */}
-                        <div>
-
+                        <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
+                            <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
+                            <p className="text-xl font-semibold flex gap-[1rem]"><span className="bi bi-megaphone"></span>Announcements</p>
+                            <p className="text-sm opacity-70">No new announcements for now.</p>
+                            {/* Example announcement item */}
+                            <div className="border-t pt-2">
+                                <p className="font-semibold">Orientation Schedule</p>
+                                <p className="text-sm opacity-70">Orientation starts on March 25, 2026.</p>
+                            </div>
+                            </div>
                         </div>
 
-                        {/* IDK WHAT GOES HERE */}
-                        <div>
-
+                        {/* RULES */}
+                        <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
+                            <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
+                            <p className="text-xl font-semibold">Rules</p>
+                            <p className="text-sm opacity-70">Important guidelines for students.</p>
+                            {/* Example rule item */}
+                            <div className="border-t pt-2">
+                                <p className="text-sm">1. Attendance is mandatory for all classes.</p>
+                                <p className="text-sm">2. Students must follow the dress code.</p>
+                                <p className="text-sm">3. No use of mobile phones in class.</p>
+                            </div>
+                            </div>
                         </div>
-                    </div>
+                        </div>
                 </div>                
             </div>
             

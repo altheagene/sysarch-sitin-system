@@ -180,7 +180,7 @@ def reset_password():
 def get_students():
     data = request.get_json()
     role = data.get('role')
-    
+    print(role)
     if(role != 'admin'):
         return jsonify({'message' : 'Unauthorized access!'}), 400
     
@@ -196,8 +196,34 @@ def get_students():
     conn.commit()
     conn.close()
     
-    student_dict = dict(students)
+    student_dict = [dict(row) for row in students]
     return jsonify({"students" : student_dict})
+
+@app.route('/api/searchstudent', methods=['POST'])
+def search_student():
+    data = request.get_json()
+    id_num = data.get('id_num')
+
+    if not id_num:
+        return jsonify({'message': 'ID number is required'}), 400
+
+    conn = get_db()
+    conn.row_factory = Row
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id_num, first_name, last_name, course, level, email
+        FROM accounts
+        WHERE id_num = ? AND role = 'student'
+    """, (id_num,))
+
+    student = cursor.fetchone()
+    conn.close()
+
+    if student:
+        return jsonify(dict(student))
+    else:
+        return jsonify({'message': 'Student not found'}), 404
 
 # ================= RUN SERVER =================
 if __name__ == "__main__":

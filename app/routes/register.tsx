@@ -106,6 +106,8 @@ export default function Register(){
                 body: JSON.stringify(registerInfo)
             }).then(res => res.json())
 
+            navigate('/login')
+
             console.log(data);
         }
     }
