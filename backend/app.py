@@ -253,9 +253,9 @@ def create_sit_in():
             return jsonify({"success": False, "message": "Student not found"}), 404
 
         cursor.execute("""
-            INSERT INTO sit_ins (id_num, purpose, lab_room,)
-            VALUES (?, ?, ?)
-        """, (id_num, purpose, lab_room, session))
+            INSERT INTO sit_ins (id_num, purpose, lab_room, status)
+            VALUES (?, ?, ?, ?)
+        """, (id_num, purpose, lab_room, 'ongoing'))
 
         conn.commit()
         conn.close()
@@ -263,43 +263,31 @@ def create_sit_in():
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
 
-
-from sqlite3 import Row
-
-from sqlite3 import Row
-
-from flask import jsonify
-from sqlite3 import Row
-
 @app.route("/api/getsitins", methods=["GET"])
 def get_sitins():
     try:
         conn = get_db()
-        conn.row_factory = Row  # <-- MUST be before cursor
+        conn.row_factory = Row
         cursor = conn.cursor()
 
-        # Fetch ongoing sit-ins with student info and remaining sessions
         cursor.execute("""
-            SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room, s.session, s.status, s.created_at,
+            SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room, s.status, s.created_at,
                    a.first_name, a.middle_name, a.last_name, a.course, a.level, a.sessions AS remaining_sessions
             FROM sit_ins s
             LEFT JOIN accounts a ON s.id_num = a.id_num
-            WHERE s.status = 'Ongoing'
+            WHERE s.status = 'ongoing'
             ORDER BY s.created_at DESC
         """)
         rows = cursor.fetchall()
         conn.close()
 
-        # Convert rows to dicts and add row number
-        sitins = []
-        for idx, row in enumerate(rows, start=1):
-            row_dict = dict(row)
-            row_dict["row"] = idx
-            sitins.append(row_dict)
+        # Convert rows to dicts
+        sitins = [dict(row) for row in rows]
 
-        return jsonify(sitins)  # <-- returns list of ongoing sit-ins with remaining sessions
+        # Return as object with array property
+        return jsonify({"success": True, "sit_ins": sitins})
     except Exception as e:
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": str(e), "sit_ins": []}), 500
 
 @app.route("/api/endsitin/<int:sit_in_id>", methods=["PUT"])
 def end_sit_in(sit_in_id):

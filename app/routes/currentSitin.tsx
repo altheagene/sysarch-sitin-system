@@ -13,7 +13,7 @@ export default function CurrentSitIn(){
             .then(res => res.json())
             .then(data => {
                 // If backend returns { success: true, sit_ins: [...] }
-                setSitIns(data || []); 
+                setSitIns(data.sit_ins || []); 
             })
             .catch(err => {
                 console.error(err);
@@ -88,7 +88,7 @@ export default function CurrentSitIn(){
                                 <th className="px-6 py-3 text-sm font-semibold">Student ID</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Purpose</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Lab/Room</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Session</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Sessions</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Status</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Actions</th>
                             </tr>
@@ -109,7 +109,7 @@ export default function CurrentSitIn(){
                                     <td className="px-6 py-3">{sit.id_num}</td>
                                     <td className="px-6 py-3">{sit.purpose}</td>
                                     <td className="px-6 py-3">{sit.lab_room}</td>
-                                    <td className="px-6 py-3">{sit.session}</td>
+                                    <td className="px-6 py-3">{sit.remaining_sessions}</td>
                                     <td className="px-6 py-3">{sit.status}</td>
                                     <td className="px-6 py-3">
                                      <button
