@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 export default function MyProfile(){
         const [userInfo, setUserInfo] = useState(null); 
-         const user = JSON.parse(sessionStorage.getItem('user'));
+        const user = JSON.parse(sessionStorage.getItem('user'));
         useEffect(() => {
     
             const token = sessionStorage.getItem('token')
@@ -73,9 +73,22 @@ export default function MyProfile(){
                         
                     </div>
 
-                    <div className="flex justify-end gap-[1rem]">
-                        <Link to={'/editprofile'}>Edit Profile</Link>
-                        <Link to={'/resetpassword'}>Reset Password</Link>
+                    <div className="flex justify-end gap-[1rem] mt-[1.5rem]">
+                        <Link 
+                            to={'/editprofile'}
+                            className="px-5 py-2 rounded-[10px] bg-[#4A2C8F] text-white font-medium hover:bg-[#3b2372] transition"
+                        >
+                            <span className="bi bi-pencil-square mr-2"></span>
+                            Edit Profile
+                        </Link>
+
+                        <Link 
+                            to={'/resetpassword'}
+                            className="px-5 py-2 rounded-[10px] border border-[#E5E7EB] font-medium hover:bg-[#F3F4F6] transition"
+                        >
+                            <span className="bi bi-key mr-2"></span>
+                            Reset Password
+                        </Link>
                     </div> 
                 </div>   
             </div>

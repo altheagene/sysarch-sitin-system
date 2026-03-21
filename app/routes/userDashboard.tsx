@@ -5,8 +5,8 @@ import { useLocation } from "react-router";
 export default function UserDashboard(){
 
      const location = useLocation();
-     const { email, password, role } = location.state as { email: string; password: string: role : string }; 
-     const [userInfo, setUserInfo] = useState(null); 
+     const { email, password } = location.state as { email: string; password: string }; 
+     const [userInfo, setUserInfo] = useState(); 
      useEffect(() => {
         fetch('http://127.0.0.1:5000/getaccinfo', {
             method: 'POST',
@@ -21,13 +21,9 @@ export default function UserDashboard(){
 
      console.log(userInfo)
     return(
-        <div className="bg-white h-">
+        <div>
            <div>
-                {
-                    userInfo && 
-                    <h1>{userInfo.first_name} {userInfo.middle_name} {userInfo.last_name} </h1>
-                }
-                
+                <h1>{userInfo.first_name} {userInfo.middle_name} {userInfo.last_name} </h1>
            </div>
         </div>
     )

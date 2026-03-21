@@ -232,6 +232,100 @@ def search_student():
     else:
         return jsonify({'message': 'Student not found'}), 404
 
+@app.route('/api/createsitin', methods=['POST'])
+def create_sit_in():
+    data = request.get_json()
+    id_num = data.get("id_num")
+    purpose = data.get("purpose")
+    lab_room = data.get("lab_room")
+    session = data.get("session", "Morning")  # default session
+
+    if not all([id_num, purpose, lab_room]):
+        return jsonify({"success": False, "message": "Missing required fields"}), 400
+
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+
+        # Optional: check if student exists
+        cursor.execute("SELECT * FROM accounts WHERE id_num = ?", (id_num,))
+        student = cursor.fetchone()
+        if not student:
+            return jsonify({"success": False, "message": "Student not found"}), 404
+
+        cursor.execute("""
+            INSERT INTO sit_ins (id_num, purpose, lab_room, session)
+            VALUES (?, ?, ?, ?)
+        """, (id_num, purpose, lab_room, session))
+
+        conn.commit()
+        conn.close()
+        return jsonify({"success": True, "message": "Sit-In created successfully"})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
+
+
+from sqlite3 import Row
+
+from sqlite3 import Row
+
+@app.route("/api/getsitins", methods=["GET"])
+def get_sitins():
+    try:
+        conn = get_db()
+        conn.row_factory = Row  # <-- MUST be before cursor
+        cursor = conn.cursor()
+
+        cursor.execute("""
+             SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room, s.session, s.status, s.created_at,
+                a.first_name, a.middle_name, a.last_name, a.course, a.level
+            FROM sit_ins s
+            LEFT JOIN accounts a ON s.id_num = a.id_num
+            WHERE s.status = 'Ongoing'
+            ORDER BY s.created_at DESC
+        """)
+        rows = cursor.fetchall()
+        conn.close()
+
+        # Convert rows to dicts and add row number
+        sitins = []
+        for idx, row in enumerate(rows, start=1):
+            row_dict = dict(row)
+            row_dict["row"] = idx
+            sitins.append(row_dict)
+
+        return jsonify(sitins)  # <-- must be a list
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
+
+@app.route("/api/endsitin/<int:sit_in_id>", methods=["PUT"])
+def end_sit_in(sit_in_id):
+    data = request.get_json()
+    id_num = data.get("id_num")
+    if not id_num:
+        return jsonify({"success": False, "message": "Missing student ID"}), 400
+
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+
+        # Update sit-in status to "Ended"
+        cursor.execute(
+            "UPDATE sit_ins SET status = 'Ended' WHERE sit_in_id = ?",
+            (sit_in_id,)
+        )
+
+        # Subtract 1 from remaining sessions in accounts table
+        cursor.execute(
+            "UPDATE accounts SET sessions = sessions - 1 WHERE id_num = ? AND sessions > 0",
+            (id_num,)
+        )
+
+        conn.commit()
+        conn.close()
+        return jsonify({"success": True, "message": "Sit-In ended and session deducted"})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
 # ================= RUN SERVER =================
 if __name__ == "__main__":
     app.run(debug=True)

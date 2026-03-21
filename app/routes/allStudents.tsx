@@ -3,6 +3,7 @@ import AdminNavbar from "~/components/adminNavbar"
 import SearchModal from "~/components/searchModal";
 
 export default function AllStudents(){
+    
     const user = JSON.parse(sessionStorage.getItem('user'));
     const [students, setStudents] = useState(null);
     const [showModal, setShowModal] = useState(false);
@@ -56,20 +57,49 @@ export default function AllStudents(){
                 <div className="bg-[#F9FAFB] h-[calc(100vh-60px)] p-[2rem]">
                     <p className="text-2xl font-bold mb-4">Students</p>
 
-                    <table className="w-full bg-white rounded-lg overflow-hidden">
-                        <thead className="bg-gray-100">
-                            <tr>
-                                <th>ID Number</th>
-                                <th>Name</th>
-                                <th>Course</th>
-                                <th>Year</th>
-                                <th>Remaining Sessions</th>
-                                <th>Actions</th>
+                    <table className="w-full bg-white rounded-[20px] overflow-hidden border border-[#E5E7EB]">
+                        <thead className="bg-[#F3F4F6]">
+                            <tr className="text-left">
+                                <th className="px-6 py-3 text-sm font-semibold">ID Number</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Name</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Course</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Year</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Remaining Sessions</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Actions</th>
                             </tr>
                         </thead>
 
                         <tbody>
-                            {studentsList}
+                            {students?.map((stud, index) => (
+                                <tr 
+                                    key={stud.email}
+                                    className="border-t border-[#E5E7EB] hover:bg-[#F9FAFB] transition"
+                                >
+                                    <td className="px-6 py-4 text-sm">{stud.id_num}</td>
+                                    <td className="px-6 py-4 text-sm font-medium">
+                                        {stud.first_name} {stud.last_name}
+                                    </td>
+                                    <td className="px-6 py-4 text-sm">
+                                        <span className="px-3 py-1 rounded-full bg-[#EDE9FB] text-[#4A2C8F] text-xs font-semibold">
+                                            {stud.course}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 text-sm">
+                                        <span className="px-3 py-1 rounded-full bg-[#F5C518]/20 text-[#E8B400] text-xs font-semibold">
+                                            Year {stud.level}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 text-sm">{stud.sessions || 0}</td>
+                                    <td className="px-6 py-4 text-sm">
+                                        <button className="text-blue-600 hover:underline font-medium">
+                                            Edit
+                                        </button>
+                                        <button className="text-red-500 hover:underline font-medium ml-3">
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
                         </tbody>
                     </table>
                 </div>

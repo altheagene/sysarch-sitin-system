@@ -3,6 +3,7 @@ import Navbar from "~/components/navbar";
 import { Link } from "react-router";
 
 export default function ResetPassword() {
+    const API_URL = import.meta.env.VITE_API_URL;
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -21,7 +22,7 @@ export default function ResetPassword() {
             return;
         }
 
-        const response = await fetch("http://127.0.0.1:5000/resetpassword", {
+        const response = await fetch(`${API_URL}/resetpassword`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
