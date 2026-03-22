@@ -8,7 +8,11 @@ export default [
     route('/myprofile', 'routes/myProfile.tsx'),
     route('/editprofile', 'routes/editProfile.tsx'),
     route('/resetpassword', 'routes/resetPassword.tsx'),
-    route('/admin', 'routes/adminHome.tsx'),
-    route('/sitin', 'routes/currentSitIn.tsx'),
-    route('/students', 'routes/allStudents.tsx')
+    route('/admin', 'routes/adminroutes/adminHome.tsx'),
+    route('/sitin', 'routes/adminroutes/currentSitIn.tsx'),
+    route('/students', 'routes/adminroutes/allStudents.tsx'),
+    route('/sitinrecords', 'routes/adminroutes/sitinRecords.tsx'),
+    route('/reservations', 'routes/adminroutes/reservations.tsx'),
+    route('/sitinreports', 'routes/adminroutes/sitinReports.tsx'),
+    route('/feedbackreports', 'routes/adminroutes/feedbackReports.tsx')
 ] satisfies RouteConfig;

@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 export default function Login(){
     const navigate = useNavigate();
     const [showPass, setShowPass] = useState(false);
-    const [email, setEmail] = useState('');
+    const [id, setId] = useState('');
     const [password, setPassword] = useState('');
     const [invalid, setInvalid] = useState(false);
 
@@ -16,7 +16,7 @@ export default function Login(){
                 headers: {
                     'Content-Type' : 'application/json'
                 },
-                body: JSON.stringify({email: email, password:password})
+                body: JSON.stringify({id: id, password:password})
             })
 
             const data = await response.json();
@@ -26,15 +26,15 @@ export default function Login(){
             if(data.success){
                 sessionStorage.setItem('token', data.token);
                 sessionStorage.setItem('user', JSON.stringify({
-                    email: email,
+                    email: data.user.email,
                     role: data.role
                 }));
             }
 
             if(data.success && data.role == 'student'){
-                navigate('/user', { state: { email: email, password: password, role: data.role } })
+                navigate('/user', { state: { email: data.user.email, password: password, role: data.role } })
             }else if(data.success && data.role == 'admin'){
-                navigate('/admin', {state: {email: email, password: password, role: data.role}})
+                navigate('/admin', {state: {email: data.user.email, password: password, role: data.role}})
             }else{
                 setInvalid(true);
             }
@@ -69,10 +69,10 @@ export default function Login(){
                         }
                         
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="email">Email</label>
+                            <label htmlFor="email">ID Number</label>
                             <input 
-                                onChange={(e) => setEmail(e.target.value)}
-                                type="email" id="email" name="email" className="log-reg-input"  required/>
+                                onChange={(e) => setId(e.target.value)}
+                                type="number" id="id" name="id" className="log-reg-input"  required/>
                         </div>
 
                         <div  className="flex flex-col gap-1">

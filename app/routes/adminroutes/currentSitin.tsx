@@ -1,5 +1,6 @@
 import AdminNavbar from "~/components/adminNavbar"
 import SearchModal from "~/components/searchModal"
+import AdminSearchBar from "~/components/adminSearchbar";
 import { useState, useEffect } from "react";
 
 export default function CurrentSitIn(){
@@ -51,16 +52,7 @@ export default function CurrentSitIn(){
 
             <div className="w-full">
                 {/* SEARCH */}
-                <div className="bg-white h-[60px] border-b-[#E5E7EB] border flex items-center px-[1.5rem]">
-                    <div className="relative flex items-center w-[50%] max-w-[700px] h-[70%]">
-                        <span className="absolute bi bi-search top-[0.5rem] left-[0.5rem] opacity-60"></span>
-                        <input
-                            onClick={() => setShowModal(true)}
-                            className="h-full w-full bg-[#F3F4F6] border-[#D1D5DB]  border rounded-[10px] pl-[2rem]"
-                            placeholder="Search student"
-                        />
-                    </div>
-                </div>
+                <AdminSearchBar openModal={() => setShowModal(true)} />
 
                 {/* TABLE */}
                 <div className="bg-white p-6 rounded-[20px] border-[#E5E7EB] mt-4">

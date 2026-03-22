@@ -94,21 +94,25 @@ export default function Register(){
 
     async function submitForm(){
         const check = checkFields();
-        console.log(check)
-        if(check){
-            console.log('All inputs are valid!');
 
-            const data = await fetch('http://127.0.0.1:5000/register', {
+        if(check){
+            const res = await fetch('http://127.0.0.1:5000/register', {
                 method: 'POST',
                 headers: {
                     'Content-Type' : 'application/json'
                 },
                 body: JSON.stringify(registerInfo)
-            }).then(res => res.json())
+            });
 
-            navigate('/login')
+            const data = await res.json();
 
-            console.log(data);
+            if(!res.ok){
+                alert(data.message); // Email exists or ID exists
+                return;
+            }
+
+            alert("Registered successfully!");
+            navigate('/login');
         }
     }
     

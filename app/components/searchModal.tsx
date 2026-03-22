@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 interface Props {
     show: boolean;
@@ -12,7 +12,15 @@ export default function SearchModal({ show, close }: Props) {
     const [selectedPurpose, setSelectedPurpose] = useState("");
     const [selectedLabRoom, setSelectedLabRoom] = useState("");
     const [selectedSession, setSelectedSession] = useState("Morning");
+    const inputRef = useRef<HTMLInputElement>(null);
 
+    useEffect(() => {
+        if (show) {
+            setTimeout(() => {
+                inputRef.current?.focus();
+            }, 100);
+        }
+    }, [show]);
     // Search for student by ID
     async function handleSearch() {
         setError("");
@@ -83,13 +91,14 @@ export default function SearchModal({ show, close }: Props) {
             onClick={close}
         >
             <div 
-                className="bg-white rounded-[15px] p-[2rem] w-[400px]"
+                className="bg-white rounded-[15px] p-[2rem] max-w-[500px] w-full"
                 onClick={(e) => e.stopPropagation()}
             >
                 <p className="text-xl font-semibold mb-2">Search Student</p>
                 <p className="text-sm opacity-70 mb-4">Enter Student ID Number</p>
 
                 <input
+                    ref={inputRef}
                     value={id}
                     onChange={(e) => setId(e.target.value)}
                     className="log-reg-input w-full mb-4"

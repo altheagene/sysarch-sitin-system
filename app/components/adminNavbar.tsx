@@ -25,15 +25,17 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
             <NavListItem iconClass="bi bi-grid" label="Home" name="home" chosen={chosen} link='/admin'/>
             <NavListItem iconClass="bi bi-calendar" label="Students" name="students" chosen={chosen} link='/students' />
             <NavListItem iconClass="bi bi-clock" label="Current Sit-In" name="sit-in" chosen={chosen} link='/sitin' />
-            <NavListItem iconClass="bi bi-megaphone" label="Reservations" name="reservations" chosen={chosen} link='/admin' />
+            <NavListItem iconClass="bi bi-megaphone" label="Reservations" name="reservations" chosen={chosen} link='/reservations' />
           </ul>
         </div>
 
         <div>
           <span className={spanStyle}>RECORDS</span>
           <ul className="mt-2 flex flex-col gap-[0.5rem]">
-            <NavListItem iconClass="bi bi-archive" label="Sit-In Records" name="records" chosen={chosen} link='/admin'/>
-            <NavListItem iconClass="bi bi-bar-chart" label="Sit-In Reports" name="reports" chosen={chosen} link='/admin'/>
+            <NavListItem iconClass="bi bi-archive" label="Sit-In Records" name="records" chosen={chosen} link='/sitinrecords'/>
+            <NavListItem iconClass="bi bi-bar-chart" label="Sit-In Reports" name="reports" chosen={chosen} link='/sitinreports'/>
+            <NavListItem iconClass="bi bi-clipboard-data" label="Feedback Reports" name="feedback-reports" chosen={chosen} link='/feedbackreports'/>
+
           </ul>
         </div>
 

@@ -41,6 +41,20 @@ def register():
     cursor = conn.cursor()
 
     try:
+
+        cursor.execute("SELECT * FROM accounts WHERE email = ?", (data['email'],))
+        email_exists = cursor.fetchone()
+
+        # Check if ID number exists
+        cursor.execute("SELECT * FROM accounts WHERE id_num = ?", (data['idNum'],))
+        id_exists = cursor.fetchone()
+
+        if email_exists:
+            return jsonify({"success": False, "message": "Error: This email is already registered!"}), 400
+
+        if id_exists:
+            return jsonify({"success": False, "message": "Error: This ID number already registered!"}), 400
+
         cursor.execute("""
             INSERT INTO accounts 
             (first_name, middle_name, last_name, email, address, id_num, course, level, password, role)
@@ -58,7 +72,7 @@ def register():
 @app.route("/login", methods=["POST"])
 def login():
     data = request.json
-    email = data.get("email")
+    id = data.get("id")
     password = data.get("password")
 
     conn = get_db()
@@ -67,8 +81,8 @@ def login():
 
     cursor.execute("""
         SELECT * FROM accounts
-        WHERE email = ? AND password = ?
-    """, (email, password))
+        WHERE id_num = ? AND password = ?
+    """, (id, password))
 
     user = cursor.fetchone()
     conn.close()
@@ -220,7 +234,7 @@ def search_student():
     conn.row_factory = Row
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT id_num, first_name, last_name, course, level, email
+        SELECT id_num, first_name, last_name, course, level, email, sessions
         FROM accounts
         WHERE id_num = ? AND role='student'
     """, (id_num,))
@@ -255,7 +269,7 @@ def create_sit_in():
         cursor.execute("""
             INSERT INTO sit_ins (id_num, purpose, lab_room, status)
             VALUES (?, ?, ?, ?)
-        """, (id_num, purpose, lab_room, 'ongoing'))
+        """, (id_num, purpose, lab_room, 'Active'))
 
         conn.commit()
         conn.close()
@@ -275,7 +289,7 @@ def get_sitins():
                    a.first_name, a.middle_name, a.last_name, a.course, a.level, a.sessions AS remaining_sessions
             FROM sit_ins s
             LEFT JOIN accounts a ON s.id_num = a.id_num
-            WHERE s.status = 'ongoing'
+            WHERE s.status = 'Active'
             ORDER BY s.created_at DESC
         """)
         rows = cursor.fetchall()
@@ -317,6 +331,53 @@ def end_sit_in(sit_in_id):
         return jsonify({"success": True, "message": "Sit-In ended and session deducted"})
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
+    
+@app.route("/api/getsitinrecords", methods=["GET"])
+def get_sitin_records():
+    try:
+        conn = get_db()
+        conn.row_factory = Row
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room,
+                   s.status, s.created_at,
+                   a.first_name, a.last_name
+            FROM sit_ins s
+            LEFT JOIN accounts a ON s.id_num = a.id_num
+            ORDER BY s.created_at DESC
+        """)
+
+        rows = cursor.fetchall()
+        conn.close()
+
+        records = [dict(row) for row in rows]
+
+        return jsonify({"records": records})
+    except Exception as e:
+        return jsonify({"records": [], "message": str(e)}), 500
+
+@app.route("/api/sitin-purpose-stats", methods=["GET"])
+def sitin_purpose_stats():
+    try:
+        conn = get_db()
+        conn.row_factory = Row
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT purpose, COUNT(*) as total
+            FROM sit_ins
+            GROUP BY purpose
+        """)
+
+        rows = cursor.fetchall()
+        conn.close()
+
+        stats = [dict(row) for row in rows]
+
+        return jsonify({"stats": stats})
+    except Exception as e:
+        return jsonify({"stats": [], "message": str(e)}), 500
 # ================= RUN SERVER =================
 if __name__ == "__main__":
     app.run(debug=True)
