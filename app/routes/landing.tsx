@@ -1,126 +1,165 @@
-import { Link } from "react-router"
+import { Link } from "react-router";
 
 export default function Landing() {
-  return (
-    <div style={{ fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif", background: "#f4f6f9", minHeight: "100vh" }}>
+  const avatars = ["JS", "MR", "AL", "+"];
 
-      {/* Nav */}
-      <nav style={{
-        background: "#1a3a5c",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "0 2rem",
-        height: 60,
-        boxShadow: "0 2px 4px rgba(0,0,0,0.2)"
-      }}>
-        <span style={{ color: "#fff", fontWeight: 700, fontSize: "1rem", letterSpacing: "0.03em" }}>
-          🖥️ Sit-In Monitoring System
-        </span>
-        <ul style={{ display: "flex", gap: "1.5rem", listStyle: "none", margin: 0, padding: 0 }}>
-          <li><Link to="/login" style={{ color: "#cce0ff", textDecoration: "none", fontSize: "0.9rem" }}>Login</Link></li>
-          <li><Link to="/register" style={{ color: "#cce0ff", textDecoration: "none", fontSize: "0.9rem" }}>Register</Link></li>
-        </ul>
+  return (
+    <div className="font-['DM_Sans',sans-serif] bg-white min-h-screen overflow-x-hidden">
+
+      {/* ── NAV ── */}
+      <nav className="fixed top-0 left-0 right-0 z-50 h-[68px] flex items-center justify-between px-6 bg-white/95 backdrop-blur-md border-b border-gray-200">
+        {/* Brand */}
+        <Link to="/" className="flex items-center gap-2.5 no-underline">
+          <div className="w-9 h-9 bg-[#2D1B69] rounded-[9px] flex items-center justify-center flex-shrink-0">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#F5C518"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-[18px] h-[18px]"
+            >
+              <path d="M9 3H5a2 2 0 00-2 2v4" />
+              <path d="M21 3h-4" />
+              <path d="M21 9V5a2 2 0 00-2-2" />
+              <path d="M3 15v4a2 2 0 002 2h4" />
+              <path d="M15 21h4a2 2 0 002-2v-4" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </div>
+          <span className="font-['Playfair_Display',serif] text-[1.25rem] font-bold text-[#1A1033]">
+            Lab<span className="text-[#6B46C1]">Access</span>
+          </span>
+        </Link>
+
+        {/* CTA buttons */}
+        <div className="flex items-center gap-3">
+          <Link
+            to="/login"
+            className="px-5 py-[7px] border-[1.5px] border-[#2D1B69] rounded-lg text-[0.875rem] font-semibold text-[#2D1B69] no-underline transition-all duration-200 hover:bg-[#2D1B69] hover:text-white"
+          >
+            Sign In
+          </Link>
+          <Link
+            to="/register"
+            className="px-5 py-[7px] bg-[#2D1B69] text-white rounded-lg text-[0.875rem] font-semibold no-underline shadow-[0_2px_10px_rgba(45,27,105,0.3)] transition-all duration-200 hover:bg-[#4A2C8F]"
+          >
+            Register
+          </Link>
+        </div>
       </nav>
 
-      {/* Hero */}
-      <div style={{
-        background: "linear-gradient(to bottom, #1a3a5c, #24527a)",
-        padding: "5rem 3rem 4rem",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "flex-start",
-        gap: "1.25rem",
-        position: "relative"
-      }}>
+      {/* ── HERO ── */}
+      <section className="min-h-screen bg-[#EEEAF8] flex items-center pt-[68px]">
+        <div className="w-full px-6 md:px-14 py-20">
 
-        {/* Logos */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
-          <img src="/images/ccs_logo.png" alt="CCS logo" style={{ height: 48, width: "auto" }} />
-          <div style={{ background: "#fff", borderRadius: "50%", height: 52, width: 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <img src="/images/uc_logo.png" alt="UC logo" style={{ height: "78%", width: "auto" }} />
+          {/* Eyebrow pill */}
+          <div className="inline-flex items-center gap-2 bg-white border border-gray-200 rounded-full py-[5px] pl-[7px] pr-4 mb-8 shadow-[0_2px_8px_rgba(45,27,105,0.08)]">
+            <div className="w-[22px] h-[22px] bg-[#2D1B69] rounded-full flex items-center justify-center flex-shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#F5C518"
+                strokeWidth={2.5}
+                className="w-[11px] h-[11px]"
+              >
+                <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                <path d="M2 17l10 5 10-5" />
+                <path d="M2 12l10 5 10-5" />
+              </svg>
+            </div>
+            <span className="text-[0.7rem] font-semibold text-[#6B46C1] tracking-[0.13em] uppercase">
+              Academic Laboratory Management
+            </span>
           </div>
-        </div>
 
-        {/* Badge */}
-        <span style={{
-          background: "#f0c040",
-          color: "#1a3a5c",
-          fontSize: "0.72rem",
-          fontWeight: 700,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          padding: "0.3rem 0.75rem",
-          borderRadius: "3px"
-        }}>
-          Laboratory Sit-In Management
-        </span>
+          {/* Heading — 3 lines matching screenshot */}
+          <h1 className="font-['Playfair_Display',serif] font-bold text-[#1A1033] leading-[1.12] mb-8">
+            {/* Line 1 */}
+            <span className="block text-[3rem] md:text-[3.5rem]">
+              Seamless
+            </span>
+            {/* Line 2 — italic purple */}
+            <span className="block text-[3rem] md:text-[3.5rem] text-[#6B46C1] italic">
+              Sit-In Access
+            </span>
+            {/* Line 3 — "for Everyone" with yellow bar under "Everyone" */}
+            <span className="block text-[3rem] md:text-[3.5rem]">
+              for{" "}
+              <span className="relative inline-block">
+                Everyone
+                {/* Yellow underline bar */}
+                <span className="absolute left-0 -bottom-[3px] w-full h-[5px] bg-[#F5C518] rounded-[2px]" />
+              </span>
+            </span>
+          </h1>
 
-        {/* Headline */}
-        <h1 style={{ color: "#ffffff", fontSize: "2.4rem", fontWeight: 700, margin: 0, lineHeight: 1.2, maxWidth: 520 }}>
-          Manage Labs, <span style={{ color: "#f0c040" }}>Maximize Learning.</span>
-        </h1>
+          {/* Description */}
+          <p className="text-[1.05rem] text-gray-500 font-light leading-[1.75] max-w-[520px] mb-12">
+            LabAccess streamlines how students, faculty, and administrators
+            request, approve, and monitor laboratory sit-in sessions — all in
+            one place.
+          </p>
 
-        {/* Subtext */}
-        <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "1rem", lineHeight: 1.7, maxWidth: 480, margin: 0 }}>
-          Request, manage, and track laboratory sit-in sessions seamlessly. Designed for students, faculty, and department administrators.
-        </p>
+          {/* Buttons */}
+          <div className="flex items-center gap-6 flex-wrap mb-14">
+            {/* Primary */}
+            <Link
+              to="/register"
+              className="group relative inline-flex items-center gap-2.5 px-7 py-[13px] bg-[#2D1B69] text-white rounded-xl no-underline font-semibold text-[0.95rem] shadow-[0_4px_20px_rgba(45,27,105,0.35)] overflow-hidden transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_28px_rgba(45,27,105,0.45)]"
+            >
+              {/* shimmer on hover */}
+              <span className="absolute inset-0 bg-gradient-to-br from-[rgba(245,197,24,0.18)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+              {/* yellow dot */}
+              <span className="relative z-10 w-2 h-2 rounded-full bg-[#F5C518] flex-shrink-0" />
+              <span className="relative z-10">Get Started Free</span>
+            </Link>
 
-        {/* Buttons */}
-        <div style={{ display: "flex", gap: "1rem", marginTop: "0.5rem" }}>
-          <a href="/login" style={{
-            padding: "0.7rem 1.75rem",
-            background: "#f0c040",
-            color: "#1a3a5c",
-            fontWeight: 700,
-            fontSize: "0.9rem",
-            borderRadius: "4px",
-            textDecoration: "none",
-            border: "none"
-          }}>
-            Get Started
-          </a>
-          <a href="/learn-more" style={{
-            padding: "0.7rem 1.75rem",
-            background: "transparent",
-            color: "#fff",
-            fontWeight: 600,
-            fontSize: "0.9rem",
-            borderRadius: "4px",
-            textDecoration: "none",
-            border: "1px solid rgba(255,255,255,0.4)"
-          }}>
-            Learn More
-          </a>
-        </div>
-      </div>
-
-      {/* Info Cards */}
-      <div style={{ display: "flex", gap: "1.5rem", padding: "2.5rem 3rem", flexWrap: "wrap" }}>
-        {[
-          { icon: "📋", title: "Easy Requests", desc: "Students can submit sit-in requests quickly and track their status." },
-          { icon: "👨‍💼", title: "Admin Control", desc: "Faculty and admins manage approvals, schedules, and lab usage." },
-          { icon: "📊", title: "Usage Reports", desc: "Generate reports on lab utilization and student attendance." },
-        ].map(({ icon, title, desc }) => (
-          <div key={title} style={{
-            background: "#fff",
-            border: "1px solid #dce3ec",
-            borderRadius: "6px",
-            padding: "1.5rem",
-            flex: "1 1 220px",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)"
-          }}>
-            <div style={{ fontSize: "1.75rem", marginBottom: "0.6rem" }}>{icon}</div>
-            <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#1a3a5c", marginBottom: "0.4rem" }}>{title}</div>
-            <div style={{ fontSize: "0.85rem", color: "#6b7a8d", lineHeight: 1.6 }}>{desc}</div>
+            {/* Secondary */}
+            <Link
+              to="/#features"
+              className="inline-flex items-center gap-2 text-[0.9rem] font-semibold text-[#2D1B69] no-underline transition-all duration-200 hover:gap-3"
+            >
+              See how it works
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                className="w-[18px] h-[18px]"
+              >
+                <path d="M5 12h14" />
+                <path d="M12 5l7 7-7 7" />
+              </svg>
+            </Link>
           </div>
-        ))}
-      </div>
 
-      {/* Footer */}
-      <footer style={{ textAlign: "center", padding: "1.5rem", fontSize: "0.8rem", color: "#9aa5b4", borderTop: "1px solid #dce3ec" }}>
-        © {new Date().getFullYear()} University of Cebu — College of Computer Studies
-      </footer>
+          {/* Trust row */}
+          <div className="flex items-center gap-3">
+            {/* Overlapping avatars */}
+            <div className="flex">
+              {avatars.map((label, i) => (
+                <div
+                  key={label}
+                  className={`w-8 h-8 rounded-full border-2 border-[#EEEAF8] bg-[#EDE9FB] flex items-center justify-center text-[0.68rem] font-bold text-[#2D1B69] flex-shrink-0 ${
+                    i > 0 ? "-ml-2" : ""
+                  }`}
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
+            <p className="text-[0.82rem] text-gray-500 m-0">
+              <strong className="text-[#1A1033] font-semibold">
+                340+ users
+              </strong>{" "}
+              already enrolled this semester
+            </p>
+          </div>
+
+        </div>
+      </section>
     </div>
-  )
+  );
 }

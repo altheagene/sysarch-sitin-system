@@ -142,7 +142,7 @@ export default function Register(){
                         <p className="opacity-75">Please input the needed information to create your account</p>
                     </div>
                     
-                    <form action="" className="flex flex-col gap-[1.3rem]">
+                    <form action="" onSubmit={(e) => {e.preventDefault(); submitForm()}} className="flex flex-col gap-[1.3rem]">
                       {missingFields && <p className="text-red-500">Please fill out all required fields!</p>}
                         <div className="flex gap-[0.9rem]">
                             <div className="inputs-div flex-1">
@@ -273,8 +273,7 @@ export default function Register(){
 
                         <div className="mt-[2rem] flex flex-col gap-[1rem]">
                             <button 
-                                type="button"
-                                onClick={() => submitForm()}
+                                type="submit"
                                 className="w-full rounded-[10px] text-white bg-[#2D1B69] h-[45px]">
                                 Register
                             </button>

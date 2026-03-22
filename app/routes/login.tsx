@@ -63,7 +63,7 @@ export default function Login(){
                         <p className="opacity-75">Please enter your credentials to log in.</p>
                     </div>
 
-                    <form method="POST" className="flex flex-col gap-[1.5rem]">
+                    <form method="POST" onSubmit={(e) => {e.preventDefault(); submitLogin()}} className="flex flex-col gap-[1.5rem]">
                         {
                             invalid && <p className="text-red-500">Invalid Credentials!</p>
                         }
@@ -91,8 +91,8 @@ export default function Login(){
 
                         <div className="flex flex-col gap-[1rem] mt-[3rem]">
                             <button 
-                                onClick={() => submitLogin()}
-                                type="button" 
+                                
+                                type="submit" 
                                 className="w-full h-[45px] bg-[#2D1B69] text-white py-2 rounded-[10px]">Login</button>
                             <button 
                                 onClick={() => navigate('/register')}
