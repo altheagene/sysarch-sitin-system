@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
 export default function Register(){
+    const server = import.meta.env.VITE_SERVER;
     const navigate = useNavigate();
     const [origPassShow, setOrigPassShow] = useState(false);
     const [confirmPassShow, setConfirmPassShow] = useState(false);
@@ -96,7 +97,7 @@ export default function Register(){
         const check = checkFields();
 
         if(check){
-            const res = await fetch('http://127.0.0.1:5000/register', {
+            const res = await fetch(`${server}/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type' : 'application/json'

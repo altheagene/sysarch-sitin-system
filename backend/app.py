@@ -57,9 +57,9 @@ def register():
 
         cursor.execute("""
             INSERT INTO accounts 
-            (first_name, middle_name, last_name, email, address, id_num, course, level, password, role)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (firstName, middleName, lastName, email, address, idNum, course, level, password, 'student'))
+            (first_name, middle_name, last_name, email, address, id_num, course, level, password, role, sessions)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (firstName, middleName, lastName, email, address, idNum, course, level, password, 'student', 30))
 
         conn.commit()
         return jsonify({"message": "User registered successfully"}), 201
@@ -364,20 +364,32 @@ def sitin_purpose_stats():
         conn.row_factory = Row
         cursor = conn.cursor()
 
+        # Single query for all totals
+        cursor.execute("""
+            SELECT
+                (SELECT COUNT(id_num) FROM accounts WHERE role = 'student') AS num_of_students,
+                (SELECT COUNT(sit_in_id) FROM sit_ins WHERE status = 'Active') AS active_sitins,
+                (SELECT COUNT(sit_in_id) FROM sit_ins) AS total_sitins
+        """)
+        totals = cursor.fetchone()  # Row object
+
+        # Pie chart data
         cursor.execute("""
             SELECT purpose, COUNT(*) as total
             FROM sit_ins
             GROUP BY purpose
         """)
-
         rows = cursor.fetchall()
         conn.close()
 
-        stats = [dict(row) for row in rows]
+        pie_stats = [dict(row) for row in rows]
 
-        return jsonify({"stats": stats})
+        return jsonify({
+            "totals": dict(totals),
+            "stats": pie_stats
+        })
     except Exception as e:
-        return jsonify({"stats": [], "message": str(e)}), 500
+        return jsonify({"totals": {}, "stats": [], "message": str(e)}), 500
 # ================= RUN SERVER =================
 if __name__ == "__main__":
     app.run(debug=True)

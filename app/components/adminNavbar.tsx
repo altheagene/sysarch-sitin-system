@@ -9,15 +9,27 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
 
    function handleLogout() {
         sessionStorage.removeItem("user");
-        sessionStorage.removeItem("token"); // if you still have token
+        sessionStorage.removeItem("token");
         window.location.href = "/login";
     }
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
-     <div className="h-[15%] flex items-center gap-[1rem] font-bold text-lg px-[1rem]">
-            <img src="/images/ccs_logo.png" alt="CCS logo" className=" h-[60px] w-auto"/>
-            <p className='font-bold text-lg'>Admin</p>
+
+      <div className="h-[15%] flex flex-col justify-center px-[1.25rem] border-b border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[10px] bg-white/10 flex items-center justify-center flex-shrink-0">
+            <img src="/images/ccs_logo.png" alt="CCS logo" className="h-[28px] w-auto" />
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className=" font-bold text-[1rem] text-white leading-none">
+              CCS <span className="text-[#F5C518]">Sit-In System</span>
+            </span>
+            <span className="text-[0.68rem] text-white/50 tracking-widest uppercase mt-[3px]">Admin Access</span>
+          </div>
+        </div>
+        <div className="mt-3 h-[2px] rounded-full bg-gradient-to-r from-[#6B46C1] via-[#F5C518] to-transparent opacity-60" />
       </div>
+
       <div className="h-[70%] flex flex-col gap-[0.8rem] px-[1rem]">
         <div>
           <span className={spanStyle}>MAIN</span>
@@ -35,7 +47,6 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
             <NavListItem iconClass="bi bi-archive" label="Sit-In Records" name="records" chosen={chosen} link='/sitinrecords'/>
             <NavListItem iconClass="bi bi-bar-chart" label="Sit-In Reports" name="reports" chosen={chosen} link='/sitinreports'/>
             <NavListItem iconClass="bi bi-clipboard-data" label="Feedback Reports" name="feedback-reports" chosen={chosen} link='/feedbackreports'/>
-
           </ul>
         </div>
 
@@ -48,13 +59,22 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
         </div>
       </div>
 
-      <div className="h-[15%] flex items-center justify-center">
-        <div></div>
-        <div className='w-full flex gap-[1.5rem] px-[2rem] items-center'>
-            <p>Logout</p>
-            <button onClick={handleLogout} className=' w-[40px] h-[40px] bg-[#6B46C1]/30 bi bi-box-arrow-right rounded-[10px]'></button>
+      <div className="h-[15%] flex items-center px-[1.25rem] border-t border-white/10">
+        <div className="w-full flex items-center justify-between">
+          <div className="flex flex-col leading-tight">
+            <span className="text-[0.8rem] font-semibold text-white">Signed in</span>
+            <span className="text-[0.68rem] text-white/40">Admin Account</span>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-white/10 hover:bg-[#F5C518]/20 hover:text-[#F5C518] transition-all duration-200"
+          >
+            <i className="bi bi-box-arrow-right text-[1rem]" />
+            <span className="text-[0.75rem] font-semibold">Logout</span>
+          </button>
         </div>
       </div>
+
     </nav>
   );
 }

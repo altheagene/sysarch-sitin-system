@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router";
 import Navbar from "~/components/navbar";
 import { useLocation } from "react-router";
 
 
 export default function UserUI(){
     const location = useLocation();
-    const API_URL = import.meta.env.VITE_API_URL;
+    const server = import.meta.env.VITE_SERVER;
     const user = JSON.parse(sessionStorage.getItem('user'));
     const [userInfo, setUserInfo] = useState(null); 
     useEffect(() => {
@@ -14,7 +13,7 @@ export default function UserUI(){
         const token = sessionStorage.getItem('token')
        
 
-        fetch(`http://127.0.0.1:5000/getaccinfo`,
+        fetch(`${server}/getaccinfo`,
             {
                 method: 'POST',
                 headers: {

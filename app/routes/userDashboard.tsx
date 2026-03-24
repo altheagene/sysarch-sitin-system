@@ -3,12 +3,12 @@ import { useState, useEffect } from "react";
 import { useLocation } from "react-router";
 
 export default function UserDashboard(){
-
+    const server = import.meta.env.VITE_SERVER;
      const location = useLocation();
      const { email, password } = location.state as { email: string; password: string }; 
      const [userInfo, setUserInfo] = useState(); 
      useEffect(() => {
-        fetch('http://127.0.0.1:5000/getaccinfo', {
+        fetch(`${server}/getaccinfo`, {
             method: 'POST',
             headers: {
                 'Content-Type' : 'application/json'

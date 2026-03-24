@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import { useNavigate } from "react-router";
 
 export default function Login(){
+    const server = import.meta.env.VITE_SERVER;
     const navigate = useNavigate();
     const [showPass, setShowPass] = useState(false);
     const [id, setId] = useState('');
@@ -11,7 +12,7 @@ export default function Login(){
     const [invalid, setInvalid] = useState(false);
 
     async function submitLogin(){
-         const response = await fetch('http://127.0.0.1:5000/login', {
+         const response = await fetch(`${server}/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type' : 'application/json'

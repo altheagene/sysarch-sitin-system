@@ -4,108 +4,210 @@ import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
-export default function UserUI(){
-    const [userInfo, setUserInfo] = useState(null); 
-    const [showModal , setShowModal] = useState(false);
-    const [purposeData, setPurposeData] = useState([]);
+export default function UserUI() {
+  const server = import.meta.env.VITE_SERVER;
+  const [userInfo, setUserInfo] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [dashboardData, setDashboardData] = useState({
+    totals: {
+      num_of_students: 0,
+      active_sitins: 0,
+      total_sitins: 0
+    },
+    stats: []
+  });
 
-    const user = JSON.parse(sessionStorage.getItem('user'));
+  const user = JSON.parse(sessionStorage.getItem("user"));
 
-    useEffect(() => {
-        const token = sessionStorage.getItem('token');
+  const COLORS = ["#6B46C1", "#10B981", "#F59E0B", "#EF4444", "#06B6D4"];
 
-        fetch('http://127.0.0.1:5000/getaccinfo', {
-            method: 'POST',
-            headers: {
-                'Content-Type' : 'application/json',
-                'Authorization' : `Bearer ${token}`
-            },
-            body: JSON.stringify({email: user.email, role: user.role})
-        })
-        .then(res => res.json())
-        .then(data => setUserInfo(data));
+  const topPurpose = dashboardData.stats.length > 0
+    ? [...dashboardData.stats].sort((a, b) => b.total - a.total)[0].purpose
+    : null;
 
-        // FETCH PIE CHART DATA
-        fetch("http://127.0.0.1:5000/api/sitin-purpose-stats")
-            .then(res => res.json())
-            .then(data => setPurposeData(data.stats || []));
-    }, []);
+  useEffect(() => {
+    const token = sessionStorage.getItem("token");
 
-    const COLORS = ["#4F46E5", "#22C55E", "#F59E0B", "#EF4444", "#06B6D4"];
+    fetch(`${server}/getaccinfo`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ email: user.email, role: user.role })
+    })
+      .then(res => res.json())
+      .then(data => setUserInfo(data));
 
-    return(
-        <div className="main-div dm-font">
-            <AdminNavbar chosen="home"/>
-            {showModal && <SearchModal show={showModal} close={() => setShowModal(false)}/>}
+    fetch(`${server}/api/sitin-purpose-stats`)
+      .then(res => res.json())
+      .then(data => {
+        setDashboardData({
+          totals: data.totals || {},
+          stats: data.stats || []
+        });
+      });
+  }, []);
 
-            <div className="w-full">
-                <AdminSearchBar openModal={() => setShowModal(true)} />
+  return (
+    <div className="main-div dm-font">
+      <AdminNavbar chosen="home" />
+      {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
 
-                <div className="bg-[#F9FAFB] h-[calc(100vh-60px)] p-[2rem] overflow-auto">
-                    <p className="font-semibold text-2xl mb-[1rem]">Admin Dashboard</p>
+      <div className="w-full">
+        <AdminSearchBar openModal={() => setShowModal(true)} />
 
-                    {/* FLEX CONTAINER */}
-                    <div className="flex flex-wrap gap-6">
+        <div className="bg-[#F9FAFB] h-[calc(100vh-60px)] p-[2rem] overflow-auto">
+          <p className="font-semibold text-2xl mb-[1rem]">Admin Dashboard</p>
 
-                        {/* ANNOUNCEMENTS */}
-                        <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full max-w-[700px]">
-                            <p className="text-xl font-semibold mb-2 flex items-center gap-2">
-                                <span className="bi bi-megaphone"></span>
-                                Post Announcement
-                            </p>
-                            <p className="text-sm opacity-70 mb-4">
-                                Announcements will be visible to all students on their dashboard.
-                            </p>
+          {/* FLEX CONTAINER */}
+          <div className="flex flex-wrap gap-6">
 
-                            <div className="flex flex-col gap-3">
-                                <input
-                                    className="log-reg-input"
-                                    placeholder="Announcement Title"
-                                />
+            {/* STATISTICS CARD */}
+            <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1 min-w-[320px]">
 
-                                <textarea
-                                    className="log-reg-input h-[120px] resize-none"
-                                    placeholder="Write your announcement here..."
-                                ></textarea>
+              {/* Card header */}
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <p className="text-lg font-semibold text-[#1A1033]">Statistics</p>
+                  <p className="text-[0.78rem] text-gray-400 mt-0.5">Live overview of laboratory usage</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-600 text-[0.7rem] font-bold px-2.5 py-1 rounded-full border border-emerald-100">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live
+                </span>
+              </div>
 
-                                <div className="flex justify-end">
-                                    <button className="bg-[#2D1B69] text-white px-5 py-2 rounded-lg">
-                                        Post Announcement
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+              {/* Stat tiles */}
+              <div className="flex gap-4 flex-wrap mb-6">
 
-                        {/* PIE CHART */}
-                        <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full max-w-[500px]">
-                            <p className="text-xl font-semibold mb-4">
-                                Sit-In Purpose Distribution
-                            </p>
+                {/* Registered Students */}
+                <div className="flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-gray-100 p-5">
+                  <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-[#6B46C1] opacity-10 blur-xl" />
+                  <div className="w-9 h-9 rounded-xl bg-[#6B46C1]/10 flex items-center justify-center mb-3">
 
-                            <ResponsiveContainer width="100%" height={300}>
-                                <PieChart>
-                                    <Pie
-                                        data={purposeData}
-                                        dataKey="total"
-                                        nameKey="purpose"
-                                        cx="50%"
-                                        cy="50%"
-                                        outerRadius={100}
-                                        label
-                                    >
-                                        {purposeData.map((entry, index) => (
-                                            <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
+                    <span className="text-[#6B46C1] bi bi-people"></span>
+                  </div>
+                  <p className="font-['Playfair_Display',serif] text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                    {dashboardData.totals.num_of_students}
+                  </p>
+                  <p className="text-[0.78rem] text-gray-400 font-medium">Registered Students</p>
+                </div>
 
-                    </div>
-                </div>                
+                {/* Active Sit-Ins */}
+                <div className="flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-gray-100 p-5">
+                  <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-[#10B981] opacity-10 blur-xl" />
+                  <div className="w-9 h-9 rounded-xl bg-[#10B981]/10 flex items-center justify-center mb-3">
+
+
+                    <span className="bi bi-clock text-[#10B981]"></span>
+                  </div>
+                  <p className="text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                    {dashboardData.totals.active_sitins}
+                  </p>
+                  <p className="text-[0.78rem] text-gray-400 font-medium">Active Sit-Ins</p>
+                  <span className="inline-block mt-2 text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981]">
+                    Right now
+                  </span>
+                </div>
+
+                {/* Total Sit-Ins */}
+                <div className="flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-gray-100 p-5">
+                  <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-[#F59E0B] opacity-10 blur-xl" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F59E0B]/10 flex items-center justify-center mb-3">
+                    <span className="bi bi-file-text text-[#F59E0B]"></span>
+                  </div>
+                  <p className="text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                    {dashboardData.totals.total_sitins}
+                  </p>
+                  <p className="text-[0.78rem] text-gray-400 font-medium">Total Sit-Ins</p>
+                  {topPurpose && (
+                    <span className="inline-block mt-2 text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-[#F59E0B]/10 text-[#F59E0B]">
+                      Top: {topPurpose}
+                    </span>
+                  )}
+                </div>
+
+              </div>
+
+              {/* Divider */}
+              <div className="h-px bg-gray-100 mb-5" />
+
+              {/* Chart label */}
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[0.78rem] font-semibold text-gray-400 uppercase tracking-wide">
+                  Sit-Ins by Purpose
+                </p>
+                <p className="text-[0.75rem] text-gray-300">{dashboardData.stats.length} categories</p>
+              </div>
+
+              {/* Pie chart */}
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie
+                    data={dashboardData.stats}
+                    dataKey="total"
+                    nameKey="purpose"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={95}
+                    paddingAngle={3}
+                    label={({ percent }) => percent > 0.05 ? `${(percent * 100).toFixed(0)}%` : ""}
+                    labelLine={false}
+                  >
+                    {dashboardData.stats.map((entry, index) => (
+                      <Cell key={index} fill={COLORS[index % COLORS.length]} stroke="white" strokeWidth={2} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      background: "white",
+                      border: "1px solid #E5E7EB",
+                      borderRadius: "12px",
+                      boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+                      fontSize: "0.82rem",
+                      padding: "8px 14px"
+                    }}
+                    itemStyle={{ color: "#6B46C1", fontWeight: 600 }}
+                    labelStyle={{ color: "#1A1033", fontWeight: 600 }}
+                  />
+                  <Legend
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: "0.75rem", paddingTop: "10px" }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
+
+            {/* ANNOUNCEMENTS */}
+            <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1">
+              <p className="text-xl font-semibold mb-2 flex items-center gap-2">
+                <span className="bi bi-megaphone"></span>
+                Post Announcement
+              </p>
+              <p className="text-sm opacity-70 mb-4">
+                Announcements will be visible to all students on their dashboard.
+              </p>
+
+              <div className="flex flex-col gap-3">
+                <input className="log-reg-input" placeholder="Announcement Title" />
+                <textarea
+                  className="log-reg-input h-[120px] resize-none"
+                  placeholder="Write your announcement here..."
+                />
+                <div className="flex justify-end">
+                  <button className="bg-[#2D1B69] text-white px-5 py-2 rounded-lg">
+                    Post Announcement
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
-    )
+      </div>
+    </div>
+  );
 }

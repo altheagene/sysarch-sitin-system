@@ -4,10 +4,11 @@ import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 
 export default function AllSitInRecords() {
+    const server = import.meta.env.VITE_SERVER;
     const [records, setRecords] = useState<any[]>([]);
     const [showModal , setShowModal] = useState(false);
     useEffect(() => {
-        fetch("http://127.0.0.1:5000/api/getsitinrecords")
+        fetch(`${server}/api/getsitinrecords`)
             .then(res => res.json())
             .then(data => {
                 setRecords(Array.isArray(data.records) ? data.records : []);

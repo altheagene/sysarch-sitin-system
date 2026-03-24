@@ -4,12 +4,13 @@ import { Link } from "react-router"
 import { useEffect, useState } from "react";
 
 export default function MyProfile(){
+        const server = import.meta.env.VITE_SERVER;
         const [userInfo, setUserInfo] = useState(null); 
         const user = JSON.parse(sessionStorage.getItem('user'));
         useEffect(() => {
     
             const token = sessionStorage.getItem('token')
-            fetch('http://127.0.0.1:5000/getaccinfo',
+            fetch(`${server}/getaccinfo`,
                 {
                     method: 'POST',
                     headers: {

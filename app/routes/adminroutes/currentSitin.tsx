@@ -4,13 +4,14 @@ import AdminSearchBar from "~/components/adminSearchbar";
 import { useState, useEffect } from "react";
 
 export default function CurrentSitIn(){
+    const server = import.meta.env.VITE_SERVER;
     const [showModal , setShowModal] = useState(false);
     const [sitIns, setSitIns] = useState([]);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
    
     useEffect(() => {
-        fetch("http://127.0.0.1:5000/api/getsitins")
+        fetch(`${server}/api/getsitins`)
             .then(res => res.json())
             .then(data => {
                 // If backend returns { success: true, sit_ins: [...] }
@@ -24,7 +25,7 @@ export default function CurrentSitIn(){
 
     async function handleEndSitIn(sitInId: number, idNum: string) {
         try {
-            const res = await fetch(`http://127.0.0.1:5000/api/endsitin/${sitInId}`, {
+            const res = await fetch(`${server}/api/endsitin/${sitInId}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id_num: idNum }) // subtract session from user
