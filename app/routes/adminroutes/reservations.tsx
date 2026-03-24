@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import AdminNavbar from "~/components/adminNavbar"
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
-import SERVER from "../..import SERVER from "../config";/config";
+import SERVER from "../../config";
 
 export default function Reservations(){
     
