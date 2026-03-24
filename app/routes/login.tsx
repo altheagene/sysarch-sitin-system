@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 export default function Login(){
     const server = import.meta.env.VITE_SERVER;
+    console.log("server:", server);
     const navigate = useNavigate();
     const [showPass, setShowPass] = useState(false);
     const [id, setId] = useState('');
