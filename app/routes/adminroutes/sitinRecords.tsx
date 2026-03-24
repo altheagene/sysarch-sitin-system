@@ -4,7 +4,7 @@ import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 
 export default function AllSitInRecords() {
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const [records, setRecords] = useState<any[]>([]);
     const [showModal , setShowModal] = useState(false);
     useEffect(() => {

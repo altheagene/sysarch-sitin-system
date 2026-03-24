@@ -6,7 +6,7 @@ interface Props {
 }
 
 export default function SearchModal({ show, close }: Props) {
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const [id, setId] = useState("");
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");

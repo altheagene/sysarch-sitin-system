@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
 export default function Register(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const navigate = useNavigate();
     const [origPassShow, setOrigPassShow] = useState(false);
     const [confirmPassShow, setConfirmPassShow] = useState(false);

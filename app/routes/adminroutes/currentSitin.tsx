@@ -4,7 +4,7 @@ import AdminSearchBar from "~/components/adminSearchbar";
 import { useState, useEffect } from "react";
 
 export default function CurrentSitIn(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const [showModal , setShowModal] = useState(false);
     const [sitIns, setSitIns] = useState([]);
     const [rowsPerPage, setRowsPerPage] = useState(10);

@@ -4,7 +4,7 @@ import { Link } from "react-router"
 import { useEffect, useState } from "react";
 
 export default function MyProfile(){
-        const server = import.meta.env.VITE_SERVER;
+        const server = import.meta.env.REACT_APP_SERVER;
         const [userInfo, setUserInfo] = useState(null); 
         const user = JSON.parse(sessionStorage.getItem('user'));
         useEffect(() => {

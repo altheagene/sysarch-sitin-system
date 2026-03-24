@@ -3,7 +3,7 @@ import Navbar from "~/components/navbar";
 import { Link } from "react-router";
 
 export default function ResetPassword() {
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");

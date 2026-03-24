@@ -5,7 +5,7 @@ import AdminSearchBar from "~/components/adminSearchbar";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
 export default function UserUI() {
-  const server = import.meta.env.VITE_SERVER;
+  const server = import.meta.env.REACT_APP_SERVER;
   const [userInfo, setUserInfo] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [dashboardData, setDashboardData] = useState({

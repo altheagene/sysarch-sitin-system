@@ -4,7 +4,7 @@ import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 
 export default function AllStudents(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const user = JSON.parse(sessionStorage.getItem('user'));
     const [students, setStudents] = useState(null);
     const [showModal, setShowModal] = useState(false);
