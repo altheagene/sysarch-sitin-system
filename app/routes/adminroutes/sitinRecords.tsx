@@ -62,7 +62,7 @@ export default function AllSitInRecords() {
                                         </td>
                                         <td className="px-6 py-4 text-sm">{rec.purpose}</td>
                                         <td className="px-6 py-4 text-sm">{rec.lab_room}</td>
-                                        <td className="px-6 py-4 text-sm">{rec.session}</td>
+                                        <td className="px-6 py-4 text-sm">{rec.sessions}</td>
                                         <td className="px-6 py-4 text-sm">
                                             <span className={`px-3 py-1 rounded-full text-xs font-semibold
                                                 ${rec.status === "Active" ? "bg-green-100 text-green-700" :
