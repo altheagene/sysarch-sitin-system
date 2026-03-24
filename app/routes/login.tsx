@@ -2,7 +2,7 @@ import Side from "~/components/logregside"
 import { Link } from "react-router"
 import { use, useState } from "react";
 import { useNavigate } from "react-router";
-import SERVER from "./config";
+import SERVER from "../config";
 
 export default function Login(){
     const server = import.meta.env.REACT_APP_SERVER;
