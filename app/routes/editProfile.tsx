@@ -49,7 +49,7 @@ export default function EditProfile(){
     useEffect(() => {
         if (!user) return;
 
-        fetch(`${server}/getaccinfo`, {
+        fetch(`${SERVER}/getaccinfo`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: user.email })  // send email to backend
