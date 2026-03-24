@@ -342,7 +342,7 @@ def get_sitin_records():
         cursor.execute("""
             SELECT s.sit_in_id, s.id_num, s.purpose, s.lab_room,
                    s.status, s.created_at,
-                   a.first_name, a.last_name
+                   a.first_name, a.last_name, a.sessions
             FROM sit_ins s
             LEFT JOIN accounts a ON s.id_num = a.id_num
             ORDER BY s.created_at DESC
