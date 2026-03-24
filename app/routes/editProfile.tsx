@@ -2,6 +2,7 @@ import Navbar from "~/components/navbar"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import SERVER from "../config";
 
 export default function EditProfile(){
     const server = import.meta.env.REACT_APP_SERVER;
@@ -31,7 +32,7 @@ export default function EditProfile(){
             }
         }
 
-        const response = await fetch(`${server}/updateaccinfo`, {
+        const response = await fetch(`${SERVER}/updateaccinfo`, {
             method: 'POST',
             body: formData, // do NOT set Content-Type, browser will set it automatically
         });

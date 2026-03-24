@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import SERVER from "../config";
 
 interface Props {
     show: boolean;
@@ -28,7 +29,7 @@ export default function SearchModal({ show, close }: Props) {
         setResult(null);
 
         try {
-            const res = await fetch(`${server}/api/searchstudent`, {
+            const res = await fetch(`${SERVER}/api/searchstudent`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id_num: id })
@@ -63,7 +64,7 @@ export default function SearchModal({ show, close }: Props) {
         };
 
         try {
-            const res = await fetch(`${server}/api/createsitin`, {
+            const res = await fetch(`${SERVER}/api/createsitin`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(sitInData)

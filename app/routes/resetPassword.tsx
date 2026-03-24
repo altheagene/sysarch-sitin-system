@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Navbar from "~/components/navbar";
 import { Link } from "react-router";
+import SERVER from "../config";
 
 export default function ResetPassword() {
     const server = import.meta.env.REACT_APP_SERVER;
@@ -22,7 +23,7 @@ export default function ResetPassword() {
             return;
         }
 
-        const response = await fetch(`${server}/resetpassword`, {
+        const response = await fetch(`${SERVER}/resetpassword`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

@@ -2,6 +2,7 @@ import Navbar from "~/components/navbar"
 import UserUI from "./userHome"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
+import SERVER from "../config";
 
 export default function MyProfile(){
         const server = import.meta.env.REACT_APP_SERVER;
@@ -10,7 +11,7 @@ export default function MyProfile(){
         useEffect(() => {
     
             const token = sessionStorage.getItem('token')
-            fetch(`${server}/getaccinfo`,
+            fetch(`${SERVER}/getaccinfo`,
                 {
                     method: 'POST',
                     headers: {

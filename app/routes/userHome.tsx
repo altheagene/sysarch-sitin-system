@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "~/components/navbar";
 import { useLocation } from "react-router";
-
+import SERVER from "../config";
 
 export default function UserUI(){
     const location = useLocation();
@@ -13,7 +13,7 @@ export default function UserUI(){
         const token = sessionStorage.getItem('token')
        
 
-        fetch(`${server}/getaccinfo`,
+        fetch(`${SERVER}/getaccinfo`,
             {
                 method: 'POST',
                 headers: {
