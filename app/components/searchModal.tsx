@@ -60,7 +60,7 @@ export default function SearchModal({ show, close }: Props) {
             purpose: selectedPurpose,
             lab_room: selectedLabRoom,
             session: selectedSession || "Morning",
-            status: "Ongoing"  // <-- automatically set status
+            status: "Active"  // <-- automatically set status
         };
 
         try {
@@ -73,11 +73,12 @@ export default function SearchModal({ show, close }: Props) {
             const data = await res.json();
 
             if (res.ok) {
-                alert("Sit-In started! Status: Ongoing");
+                alert("Sit-In started! Status: Active");
                 // Reset selections if desired
                 setSelectedPurpose("");
                 setSelectedLabRoom("");
                 setSelectedSession("Morning");
+                close();
             } else {
                 alert("Error: " + data.message);
             }
