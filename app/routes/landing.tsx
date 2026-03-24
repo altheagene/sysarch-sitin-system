@@ -6,19 +6,17 @@ export default function Landing() {
   return (
     <div className="font-['DM_Sans',sans-serif] bg-white min-h-screen overflow-x-hidden">
 
-      {/* ── NAV ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 h-[68px] flex items-center justify-between px-6 bg-white/95 backdrop-blur-md border-b border-gray-200">
-        {/* Brand */}
+
         <Link to="/" className="flex items-center gap-2.5 no-underline">
           <div className="w-9 h-9 rounded-[9px] flex items-center justify-center flex-shrink-0">
             <img src="/images/ccs_logo.png" alt="CCS logo" className="h-[40px] w-auto" />
           </div>
-          <span className="font-['Playfair_Display',serif] text-[1.25rem] font-bold text-[#1A1033]">
+          <span className=" text-[1.25rem] font-bold text-[#1A1033]">
             CCS<span className="text-[#6B46C1] ml-[0.5rem]">Sit-In Monitoring System</span>
           </span>
         </Link>
 
-        {/* CTA buttons */}
         <div className="flex items-center gap-3">
           <Link
             to="/login"
@@ -35,9 +33,9 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* ── HERO ── */}
+
       <section className="min-h-screen bg-[#EEEAF8] flex items-center pt-[68px]">
-        {/* Left: copy */}
+
         <div className="w-full px-6 md:px-14 py-20 flex-1">
 
           {/* Eyebrow pill */}
@@ -55,7 +53,7 @@ export default function Landing() {
           </div>
 
           {/* Heading */}
-          <h1 className="font-['Playfair_Display',serif] font-bold text-[#1A1033] leading-[1.12] mb-8">
+          <h1 className=" font-bold text-[#1A1033] leading-[1.12] mb-8">
             <span className="block text-[3rem] md:text-[3.5rem]">Seamless</span>
             <span className="block text-[3rem] md:text-[3.5rem] text-[#6B46C1] italic">Sit-In Access</span>
             <span className="block text-[3rem] md:text-[3.5rem]">
@@ -69,7 +67,7 @@ export default function Landing() {
 
           {/* Description */}
           <p className="text-[1.05rem] text-gray-500 font-light leading-[1.75] max-w-[520px] mb-12">
-            LabAccess streamlines how students, faculty, and administrators
+           Streamlines how students, faculty, and administrators
             request, approve, and monitor laboratory sit-in sessions — all in
             one place.
           </p>
@@ -82,18 +80,9 @@ export default function Landing() {
             >
               <span className="absolute inset-0 bg-gradient-to-br from-[rgba(245,197,24,0.18)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
               <span className="relative z-10 w-2 h-2 rounded-full bg-[#F5C518] flex-shrink-0" />
-              <span className="relative z-10">Get Started Free</span>
+              <span className="relative z-10">Get Started</span>
             </Link>
-            <Link
-              to="/#features"
-              className="inline-flex items-center gap-2 text-[0.9rem] font-semibold text-[#2D1B69] no-underline transition-all duration-200 hover:gap-3"
-            >
-              See how it works
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-[18px] h-[18px]">
-                <path d="M5 12h14" />
-                <path d="M12 5l7 7-7 7" />
-              </svg>
-            </Link>
+           
           </div>
 
           {/* Trust row */}
@@ -117,16 +106,12 @@ export default function Landing() {
 
         {/* Right: image panel */}
         <div className="hidden md:flex flex-1 items-center justify-center pr-10 py-16 self-stretch">
-          {/*
-            Outer card shell — picks up the same purple brand colour.
-            Slight rotation gives it an editorial, "placed" feel.
-          */}
           <div className="relative w-full max-w-[540px] rounded-[24px] overflow-hidden shadow-[0_24px_64px_rgba(45,27,105,0.22)] rotate-1 hover:rotate-0 transition-transform duration-500">
 
-            {/* Purple tint overlay so image feels part of the purple hero */}
+         
             <div className="absolute inset-0 bg-[#2D1B69]/20 mix-blend-multiply z-10 pointer-events-none rounded-[24px]" />
 
-            {/* Decorative top bar matching brand */}
+        
             <div className="absolute top-0 left-0 right-0 h-[5px] bg-gradient-to-r from-[#2D1B69] via-[#6B46C1] to-[#F5C518] z-20" />
 
             <img
@@ -135,7 +120,6 @@ export default function Landing() {
               className="w-full h-full object-cover block max-h-[480px]"
             />
 
-            {/* Bottom frosted label — little floating badge */}
             <div className="absolute bottom-4 left-4 right-4 z-20 bg-white/80 backdrop-blur-md rounded-[14px] px-4 py-3 flex items-center gap-3 shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
               <div className="w-8 h-8 rounded-full bg-[#2D1B69] flex items-center justify-center flex-shrink-0">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#F5C518" strokeWidth={2.2} className="w-[14px] h-[14px]">
