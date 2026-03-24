@@ -42,7 +42,7 @@ export default function UserUI(){
                             <div className="h-[80px] w-[80px] rounded-full overflow-hidden bg-[#2D1B69]">
                                 <img
                                     className="h-full w-full object-cover"
-                                    src={`http://127.0.0.1:5000/static/${userInfo?.photo_path}`}
+                                    src={`${SERVER}/static/${userInfo?.photo_path}`}
                                     alt="Profile"
                                 />
                             </div>

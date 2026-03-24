@@ -115,7 +115,7 @@ export default function EditProfile(){
                                             form.photo
                                                 ? URL.createObjectURL(form.photo) // preview new photo
                                                 : userInfo?.photo_path
-                                                    ? `http://127.0.0.1:5000/static/${userInfo.photo_path}` // current photo
+                                                    ? `${SERVER}static/${userInfo.photo_path}` // current photo
                                                     : "/default-profile.png" // fallback
                                         }
                                         alt="Profile Preview"
