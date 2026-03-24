@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import {SERVER} from '../../config'
 
 export default function UserUI() {
   const server = import.meta.env.VITE_SERVER;
@@ -28,7 +29,7 @@ export default function UserUI() {
   useEffect(() => {
     const token = sessionStorage.getItem("token");
 
-    fetch(`${server}/getaccinfo`, {
+    fetch(`${SERVER}/getaccinfo`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
