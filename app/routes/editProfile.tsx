@@ -185,7 +185,7 @@ export default function EditProfile(){
                             </div> 
                             
 
-                            <div className="inputs-div flex-1">
+                            <div className=" flex-1 hidden">
                                 <label>ID Number <span className="text-red-500">*</span></label>
                                 <input 
                                     type="number"
