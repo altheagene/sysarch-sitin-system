@@ -3,9 +3,10 @@ import { Link } from "react-router"
 import { use, useState } from "react"
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
+import SERVER from "../config";
 
 export default function Register(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const navigate = useNavigate();
     const [origPassShow, setOrigPassShow] = useState(false);
     const [confirmPassShow, setConfirmPassShow] = useState(false);
@@ -97,7 +98,7 @@ export default function Register(){
         const check = checkFields();
 
         if(check){
-            const res = await fetch(`${server}/register`, {
+            const res = await fetch(`${SERVER}/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type' : 'application/json'

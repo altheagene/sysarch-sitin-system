@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import AdminNavbar from "~/components/adminNavbar";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
+import SERVER from "../../config";
 
 export default function AllSitInRecords() {
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const [records, setRecords] = useState<any[]>([]);
     const [showModal , setShowModal] = useState(false);
     useEffect(() => {
-        fetch(`${server}/api/getsitinrecords`)
+        fetch(`${SERVER}/api/getsitinrecords`)
             .then(res => res.json())
             .then(data => {
                 setRecords(Array.isArray(data.records) ? data.records : []);

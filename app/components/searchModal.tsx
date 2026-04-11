@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import SERVER from "../config";
 
 interface Props {
     show: boolean;
@@ -6,6 +7,7 @@ interface Props {
 }
 
 export default function SearchModal({ show, close }: Props) {
+    const server = import.meta.env.REACT_APP_SERVER;
     const [id, setId] = useState("");
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
@@ -27,7 +29,7 @@ export default function SearchModal({ show, close }: Props) {
         setResult(null);
 
         try {
-            const res = await fetch("http://127.0.0.1:5000/api/searchstudent", {
+            const res = await fetch(`${SERVER}/api/searchstudent`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id_num: id })
@@ -58,11 +60,11 @@ export default function SearchModal({ show, close }: Props) {
             purpose: selectedPurpose,
             lab_room: selectedLabRoom,
             session: selectedSession || "Morning",
-            status: "Ongoing"  // <-- automatically set status
+            status: "Active"  // <-- automatically set status
         };
 
         try {
-            const res = await fetch("http://127.0.0.1:5000/api/createsitin", {
+            const res = await fetch(`${SERVER}/api/createsitin`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(sitInData)
@@ -70,15 +72,7 @@ export default function SearchModal({ show, close }: Props) {
 
             const data = await res.json();
 
-            if (res.ok) {
-                alert("Sit-In started! Status: Ongoing");
-                // Reset selections if desired
-                setSelectedPurpose("");
-                setSelectedLabRoom("");
-                setSelectedSession("Morning");
-            } else {
-                alert("Error: " + data.message);
-            }
+            
         } catch (err: any) {
             alert("Error connecting to server");
         }

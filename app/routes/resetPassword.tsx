@@ -1,9 +1,12 @@
 import { useState } from "react";
 import Navbar from "~/components/navbar";
 import { Link } from "react-router";
+import { useNavigate } from "react-router";
+import SERVER from "../config";
 
 export default function ResetPassword() {
-    const server = import.meta.env.VITE_SERVER;
+    const navigate = useNavigate();
+    const server = import.meta.env.REACT_APP_SERVER;
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -22,7 +25,7 @@ export default function ResetPassword() {
             return;
         }
 
-        const response = await fetch(`${server}/resetpassword`, {
+        const response = await fetch(`${SERVER}/resetpassword`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -33,6 +36,11 @@ export default function ResetPassword() {
         });
 
         const data = await response.json();
+
+        if(response.ok){
+            alert('Password updated successfully!');
+            navigate('/myprofile')
+        }
         setMessage(data.message);
     }
 

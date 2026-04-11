@@ -2,9 +2,10 @@ import Navbar from "~/components/navbar"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import SERVER from "../config";
 
 export default function EditProfile(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const user = JSON.parse(sessionStorage.getItem('user'));
     const navigate = useNavigate();
     const [userInfo, setUserInfo] = useState(null);
@@ -31,7 +32,7 @@ export default function EditProfile(){
             }
         }
 
-        const response = await fetch(`${server}/updateaccinfo`, {
+        const response = await fetch(`${SERVER}/updateaccinfo`, {
             method: 'POST',
             body: formData, // do NOT set Content-Type, browser will set it automatically
         });
@@ -48,7 +49,7 @@ export default function EditProfile(){
     useEffect(() => {
         if (!user) return;
 
-        fetch(`${server}/getaccinfo`, {
+        fetch(`${SERVER}/getaccinfo`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: user.email })  // send email to backend
@@ -114,7 +115,7 @@ export default function EditProfile(){
                                             form.photo
                                                 ? URL.createObjectURL(form.photo) // preview new photo
                                                 : userInfo?.photo_path
-                                                    ? `http://127.0.0.1:5000/static/${userInfo.photo_path}` // current photo
+                                                    ? `${SERVER}/static/${userInfo.photo_path}` // current photo
                                                     : "/default-profile.png" // fallback
                                         }
                                         alt="Profile Preview"
@@ -184,7 +185,7 @@ export default function EditProfile(){
                             </div> 
                             
 
-                            <div className="inputs-div flex-1">
+                            <div className=" flex-1 hidden">
                                 <label>ID Number <span className="text-red-500">*</span></label>
                                 <input 
                                     type="number"

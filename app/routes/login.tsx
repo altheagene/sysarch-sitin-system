@@ -2,9 +2,10 @@ import Side from "~/components/logregside"
 import { Link } from "react-router"
 import { use, useState } from "react";
 import { useNavigate } from "react-router";
+import SERVER from "../config";
 
 export default function Login(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const navigate = useNavigate();
     const [showPass, setShowPass] = useState(false);
     const [id, setId] = useState('');
@@ -12,7 +13,7 @@ export default function Login(){
     const [invalid, setInvalid] = useState(false);
 
     async function submitLogin(){
-         const response = await fetch(`${server}/login`, {
+         const response = await fetch(`${SERVER}/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type' : 'application/json'
@@ -26,6 +27,7 @@ export default function Login(){
 
             if(data.success){
                 sessionStorage.setItem('token', data.token);
+                sessionStorage.setItem('id', data.id);
                 sessionStorage.setItem('user', JSON.stringify({
                     email: data.user.email,
                     role: data.role

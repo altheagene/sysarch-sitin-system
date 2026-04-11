@@ -2,15 +2,16 @@ import { useEffect, useState } from "react"
 import AdminNavbar from "~/components/adminNavbar"
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
+import SERVER from "../../config";
 
 export default function AllStudents(){
-    const server = import.meta.env.VITE_SERVER;
+    const server = import.meta.env.REACT_APP_SERVER;
     const user = JSON.parse(sessionStorage.getItem('user'));
     const [students, setStudents] = useState(null);
     const [showModal, setShowModal] = useState(false);
 
     useEffect(() => {
-        fetch(`${server}/api/getstudents`, {
+        fetch(`${SERVER}/api/getstudents`, {
             method: 'POST',
             headers: {
                 'Content-Type' : 'application/json'

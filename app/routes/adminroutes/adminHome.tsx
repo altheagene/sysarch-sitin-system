@@ -1,11 +1,12 @@
 import AdminNavbar from "~/components/adminNavbar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import SERVER from "../../config";
 
 export default function UserUI() {
-  const server = import.meta.env.VITE_SERVER;
+  const server = import.meta.env.REACT_APP_SERVER;
   const [userInfo, setUserInfo] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [dashboardData, setDashboardData] = useState({
@@ -17,8 +18,10 @@ export default function UserUI() {
     stats: []
   });
 
-  const user = JSON.parse(sessionStorage.getItem("user"));
+ const titleRef = useRef(null);
+ const bodyRef = useRef(null);
 
+  const user = JSON.parse(sessionStorage.getItem("user"));
   const COLORS = ["#6B46C1", "#10B981", "#F59E0B", "#EF4444", "#06B6D4"];
 
   const topPurpose = dashboardData.stats.length > 0
@@ -28,7 +31,7 @@ export default function UserUI() {
   useEffect(() => {
     const token = sessionStorage.getItem("token");
 
-    fetch(`${server}/getaccinfo`, {
+    fetch(`${SERVER}/getaccinfo`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -39,7 +42,7 @@ export default function UserUI() {
       .then(res => res.json())
       .then(data => setUserInfo(data));
 
-    fetch(`${server}/api/sitin-purpose-stats`)
+    fetch(`${SERVER}/api/sitin-purpose-stats`)
       .then(res => res.json())
       .then(data => {
         setDashboardData({
@@ -48,6 +51,47 @@ export default function UserUI() {
         });
       });
   }, []);
+
+  async function submitAnnouncement(){
+    const id = sessionStorage.getItem('id');
+    const title = titleRef.current?.value || "";
+    const body = bodyRef.current?.value || "";
+
+    if(!title.trim()){
+      alert('Please add title to your announcement!');
+      return;
+    }else if(!body.trim()){
+      alert('Please add body to your announcement!')
+    }else{
+
+      console.log(SERVER)
+      try{
+        const response = await fetch(`${SERVER}/api/admin/announcement`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type' : 'application/json'
+          },
+          body: JSON.stringify({
+            title: title,
+            body: body,
+            adminId: id
+          })
+        }
+      )
+
+      const data = await response.json();
+      if(response.ok){
+        alert('Successfully added new announcement');
+      }
+      }catch(err){
+        alert(err)
+      }
+      
+
+     
+    }
+  }
 
   return (
     <div className="main-div dm-font">
@@ -192,13 +236,14 @@ export default function UserUI() {
               </p>
 
               <div className="flex flex-col gap-3">
-                <input className="log-reg-input" placeholder="Announcement Title" />
+                <input className="log-reg-input" placeholder="Announcement Title" ref={titleRef} />
                 <textarea
+                  ref={bodyRef}
                   className="log-reg-input h-[120px] resize-none"
                   placeholder="Write your announcement here..."
                 />
                 <div className="flex justify-end">
-                  <button className="bg-[#2D1B69] text-white px-5 py-2 rounded-lg">
+                  <button onClick={() => submitAnnouncement()} className="bg-[#2D1B69] text-white px-5 py-2 rounded-lg">
                     Post Announcement
                   </button>
                 </div>

@@ -2,15 +2,16 @@ import Navbar from "~/components/navbar"
 import UserUI from "./userHome"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
+import SERVER from "../config";
 
 export default function MyProfile(){
-        const server = import.meta.env.VITE_SERVER;
+        const server = import.meta.env.REACT_APP_SERVER;
         const [userInfo, setUserInfo] = useState(null); 
         const user = JSON.parse(sessionStorage.getItem('user'));
         useEffect(() => {
     
             const token = sessionStorage.getItem('token')
-            fetch(`${server}/getaccinfo`,
+            fetch(`${SERVER}/getaccinfo`,
                 {
                     method: 'POST',
                     headers: {
@@ -37,7 +38,7 @@ export default function MyProfile(){
                              <div className="h-[80px] w-[80px] rounded-full overflow-hidden bg-[#2D1B69]">
                                 <img
                                     className="h-full w-full object-cover"
-                                    src={`http://127.0.0.1:5000/static/${userInfo?.photo_path}`}
+                                    src={`${SERVER}/static/${userInfo?.photo_path}`}
                                     alt="Profile"
                                 />
                             </div>
