@@ -8,6 +8,8 @@ export default function UserUI(){
     const server = import.meta.env.REACT_APP_SERVER;
     const user = JSON.parse(sessionStorage.getItem('user'));
     const [userInfo, setUserInfo] = useState(null); 
+    const [announcements, setAnnouncements] = useState([]);
+
     useEffect(() => {
 
         const token = sessionStorage.getItem('token')
@@ -23,9 +25,14 @@ export default function UserUI(){
                 body: JSON.stringify({email: user.email, role: user.role})
             }
         ).then(res => res.json()).then(data => setUserInfo(data));
+
+        fetch(`${SERVER}/api/announcements`)
+            .then(res => res.json())
+            .then(data => setAnnouncements(data.announcements))
     }, []);
 
     console.log(userInfo?.photo_path)
+    console.log(announcements)
 
     return(
         <div className="main-div dm-font">
@@ -83,12 +90,21 @@ export default function UserUI(){
                         <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
                             <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
                             <p className="text-xl font-semibold flex gap-[1rem]"><span className="bi bi-megaphone"></span>Announcements</p>
-                            <p className="text-sm opacity-70">No new announcements for now.</p>
+                            
                             {/* Example announcement item */}
-                            <div className="border-t pt-2">
-                                <p className="font-semibold">Orientation Schedule</p>
-                                <p className="text-sm opacity-70">Orientation starts on March 25, 2026.</p>
-                            </div>
+                            {announcements.length === 0 ? (
+                                <p className="text-sm opacity-70">No new announcements for now.</p>
+                            ) : (
+                                announcements.map((item) => (
+                                    <div key={item.id} className="border-t pt-2">
+                                        <p className="font-semibold">{item.title}</p>
+                                        <p className="text-sm opacity-70">{item.body}</p>
+                                        <p className="text-xs opacity-50 mt-1">
+                                            {new Date(item.created_at).toLocaleString()}
+                                        </p>
+                                    </div>
+                                ))
+                            )}
                             </div>
                         </div>
 

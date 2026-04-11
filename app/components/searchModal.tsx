@@ -72,16 +72,7 @@ export default function SearchModal({ show, close }: Props) {
 
             const data = await res.json();
 
-            if (res.ok) {
-                alert("Sit-In started! Status: Active");
-                // Reset selections if desired
-                setSelectedPurpose("");
-                setSelectedLabRoom("");
-                setSelectedSession("Morning");
-                close();
-            } else {
-                alert("Error: " + data.message);
-            }
+            
         } catch (err: any) {
             alert("Error connecting to server");
         }

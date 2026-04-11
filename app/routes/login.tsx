@@ -27,6 +27,7 @@ export default function Login(){
 
             if(data.success){
                 sessionStorage.setItem('token', data.token);
+                sessionStorage.setItem('id', data.id);
                 sessionStorage.setItem('user', JSON.stringify({
                     email: data.user.email,
                     role: data.role
