@@ -10,6 +10,8 @@ export default [
     route('/resetpassword', 'routes/resetPassword.tsx'),
     route('/admin', 'routes/adminroutes/adminHome.tsx'),
     route('/sitin', 'routes/adminroutes/currentSitin.tsx'),
+    route('/announcements', 'routes/announcements.tsx'),
+    route('/mysessions', 'routes/mySessions.tsx'),
     route('/students', 'routes/adminroutes/allStudents.tsx'),
     route('/sitinrecords', 'routes/adminroutes/sitinRecords.tsx'),
     route('/reservations', 'routes/adminroutes/reservations.tsx'),

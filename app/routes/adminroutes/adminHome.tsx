@@ -9,6 +9,7 @@ export default function UserUI() {
   const server = import.meta.env.REACT_APP_SERVER;
   const [userInfo, setUserInfo] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [announcements, setAnnouncements] = useState([]);
   const [dashboardData, setDashboardData] = useState({
     totals: {
       num_of_students: 0,
@@ -24,6 +25,7 @@ export default function UserUI() {
   const user = JSON.parse(sessionStorage.getItem("user"));
   const COLORS = ["#6B46C1", "#10B981", "#F59E0B", "#EF4444", "#06B6D4"];
 
+  
   const topPurpose = dashboardData.stats.length > 0
     ? [...dashboardData.stats].sort((a, b) => b.total - a.total)[0].purpose
     : null;
@@ -50,6 +52,10 @@ export default function UserUI() {
           stats: data.stats || []
         });
       });
+
+    fetch(`${SERVER}/api/announcements`)
+      .then(res => res.json())
+      .then(data => setAnnouncements(data.announcements))
   }, []);
 
   async function submitAnnouncement(){
@@ -83,6 +89,12 @@ export default function UserUI() {
       const data = await response.json();
       if(response.ok){
         alert('Successfully added new announcement');
+        titleRef.current.value = ''
+        bodyRef.current.value = ''
+
+        fetch(`${SERVER}/api/announcements`)
+        .then(res => res.json())
+        .then(data => setAnnouncements(data.announcements))
       }
       }catch(err){
         alert(err)
@@ -226,29 +238,55 @@ export default function UserUI() {
             </div>
 
             {/* ANNOUNCEMENTS */}
-            <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1">
-              <p className="text-xl font-semibold mb-2 flex items-center gap-2">
-                <span className="bi bi-megaphone"></span>
-                Post Announcement
-              </p>
-              <p className="text-sm opacity-70 mb-4">
-                Announcements will be visible to all students on their dashboard.
-              </p>
+            <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1 flex flex-col gap-[1rem]">
+              <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1">
+                <p className="text-xl font-semibold mb-2 flex items-center gap-2">
+                  <span className="bi bi-megaphone"></span>
+                  Post Announcement
+                </p>
+                <p className="text-sm opacity-70 mb-4">
+                  Announcements will be visible to all students on their dashboard.
+                </p>
 
-              <div className="flex flex-col gap-3">
-                <input className="log-reg-input" placeholder="Announcement Title" ref={titleRef} />
-                <textarea
-                  ref={bodyRef}
-                  className="log-reg-input h-[120px] resize-none"
-                  placeholder="Write your announcement here..."
-                />
-                <div className="flex justify-end">
-                  <button onClick={() => submitAnnouncement()} className="bg-[#2D1B69] text-white px-5 py-2 rounded-lg">
-                    Post Announcement
-                  </button>
+                <div className="flex flex-col gap-3">
+                  <input className="log-reg-input" placeholder="Announcement Title" ref={titleRef} />
+                  <textarea
+                    ref={bodyRef}
+                    className="log-reg-input h-[120px] resize-none"
+                    placeholder="Write your announcement here..."
+                  />
+                  <div className="flex justify-end">
+                    <button onClick={() => submitAnnouncement()} className="bg-[#2D1B69] text-white px-5 py-2 rounded-lg">
+                      Post Announcement
+                    </button>
+                  </div>
                 </div>
               </div>
+              <div className="flex-1">
+                {announcements.map((item) => (
+                    <div
+                        key={item.id}
+                        className="border border-[#E5E7EB] rounded-[15px] p-[1rem] hover:bg-gray-50 transition"
+                    >
+                        <div className="flex justify-between items-start">
+                            <p className="font-semibold text-[1rem] text-[#2D1B69]">
+                                {item.title}
+                            </p>
+
+                            <p className="text-[0.75rem] opacity-50">
+                                {new Date(item.created_at).toLocaleString()}
+                            </p>
+                        </div>
+
+                        <p className="text-sm opacity-80 mt-2 leading-relaxed">
+                            {item.body}
+                        </p>
+                    </div>
+                ))}
+              </div>
+              
             </div>
+            
 
           </div>
         </div>
