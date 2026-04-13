@@ -37,8 +37,8 @@ export default function Navbar({ chosen } : NavbarProps) {
           <ul className="mt-2 flex flex-col gap-[0.5rem]">
             <NavListItem iconClass="bi bi-grid" label="Dashboard" name="dashboard" chosen={chosen} link='/user'/>
             <NavListItem iconClass="bi bi-file-earmark-plus" label="Request Sit-In" name="request" chosen={chosen} link='/user' />
-            <NavListItem iconClass="bi bi-calendar" label="My Sessions" name="sessions" chosen={chosen} link='/user' />
-            <NavListItem iconClass="bi bi-megaphone" label="Announcements" name="announcements" chosen={chosen} link='/user' />
+            <NavListItem iconClass="bi bi-calendar" label="My Sessions" name="sessions" chosen={chosen} link='/mysessions' />
+            <NavListItem iconClass="bi bi-megaphone" label="Notifications" name="announcements" chosen={chosen} link='/announcements' />
           </ul>
         </div>
 

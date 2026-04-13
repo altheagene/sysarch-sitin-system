@@ -45,6 +45,7 @@ export default function MyProfile(){
                             <div className="">
                                 <p className="text-xl font-semibold">{userInfo?.first_name} {userInfo?.middle_name} {userInfo?.last_name}</p>
                                 <p className="opacity-60 font-medium text-sm">Student ID: {userInfo?.id_num}</p>
+                                <p className="">Remaining Sessions: {userInfo?.sessions}</p>
                                 <div className="flex gap-[0.7rem] font-semibold text-[0.8rem] mt-[0.7rem]">
                                     <p className="flex items-center justify-center h-[30px] text-[#4A2C8F] bg-[#EDE9FB] px-[0.8rem] rounded-[20px]">{userInfo?.course}</p>
                                     <p className="flex items-center justify-center h-[30px] text-[#E8B400] bg-[#F5C518]/20 px-[0.8rem] rounded-[20px]">Year {userInfo?.level}</p>
