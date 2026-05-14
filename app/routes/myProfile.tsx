@@ -5,20 +5,15 @@ import { useEffect, useState } from "react";
 import SERVER from "../config";
 
 export default function MyProfile(){
-        const server = import.meta.env.REACT_APP_SERVER;
         const [userInfo, setUserInfo] = useState(null); 
-        const user = JSON.parse(sessionStorage.getItem('user'));
+        
         useEffect(() => {
     
             const token = sessionStorage.getItem('token')
             fetch(`${SERVER}/getaccinfo`,
                 {
                     method: 'POST',
-                    headers: {
-                        'Content-Type' : 'application/json',
-                        'Authorization' : `Bearer ${token}`
-                    },
-                    body: JSON.stringify({email: user.email, role: user.role})
+                    credentials: 'include'
                 }
             ).then(res => res.json()).then(data => setUserInfo(data));
         }, []);

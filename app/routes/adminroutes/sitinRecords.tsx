@@ -8,8 +8,13 @@ export default function AllSitInRecords() {
     const server = import.meta.env.REACT_APP_SERVER;
     const [records, setRecords] = useState<any[]>([]);
     const [showModal , setShowModal] = useState(false);
+    const [selectedFeedback, setSelectedFeedback] = useState<any>(null);
     useEffect(() => {
-        fetch(`${SERVER}/api/getsitinrecords`)
+        fetch(`${SERVER}/api/getsitinrecords`,
+            {
+                credentials: 'include'
+            }
+        )
             .then(res => res.json())
             .then(data => {
                 setRecords(Array.isArray(data.records) ? data.records : []);
@@ -19,6 +24,8 @@ export default function AllSitInRecords() {
                 setRecords([]);
             });
     }, []);
+
+    console.log(selectedFeedback)
 
     return (
         <div className="main-div dm-font">
@@ -40,6 +47,7 @@ export default function AllSitInRecords() {
                                 <th className="px-6 py-3 text-sm font-semibold">Session</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Status</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Date</th>
+                                <th className="px-6 py-3 text-sm font-semibold">Feedback</th>
                             </tr>
                         </thead>
 
@@ -75,11 +83,210 @@ export default function AllSitInRecords() {
                                         <td className="px-6 py-4 text-sm">
                                             {new Date(rec.created_at).toLocaleDateString()}
                                         </td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                onClick={() => setSelectedFeedback(rec)}
+                                                className="text-[#4A2C8F] font-semibold hover:underline"
+                                            >
+                                                View Details
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))
                             )}
                         </tbody>
                     </table>
+                    {selectedFeedback && (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+
+        <div className="bg-white w-[520px] rounded-[20px] shadow-lg p-[1.5rem] relative max-h-[80vh] overflow-auto">
+
+            {/* CLOSE */}
+            <button
+                onClick={() => setSelectedFeedback(null)}
+                className="absolute top-3 right-3 text-gray-500 hover:text-black"
+            >
+                ✕
+            </button>
+
+            {/* HEADER */}
+            <div className="flex items-center gap-[0.5rem] mb-[1rem]">
+                <span className="bi bi-chat-left-text text-[#4A2C8F] text-xl"></span>
+                <p className="text-lg font-semibold">Session Details</p>
+            </div>
+
+            {/* USER INFO */}
+            <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
+                <p className="text-sm font-semibold text-[#2D1B69] mb-1">
+                    Student Information
+                </p>
+                <p className="text-sm">
+                    {selectedFeedback.first_name} {selectedFeedback.last_name}
+                </p>
+                <p className="text-xs text-gray-500">
+                    ID: {selectedFeedback.id_num}
+                </p>
+            </div>
+
+            {/* SIT-IN INFO */}
+            <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
+                <p className="text-sm font-semibold text-[#2D1B69] mb-2">
+                    Sit-In Details
+                </p>
+
+                <div className="grid grid-cols-2 gap-2 text-sm">
+
+                    <p>
+                        <span className="text-gray-500">Purpose:</span>{" "}
+                        {selectedFeedback.purpose}
+                    </p>
+
+                    <p>
+                        <span className="text-gray-500">Lab Room:</span>{" "}
+                        {selectedFeedback.lab_room}
+                    </p>
+
+                    <p>
+                        <span className="text-gray-500">Status:</span>{" "}
+                        {selectedFeedback.status}
+                    </p>
+
+                    <p>
+                        <span className="text-gray-500">Session:</span>{" "}
+                        {selectedFeedback.sessions}
+                    </p>
+
+                   {/* DATE + TIME ROW */}
+                    {selectedFeedback && (
+                        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+
+                            <div className="bg-white w-[540px] rounded-[20px] shadow-lg p-[1.5rem] relative max-h-[80vh] overflow-auto">
+
+                                {/* CLOSE */}
+                                <button
+                                    onClick={() => setSelectedFeedback(null)}
+                                    className="absolute top-3 right-3 text-gray-500 hover:text-black"
+                                >
+                                    ✕
+                                </button>
+
+                                {/* HEADER */}
+                                <div className="flex items-center gap-[0.6rem] mb-[1.2rem]">
+                                    <span className="bi bi-chat-left-text text-[#4A2C8F] text-xl"></span>
+                                    <p className="text-lg font-semibold">Session Details</p>
+                                </div>
+
+                                {/* USER INFO */}
+                                <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
+                                    <p className="text-sm font-semibold text-[#2D1B69] mb-2">
+                                        Student Information
+                                    </p>
+
+                                    <p className="text-sm font-medium">
+                                        {selectedFeedback.first_name} {selectedFeedback.last_name}
+                                    </p>
+
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        ID: {selectedFeedback.id_num}
+                                    </p>
+                                </div>
+
+                                {/* SESSION INFO */}
+                                <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
+
+                                    <p className="text-sm font-semibold text-[#2D1B69] mb-3">
+                                        Sit-In Details
+                                    </p>
+
+                                    {/* BASIC INFO GRID */}
+                                    <div className="grid grid-cols-2 gap-3 text-sm mb-3">
+
+                                        <p><span className="text-gray-500">Purpose:</span> {selectedFeedback.purpose}</p>
+
+                                        <p><span className="text-gray-500">Lab Room:</span> {selectedFeedback.lab_room}</p>
+
+                                        <p><span className="text-gray-500">Status:</span> {selectedFeedback.status}</p>
+
+                                        <p><span className="text-gray-500">Session:</span> {selectedFeedback.sessions}</p>
+                                    </div>
+
+                                    {/* TIME ROW (CLEANER LAYOUT) */}
+                                    <div className="grid grid-cols-3 gap-3 text-sm border-t border-[#E5E7EB] pt-3">
+
+                                        <p>
+                                            <span className="text-gray-500 block text-xs">Date</span>
+                                            {selectedFeedback.created_at
+                                                ? new Date(selectedFeedback.created_at).toLocaleDateString()
+                                                : "—"}
+                                        </p>
+
+                                        <p>
+                                            <span className="text-gray-500 block text-xs">Started</span>
+                                            {selectedFeedback.created_at
+                                                ? new Date(selectedFeedback.created_at).toLocaleTimeString([], {
+                                                    hour: "2-digit",
+                                                    minute: "2-digit"
+                                                })
+                                                : "—"}
+                                        </p>
+
+                                        <p>
+                                            <span className="text-gray-500 block text-xs">Ended</span>
+                                            {selectedFeedback.ended_at
+                                                ? new Date(selectedFeedback.ended_at).toLocaleTimeString([], {
+                                                    hour: "2-digit",
+                                                    minute: "2-digit"
+                                                })
+                                                : "—"}
+                                        </p>
+
+                                    </div>
+                                </div>
+
+                                {/* FEEDBACK */}
+                                <div className="bg-white border border-[#E5E7EB] rounded-[12px] p-[1rem]">
+
+                                    <p className="text-sm font-semibold text-[#2D1B69] mb-2">
+                                        Feedback
+                                    </p>
+
+                                    {selectedFeedback.feedback ? (
+                                        <p className="text-sm text-gray-700 leading-relaxed">
+                                            {selectedFeedback.feedback}
+                                        </p>
+                                    ) : (
+                                        <p className="text-sm text-gray-400 italic">
+                                            No feedback provided yet.
+                                        </p>
+                                    )}
+                                </div>
+
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* FEEDBACK */}
+            <div className="bg-white border border-[#E5E7EB] rounded-[12px] p-[1rem]">
+                <p className="text-sm font-semibold text-[#2D1B69] mb-2">
+                    Feedback
+                </p>
+
+                {selectedFeedback.feedback ? (
+                    <p className="text-sm text-gray-700 leading-relaxed">
+                        {selectedFeedback.feedback}
+                    </p>
+                ) : (
+                    <p className="text-sm text-gray-400 italic">
+                        No feedback provided yet.
+                    </p>
+                )}
+            </div>
+
+        </div>
+    </div>
+)}
                 </div>
             </div>
         </div>

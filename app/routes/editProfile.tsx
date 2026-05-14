@@ -6,7 +6,6 @@ import SERVER from "../config";
 
 export default function EditProfile(){
     const server = import.meta.env.REACT_APP_SERVER;
-    const user = JSON.parse(sessionStorage.getItem('user'));
     const navigate = useNavigate();
     const [userInfo, setUserInfo] = useState(null);
 
@@ -34,6 +33,7 @@ export default function EditProfile(){
 
         const response = await fetch(`${SERVER}/updateaccinfo`, {
             method: 'POST',
+            credentials: 'include',
             body: formData, // do NOT set Content-Type, browser will set it automatically
         });
         
@@ -47,12 +47,9 @@ export default function EditProfile(){
     }
     // Fetch account info on mount
     useEffect(() => {
-        if (!user) return;
-
         fetch(`${SERVER}/getaccinfo`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: user.email })  // send email to backend
+            credentials: 'include'
         })
         .then(res => res.json())
         .then(data => {
@@ -72,6 +69,7 @@ export default function EditProfile(){
         .catch(err => console.error(err));
     }, []);
 
+    console.log(userInfo)
     // Handle input changes
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -116,7 +114,7 @@ export default function EditProfile(){
                                                 ? URL.createObjectURL(form.photo) // preview new photo
                                                 : userInfo?.photo_path
                                                     ? `${SERVER}/static/${userInfo.photo_path}` // current photo
-                                                    : "/default-profile.png" // fallback
+                                                    : `${SERVER}/static/uploads/nellie.webp` // fallback
                                         }
                                         alt="Profile Preview"
                                         className="h-full w-full object-cover"

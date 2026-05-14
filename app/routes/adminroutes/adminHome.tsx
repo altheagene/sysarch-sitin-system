@@ -31,78 +31,78 @@ export default function UserUI() {
     : null;
 
   useEffect(() => {
-    const token = sessionStorage.getItem("token");
+      fetch(`${SERVER}/getaccinfo`, {
+        method: "POST",
+        credentials: "include"
+      })
+        .then(res => res.json())
+        .then(data => setUserInfo(data));
 
-    fetch(`${SERVER}/getaccinfo`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ email: user.email, role: user.role })
-    })
-      .then(res => res.json())
-      .then(data => setUserInfo(data));
-
-    fetch(`${SERVER}/api/sitin-purpose-stats`)
-      .then(res => res.json())
-      .then(data => {
-        setDashboardData({
-          totals: data.totals || {},
-          stats: data.stats || []
+      fetch(`${SERVER}/api/sitin-purpose-stats`, {
+        credentials: "include"
+      })
+        .then(res => res.json())
+        .then(data => {
+          setDashboardData({
+            totals: data.totals || {},
+            stats: data.stats || []
+          });
         });
-      });
 
-    fetch(`${SERVER}/api/announcements`)
-      .then(res => res.json())
-      .then(data => setAnnouncements(data.announcements))
+      fetch(`${SERVER}/api/announcements`, {
+        credentials: "include"
+      })
+        .then(res => res.json())
+        .then(data => setAnnouncements(data.announcements));
+
   }, []);
 
-  async function submitAnnouncement(){
-    const id = sessionStorage.getItem('id');
-    const title = titleRef.current?.value || "";
-    const body = bodyRef.current?.value || "";
+  async function submitAnnouncement() {
+      const title = titleRef.current?.value || "";
+      const body = bodyRef.current?.value || "";
 
-    if(!title.trim()){
-      alert('Please add title to your announcement!');
-      return;
-    }else if(!body.trim()){
-      alert('Please add body to your announcement!')
-    }else{
+      if (!title.trim()) {
+        alert("Please add title!");
+        return;
+      }
 
-      console.log(SERVER)
-      try{
-        const response = await fetch(`${SERVER}/api/admin/announcement`,
-        {
-          method: 'POST',
+      if (!body.trim()) {
+        alert("Please add body!");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${SERVER}/api/admin/announcement`, {
+          method: "POST",
+          credentials: "include",
           headers: {
-            'Content-Type' : 'application/json'
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            title: title,
-            body: body,
-            adminId: id
+            title,
+            body
           })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          alert("Announcement posted");
+
+          titleRef.current.value = "";
+          bodyRef.current.value = "";
+
+          fetch(`${SERVER}/api/announcements`, {
+            credentials: "include"
+          })
+            .then(res => res.json())
+            .then(data => setAnnouncements(data.announcements));
+        } else {
+          alert(data.message || "Failed");
         }
-      )
-
-      const data = await response.json();
-      if(response.ok){
-        alert('Successfully added new announcement');
-        titleRef.current.value = ''
-        bodyRef.current.value = ''
-
-        fetch(`${SERVER}/api/announcements`)
-        .then(res => res.json())
-        .then(data => setAnnouncements(data.announcements))
+      } catch (err) {
+        alert("Error posting announcement");
       }
-      }catch(err){
-        alert(err)
-      }
-      
-
-     
-    }
   }
 
   return (
@@ -144,7 +144,7 @@ export default function UserUI() {
 
                     <span className="text-[#6B46C1] bi bi-people"></span>
                   </div>
-                  <p className="font-['Playfair_Display',serif] text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                  <p className="text-3xl font-bold text-[#1A1033] leading-none mb-1">
                     {dashboardData.totals.num_of_students}
                   </p>
                   <p className="text-[0.78rem] text-gray-400 font-medium">Registered Students</p>
@@ -262,7 +262,7 @@ export default function UserUI() {
                   </div>
                 </div>
               </div>
-              <div className="flex-1">
+              <div className="flex-1 flex flex-col gap-[1rem]">
                 {announcements.map((item) => (
                     <div
                         key={item.id}

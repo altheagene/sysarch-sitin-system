@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 import Navbar from "~/components/navbar";
 import SERVER from "../config";
+import Header from "~/components/userHeader";
 
 export default function MySessions() {
     const [sessions, setSessions] = useState<any[]>([]);
 
+    // MODAL STATES
+    const [openModal, setOpenModal] = useState(false);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [feedbackText, setFeedbackText] = useState("");
+    console.log(sessions);
     useEffect(() => {
-        fetch(`${SERVER}/api/mysessions?idnum=23827876`)
+        fetch(`${SERVER}/api/mysessions`, {
+            credentials: "include"
+        })
             .then(res => res.json())
             .then(data => {
-                setSessions(data.sessions || []);
+                setSessions(Array.isArray(data.sessions) ? data.sessions : []);
             })
             .catch(err => {
                 console.error(err);
@@ -17,52 +25,55 @@ export default function MySessions() {
             });
     }, []);
 
-    async function writeFeedback(sitin_id:number){
-        const feedback = prompt('Input feedback')
-        console.log(feedback)
+    function openFeedbackModal(sitin_id: number) {
+        setSelectedId(sitin_id);
+        setFeedbackText("");
+        setOpenModal(true);
+    }
 
-        if(!feedback?.trim()){
-           alert('Please input some text!')
-           return;
+    async function submitFeedback() {
+        if (!feedbackText?.trim()) {
+            alert("Please input some text!");
+            return;
         }
 
-         const response = await fetch(`${SERVER}/api/feedback`, 
-                {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type' : 'application/json'
-                    },
-                    body: JSON.stringify({feedback: feedback, id: sitin_id})
-                }
-            )
+        const response = await fetch(`${SERVER}/api/feedback`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify({
+                feedback: feedbackText,
+                id: selectedId
+            })
+        });
 
-            if(response.ok){
-                alert('Feedback successfully added!')
-                fetch(`${SERVER}/api/mysessions?idnum=23827876`)
-                    .then(res => res.json())
-                    .then(data => {
-                        setSessions(data.sessions || []);
-                    })
-                    .catch(err => {
-                        console.error(err);
-                        setSessions([]);
-                    });
-            }else{
-                alert('Feedback failed')
-            }
+        if (response.ok) {
+            alert("Feedback successfully added!");
+
+            setOpenModal(false);
+
+            fetch(`${SERVER}/api/mysessions`, {
+                credentials: "include"
+            })
+                .then(res => res.json())
+                .then(data => {
+                    setSessions(Array.isArray(data.sessions) ? data.sessions : []);
+                });;
+        } else {
+            alert("Feedback failed");
+        }
     }
 
     return (
         <div className="main-div dm-font">
-            <Navbar chosen="sessions" />
+            <Navbar chosen="mysessions" />
 
             <div className="w-full">
 
                 {/* HEADER */}
-                <div className="bg-white h-[55px] border-b border-[#E5E7EB] flex items-center px-[1rem]">
-                    <p className="text-xl font-semibold">My Sit-In Sessions</p>
-                </div>
-
+                 <Header text={'My Sessions'} />
                 {/* CONTENT */}
                 <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
 
@@ -73,14 +84,11 @@ export default function MySessions() {
                                 <th className="px-6 py-3 text-sm font-semibold">Purpose</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Lab Room</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Status</th>
-
-                                {/* NEW DATE/TIME COLUMNS */}
                                 <th className="px-6 py-3 text-sm font-semibold">Date</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Time Started</th>
                                 <th className="px-6 py-3 text-sm font-semibold">Time Ended</th>
-
                                 <th className="px-6 py-3 text-sm font-semibold text-center">
-                                    Feedback
+                                    Your Feedback
                                 </th>
                             </tr>
                         </thead>
@@ -94,7 +102,8 @@ export default function MySessions() {
                                 </tr>
                             ) : (
                                 sessions.map((s) => {
-                                    const started = new Date(s.created_at);
+                                    const started = s.created_at ? new Date(s.created_at) : null;
+                                    const ended = s.ended_at ? new Date(s.ended_at) : null;
 
                                     return (
                                         <tr
@@ -125,38 +134,40 @@ export default function MySessions() {
                                                 </span>
                                             </td>
 
-                                            {/* DATE STARTED */}
                                             <td className="px-6 py-4 text-sm">
-                                                {started.toLocaleDateString()}
+                                                {started ? started.toLocaleDateString() : "—"}
                                             </td>
 
-                                            {/* TIME STARTED */}
                                             <td className="px-6 py-4 text-sm">
-                                                {started.toLocaleTimeString([], {
-                                                    hour: "2-digit",
-                                                    minute: "2-digit"
-                                                })}
-                                            </td>
-
-                                            {/* TIME ENDED */}
-                                            <td className="px-6 py-4 text-sm">
-                                                {s.status === "Ended" && s.ended_at
-                                                    ? new Date(s.ended_at).toLocaleTimeString([], {
+                                                {started
+                                                    ? started.toLocaleTimeString([], {
                                                         hour: "2-digit",
                                                         minute: "2-digit"
                                                     })
                                                     : "—"}
                                             </td>
 
-                                            {/* FEEDBACK */}
+                                            <td className="px-6 py-4 text-sm">
+                                                {ended
+                                                    ? ended.toLocaleTimeString([], {
+                                                        hour: "2-digit",
+                                                        minute: "2-digit"
+                                                    })
+                                                    : "—"}
+                                            </td>
+
                                             <td className="px-6 py-4 text-sm text-center">
                                                 {s.status === "Ended" ? (
                                                     s.feedback ? (
-                                                        <span className="text-green-600 text-xs font-semibold">
-                                                            Submitted
-                                                        </span>
+                                                        // <span className="text-green-600 text-xs font-semibold">
+                                                        //     Submitted
+                                                        // </span>
+                                                        <div className="text-left">{s.feedback}</div>
                                                     ) : (
-                                                        <button className="bg-[#4A2C8F] text-white px-3 py-1 rounded-md text-xs hover:opacity-90" onClick={() => writeFeedback(s.sit_in_id)}>
+                                                        <button
+                                                            onClick={() => openFeedbackModal(s.sit_in_id)}
+                                                            className="bg-[#4A2C8F] text-white px-3 py-1 rounded-md text-xs hover:opacity-90"
+                                                        >
                                                             Give Feedback
                                                         </button>
                                                     )
@@ -175,6 +186,43 @@ export default function MySessions() {
 
                 </div>
             </div>
+
+            {/* MODAL */}
+            {openModal && (
+                <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+                    <div className="bg-white p-[1.5rem] rounded-[15px] w-[400px]">
+
+                        <p className="text-lg font-semibold mb-[1rem]">
+                            Input Feedback
+                        </p>
+
+                        <textarea
+                            className="w-full border p-2 rounded-md text-sm h-[120px]"
+                            value={feedbackText}
+                            onChange={(e) => setFeedbackText(e.target.value)}
+                            placeholder="Write your feedback..."
+                        />
+
+                        <div className="flex justify-end gap-2 mt-3">
+                            <button
+                                onClick={() => setOpenModal(false)}
+                                className="px-3 py-1 text-sm bg-gray-200 rounded-md"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                onClick={submitFeedback}
+                                className="px-3 py-1 text-sm bg-[#4A2C8F] text-white rounded-md"
+                            >
+                                Submit
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            )}
+
         </div>
     );
 }

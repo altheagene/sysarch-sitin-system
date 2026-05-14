@@ -18,7 +18,7 @@ export default function NavListItem({ iconClass, label, name, chosen, link } : N
   const activeStyle = 'bg-[#F5C518]/15 opacity-100 text-black';
 
   return (
-    <Link to={link} className={`${baseStyle} ${isActive ? activeStyle : ' hover:bg-white/10 hover:opacity-100'} `}>
+    <Link to={link} className={`${baseStyle} ${isActive ? activeStyle : ' hover:bg-white/10 hover:opacity-100'} relative `}>
       <span className={`${iconClass} ${isActive ? 'text-[#F5C518]' : ''}`}></span>
       {label}
     </Link>

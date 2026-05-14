@@ -12,11 +12,8 @@ export default function AllStudents(){
 
     useEffect(() => {
         fetch(`${SERVER}/api/getstudents`, {
-            method: 'POST',
-            headers: {
-                'Content-Type' : 'application/json'
-            },
-            body: JSON.stringify({ role: user.role })
+            method: 'GET',
+            credentials: "include"
         })
         .then(res => res.json())
         .then(data => setStudents(data.students))

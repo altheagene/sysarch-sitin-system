@@ -1,4 +1,7 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import { adminLoader } from "./loaders/adminLoader"
+import {studentLoader } from './loaders/studentLoader'
+
 
 export default [
     index("routes/home.tsx"),
@@ -16,5 +19,6 @@ export default [
     route('/sitinrecords', 'routes/adminroutes/sitinRecords.tsx'),
     route('/reservations', 'routes/adminroutes/reservations.tsx'),
     route('/sitinreports', 'routes/adminroutes/sitinReports.tsx'),
-    route('/feedbackreports', 'routes/adminroutes/feedbackReports.tsx')
+    route('/feedbackreports', 'routes/adminroutes/feedbackReports.tsx'),
+    route('/myreservations', 'routes/myReservations.tsx')
 ] satisfies RouteConfig;

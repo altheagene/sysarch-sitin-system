@@ -12,7 +12,11 @@ export default function CurrentSitIn(){
 
    
     useEffect(() => {
-        fetch(`${SERVER}/api/getsitins`)
+        fetch(`${SERVER}/api/getsitins`,
+            {
+                credentials: 'include'
+            }
+        )
             .then(res => res.json())
             .then(data => {
                 // If backend returns { success: true, sit_ins: [...] }
@@ -28,6 +32,7 @@ export default function CurrentSitIn(){
         try {
             const res = await fetch(`${SERVER}/api/endsitin/${sitInId}`, {
             method: "PUT",
+            credentials: 'include',
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id_num: idNum }) // subtract session from user
             });

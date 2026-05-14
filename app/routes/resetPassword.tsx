@@ -16,9 +16,7 @@ export default function ResetPassword() {
     const [showConfirm, setShowConfirm] = useState(false);
 
     const [message, setMessage] = useState("");
-
-    const user = JSON.parse(sessionStorage.getItem("user")); // get logged in user
-
+    
     async function handleChangePassword() {
         if (newPassword !== confirmPassword) {
             setMessage("New password and confirm password do not match");
@@ -27,9 +25,9 @@ export default function ResetPassword() {
 
         const response = await fetch(`${SERVER}/resetpassword`, {
             method: "POST",
+            credentials: 'include',
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                email: user.email,
                 current_password: currentPassword,
                 new_password: newPassword,
             }),

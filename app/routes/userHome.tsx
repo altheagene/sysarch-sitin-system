@@ -1,38 +1,60 @@
 import { useEffect, useState } from "react";
+import { redirect } from "react-router";
 import Navbar from "~/components/navbar";
 import { useLocation } from "react-router";
 import SERVER from "../config";
 
+
 export default function UserUI(){
+    
     const location = useLocation();
     const server = import.meta.env.REACT_APP_SERVER;
-    const user = JSON.parse(sessionStorage.getItem('user'));
+    
     const [userInfo, setUserInfo] = useState(null); 
     const [announcements, setAnnouncements] = useState([]);
+    const [notifications, setNotifications] = useState(0);
+    const [unread, setUnread] = useState([]);
 
     useEffect(() => {
-
-        const token = sessionStorage.getItem('token')
-       
-
-        fetch(`${SERVER}/getaccinfo`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type' : 'application/json',
-                    'Authorization' : `Bearer ${token}`
-                },
-                body: JSON.stringify({email: user.email, role: user.role})
+        fetch(`${SERVER}/api/me`, {
+            credentials: "include"
+        })
+        .then(res => {
+            if (!res.ok) {
+                window.location.href = "/login";
             }
-        ).then(res => res.json()).then(data => setUserInfo(data));
+            return res.json();
+        })
+        .then(data => {
+            if (!data.loggedIn) {
+                window.location.href = "/login";
+            }
+        });
+    }, []);
+    useEffect(() => {
+        
+        fetch(`${SERVER}/getaccinfo`, {
+                method: 'POST',
+                credentials: 'include'
+            })
+                .then(res => res.json())
+                .then(data => setUserInfo(data));
 
         fetch(`${SERVER}/api/announcements`)
             .then(res => res.json())
             .then(data => setAnnouncements(data.announcements))
+
+        fetch(`${SERVER}/api/getunread`, {
+            credentials: "include"
+        })
+        .then(res => res.json())
+        .then(data => setUnread(data.unread));
     }, []);
 
     console.log(userInfo?.photo_path)
     console.log(announcements)
+    console.log(notifications)
+    console.log(unread)
 
     return(
         <div className="main-div dm-font">
@@ -88,73 +110,115 @@ export default function UserUI(){
                     </div>
                     <div className="flex flex-col md:flex-row gap-4 mt-4">
                         {/* ANNOUNCEMENTS */}
-                        <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
-                            <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
-                            <p className="text-xl font-semibold flex gap-[1rem]"><span className="bi bi-megaphone"></span>Announcements</p>
-                            
-                            {/* Example announcement item */}
-                            {announcements.length === 0 ? (
-                                <p className="text-sm opacity-70">No new announcements for now.</p>
-                            ) : (
-                                announcements.map((item) => (
-                                    <div key={item.id} className="border-t pt-2">
-                                        <p className="font-semibold">{item.title}</p>
-                                        <p className="text-sm opacity-70">{item.body}</p>
-                                        <p className="text-xs opacity-50 mt-1">
-                                            {new Date(item.created_at).toLocaleString()}
-                                        </p>
-                                    </div>
-                                ))
-                            )}
-                            </div>
-                        </div>
+                        <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden shadow-sm">
+    <div className="px-[1.5rem] py-[1.2rem] flex flex-col gap-[1rem]">
+
+        {/* HEADER */}
+        <div className="flex items-center gap-[0.6rem]">
+            <span className="bi bi-megaphone text-[#4A2C8F] text-lg"></span>
+            <p className="text-lg font-semibold text-[#2D1B69]">
+                Announcements
+            </p>
+        </div>
+
+        {/* CONTENT */}
+        {announcements.length === 0 ? (
+            <p className="text-sm text-gray-500 italic">
+                No new announcements for now.
+            </p>
+        ) : (
+            <div className="flex flex-col gap-[0.8rem]">
+
+                {announcements.map((item) => (
+                    <div
+                        key={item.id}
+                        className={`p-[0.9rem] rounded-[12px] ${unread.includes(item.id) ? "bg-purple-50" : "bg-white"}  border border-[#E5E7EB] hover:bg-[#F9FAFB] transition`}
+                    >
+
+                        {/* TITLE */}
+                        <p className="font-semibold text-[#2D1B69] text-sm">
+                            {item.title}
+                        </p>
+
+                        {/* BODY */}
+                        <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+                            {item.body}
+                        </p>
+
+                        {/* DATE */}
+                        <p className="text-xs text-gray-400 mt-2">
+                            {new Date(item.created_at).toLocaleString()}
+                        </p>
+
+                    </div>
+                ))}
+
+            </div>
+        )}
+    </div>
+</div>
 
                         {/* RULES */}
-                        <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
-                            <div className="px-[1.5rem] py-[1.2rem] flex flex-col gap-[1rem]">
-                                
-                                <div>
-                                    <p className="text-xl font-semibold">College of Information & Computer Studies</p>
-                                    <p className="text-sm opacity-70">Laboratory Rules and Regulations</p>
-                                </div>
+                       <div className="flex-1 bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden shadow-sm">
+    <div className="px-[1.5rem] py-[1.2rem] flex flex-col gap-[1rem]">
 
-                                <div className="border-t pt-3 text-sm leading-relaxed flex flex-col gap-2 max-h-[400px] overflow-auto pr-2">
-                                    <p>To avoid embarrassment and maintain camaraderie with your friends and superiors at our laboratories, please observe the following:</p>
+        {/* HEADER */}
+        <div className="border-b pb-3">
+            <p className="text-xl font-semibold text-[#111827]">
+                College of Information & Computer Studies
+            </p>
+            <p className="text-sm text-gray-500">
+                Laboratory Rules and Regulations
+            </p>
+        </div>
 
-                                    <ol className="list-decimal pl-5 flex flex-col gap-2">
-                                        <li>Maintain silence, proper decorum, and discipline inside the laboratory. Mobile phones and other personal equipment must be switched off.</li>
-                                        <li>Games are not allowed inside the lab. This includes computer-related games, card games and other games that may disturb the operation of the lab.</li>
-                                        <li>Surfing the Internet is allowed only with the permission of the instructor. Downloading and installing of software are strictly prohibited.</li>
-                                        <li>Getting access to other websites not related to the course is not allowed.</li>
-                                        <li>Deleting computer files, programs, and applications is strictly prohibited.</li>
-                                        <li>Observe computer time usage carefully. A fifteen-minute allowance is given for each use. Otherwise, the unit will be given to those who wish to sit-in.</li>
-                                        <li>
-                                            Observe proper decorum while inside the laboratory:
-                                            <ul className="list-disc pl-5 mt-1">
-                                                <li>Do not enter the lab unless the instructor is present.</li>
-                                                <li>All bags and knapsacks must be deposited at the counter.</li>
-                                                <li>Follow the seating arrangement of your instructor.</li>
-                                                <li>At the end of class, all software programs must be closed.</li>
-                                                <li>Return all chairs to their proper places after using.</li>
-                                            </ul>
-                                        </li>
-                                        <li>Chewing gum, eating, drinking, smoking, and vandalism are prohibited inside the lab.</li>
-                                        <li>Anyone causing a continual disturbance will be asked to leave the lab.</li>
-                                        <li>Persons exhibiting hostile or threatening behavior will be asked to leave the lab.</li>
-                                        <li>For serious offense, the lab personnel may call the Civil Security Office (CSU).</li>
-                                        <li>Any technical problem must be reported to the laboratory supervisor or instructor immediately.</li>
-                                    </ol>
+        {/* CONTENT */}
+        <div className="text-sm leading-relaxed flex flex-col gap-3 max-h-[420px] overflow-auto pr-2 text-gray-700">
 
-                                    <div className="border-t pt-3 mt-2">
-                                        <p className="font-semibold text-red-600">Disciplinary Action</p>
-                                        <p className="text-sm">
-                                            Students who violate the laboratory rules may be subject to disciplinary action, 
-                                            including suspension of laboratory privileges depending on the severity of the offense.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+            <p className="text-gray-600">
+                To avoid embarrassment and maintain camaraderie with your friends and superiors at our laboratories, please observe the following:
+            </p>
+
+            <ol className="list-decimal pl-5 flex flex-col gap-2">
+                <li>Maintain silence, proper decorum, and discipline inside the laboratory. Mobile phones and other personal equipment must be switched off.</li>
+                <li>Games are not allowed inside the lab. This includes computer-related games, card games and other games that may disturb the operation of the lab.</li>
+                <li>Surfing the Internet is allowed only with the permission of the instructor. Downloading and installing of software are strictly prohibited.</li>
+                <li>Getting access to other websites not related to the course is not allowed.</li>
+                <li>Deleting computer files, programs, and applications is strictly prohibited.</li>
+                <li>Observe computer time usage carefully. A fifteen-minute allowance is given for each use. Otherwise, the unit will be given to those who wish to sit-in.</li>
+
+                <li>
+                    Observe proper decorum while inside the laboratory:
+                    <ul className="list-disc pl-5 mt-2 space-y-1 text-gray-600">
+                        <li>Do not enter the lab unless the instructor is present.</li>
+                        <li>All bags and knapsacks must be deposited at the counter.</li>
+                        <li>Follow the seating arrangement of your instructor.</li>
+                        <li>At the end of class, all software programs must be closed.</li>
+                        <li>Return all chairs to their proper places after using.</li>
+                    </ul>
+                </li>
+
+                <li>Chewing gum, eating, drinking, smoking, and vandalism are prohibited inside the lab.</li>
+                <li>Anyone causing a continual disturbance will be asked to leave the lab.</li>
+                <li>Persons exhibiting hostile or threatening behavior will be asked to leave the lab.</li>
+                <li>For serious offense, the lab personnel may call the Civil Security Office (CSU).</li>
+                <li>Any technical problem must be reported to the laboratory supervisor or instructor immediately.</li>
+            </ol>
+
+            {/* DISCIPLINARY SECTION */}
+            <div className="border-t pt-3 mt-2">
+                <p className="font-semibold text-red-600">
+                    Disciplinary Action
+                </p>
+                <p className="text-sm text-gray-600">
+                    Students who violate the laboratory rules may be subject to disciplinary action,
+                    including suspension of laboratory privileges depending on the severity of the offense.
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
                     </div>
                 </div>                
             </div>

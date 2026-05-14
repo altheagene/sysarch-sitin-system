@@ -1,18 +1,34 @@
 // Navbar.jsx
 import NavListItem from './navListItem';
+import { useEffect, useState } from "react";
+import SERVER from "../config";
 
 interface NavbarProps {
   chosen: string;
 }
 export default function Navbar({ chosen } : NavbarProps) {
   const spanStyle = 'text-[0.72rem] opacity-55 text-white';
+  const [notifications, setNotifications] = useState(0);
+  
 
     function handleLogout() {
-        sessionStorage.removeItem("user");
-        sessionStorage.removeItem("token");
+      fetch(`${SERVER}/logout`,
+        {
+          method: 'POST',
+          credentials: 'include'
+        }
+      )
         window.location.href = "/login";
     }
     
+    useEffect(() => {
+       fetch(`${SERVER}/api/getunread`, {
+        method: 'GET',
+        credentials: "include"
+       })
+                  .then(res => res.json())
+                  .then(data => {console.log(data); setNotifications(data.unread.length)})
+    }, [])
   return (
     <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white">
 
@@ -36,15 +52,25 @@ export default function Navbar({ chosen } : NavbarProps) {
           <span className={spanStyle}>MAIN</span>
           <ul className="mt-2 flex flex-col gap-[0.5rem]">
             <NavListItem iconClass="bi bi-grid" label="Dashboard" name="dashboard" chosen={chosen} link='/user'/>
-            <NavListItem iconClass="bi bi-file-earmark-plus" label="Request Sit-In" name="request" chosen={chosen} link='/user' />
-            <NavListItem iconClass="bi bi-calendar" label="My Sessions" name="sessions" chosen={chosen} link='/mysessions' />
-            <NavListItem iconClass="bi bi-megaphone" label="Notifications" name="announcements" chosen={chosen} link='/announcements' />
+            <NavListItem iconClass="bi bi-file-earmark-plus" label="Resesrvations" name="myreservations" chosen={chosen} link='/myreservations' />
+            <NavListItem iconClass="bi bi-calendar" label="My Sessions" name="mysessions" chosen={chosen} link='/mysessions' />
+            <div className='relative'>
+              <NavListItem iconClass="bi bi-megaphone" label="Notifications" name="announcements" chosen={chosen} link='/announcements' />
+              <div className="absolute right-[1rem] top-[0.5rem]">
+                  {notifications > 0 && chosen !== "announcements" && (
+                      <span className="flex items-center justify-center bg-red-500 text-white text-xs h-5 w-5 rounded-full">
+                          {notifications}
+                      </span>
+                  )}
+              </div>            
+            </div>
           </ul>
         </div>
 
         <div>
           <span className={spanStyle}>LABORATORIES</span>
           <ul className="mt-2 flex flex-col gap-[0.5rem]">
+            {/* <NavListItem iconClass="bi bi-laptop" label="Lab Reservations" name="myreservations" chosen={chosen} link='/myreservations'/> */}
             <NavListItem iconClass="bi bi-laptop" label="Lab Directories" name="lab-directories" chosen={chosen} link='/user'/>
             <NavListItem iconClass="bi bi-calendar" label="Lab Schedule" name="lab-schedule" chosen={chosen} link='/user'/>
           </ul>

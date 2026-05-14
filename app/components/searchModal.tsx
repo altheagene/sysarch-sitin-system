@@ -13,6 +13,7 @@ export default function SearchModal({ show, close }: Props) {
     const [error, setError] = useState("");
     const [selectedPurpose, setSelectedPurpose] = useState("");
     const [selectedLabRoom, setSelectedLabRoom] = useState("");
+    const [labs, setLabs] = useState<any[]>([]);
     const [selectedSession, setSelectedSession] = useState("Morning");
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -31,6 +32,7 @@ export default function SearchModal({ show, close }: Props) {
         try {
             const res = await fetch(`${SERVER}/api/searchstudent`, {
                 method: "POST",
+                credentials: 'include',
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id_num: id })
             });
@@ -47,6 +49,19 @@ export default function SearchModal({ show, close }: Props) {
         }
     }
 
+    useEffect(() => {
+        async function fetchLabs() {
+            try {
+                const res = await fetch(`${SERVER}/api/laboratories`);
+                const data = await res.json();
+                setLabs(data);
+            } catch (err) {
+                console.log("Failed to fetch labs");
+            }
+        }
+
+        fetchLabs();
+    }, []);
 
     async function handleSitIn() {
         if (!result) return;
@@ -58,14 +73,15 @@ export default function SearchModal({ show, close }: Props) {
         const sitInData = {
             id_num: result.id_num,
             purpose: selectedPurpose,
-            lab_room: selectedLabRoom,
+            lab_id: Number(selectedLabRoom), // IMPORTANT
             session: selectedSession || "Morning",
-            status: "Active"  // <-- automatically set status
+            status: "Active"
         };
 
         try {
             const res = await fetch(`${SERVER}/api/createsitin`, {
                 method: "POST",
+                credentials: 'include',
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(sitInData)
             });
@@ -175,14 +191,15 @@ export default function SearchModal({ show, close }: Props) {
                                     <select
                                         className="log-reg-input w-full"
                                         value={selectedLabRoom}
-                                        onChange={e => setSelectedLabRoom(e.target.value)}
+                                        onChange={(e) => setSelectedLabRoom(e.target.value)}
                                     >
                                         <option value="">Select Lab Room</option>
-                                        <option value="524">524</option>
-                                        <option value="526">526</option>
-                                        <option value="528">528</option>
-                                        <option value="530">530</option>
-                                        <option value="542">542</option>
+
+                                        {labs.map((lab) => (
+                                            <option key={lab.lab_id} value={lab.lab_id}>
+                                                Lab {lab.lab_room}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
