@@ -71,7 +71,7 @@ export default function Navbar({ chosen } : NavbarProps) {
           <span className={spanStyle}>LABORATORIES</span>
           <ul className="mt-2 flex flex-col gap-[0.5rem]">
             {/* <NavListItem iconClass="bi bi-laptop" label="Lab Reservations" name="myreservations" chosen={chosen} link='/myreservations'/> */}
-            <NavListItem iconClass="bi bi-laptop" label="Lab Directories" name="lab-directories" chosen={chosen} link='/user'/>
+            <NavListItem iconClass="bi bi-laptop" label="Laboratories" name="laboratories" chosen={chosen} link='/laboratories'/>
             <NavListItem iconClass="bi bi-calendar" label="Lab Schedule" name="lab-schedule" chosen={chosen} link='/user'/>
           </ul>
         </div>

@@ -3,8 +3,6 @@ import Navbar from "~/components/navbar";
 import Header from "~/components/userHeader";
 import SERVER from "../config";
 
-type LabType = "Lab 1" | "Lab 2" | "Lab 3";
-
 type PC = {
     pcNumber: number;
     row: number;
@@ -17,21 +15,41 @@ type Lab = {
 };
 
 export default function Reservations() {
+    const [tab, setTab] = useState<"reserve" | "history">("reserve");
+
     const [lab, setLab] = useState<number | null>(null);
-    const [time, setTime] = useState<string>("8:00 AM");
+    const [timeSlot, setTimeSlot] = useState("08:00-10:00");
+    const [reservationDate, setReservationDate] = useState("");
+
     const [labs, setLabs] = useState<Lab[]>([]);
-    const selectedLab = labs.find(l => l.lab_id === lab);
     const [reservations, setReservations] = useState<any[]>([]);
+    const [myReservations, setMyReservations] = useState<any[]>([]);
+
     const [selectedPC, setSelectedPC] = useState<PC | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [reason, setReason] = useState("");
 
-    const timeSlots: string[] = Array.from({ length: 13 }, (_, i) => {
-        const hour = i + 8;
-        const period = hour >= 12 ? "PM" : "AM";
-        const displayHour = hour > 12 ? hour - 12 : hour;
-        return `${displayHour}:00 ${period}`;
-    });
+    const selectedLab = labs.find(l => l.lab_id === lab);
+    const isPastDate = (dateStr: string) => {
+        if (!dateStr) return false;
+        const today = new Date();
+        const selected = new Date(dateStr);
+
+        // reset time so only date matters
+        today.setHours(0, 0, 0, 0);
+        selected.setHours(0, 0, 0, 0);
+
+        return selected < today;
+    };
+
+    // FIXED TIME SLOTS
+    const timeSlots = [
+        "08:00-10:00",
+        "10:00-12:00",
+        "12:00-02:00",
+        "02:00-04:00",
+        "04:00-06:00"
+    ];
 
     const pcLayout = [
         { start: 1, col: 1 },
@@ -55,251 +73,290 @@ export default function Reservations() {
         Array(10).fill(null)
     );
 
-    pcs.forEach((pc) => {
+    pcs.forEach(pc => {
         grid[pc.row - 1][pc.col - 1] = pc;
     });
 
-   useEffect(() => {
+    // FETCH LABS
+    useEffect(() => {
         async function fetchLabs() {
-            try {
-                const res = await fetch(`${SERVER}/api/laboratories`);
-                const data = await res.json();
-                setLabs(data);
+            const res = await fetch(`${SERVER}/api/laboratories`);
+            const data = await res.json();
+            setLabs(data);
 
-            
-                if (data.length > 0) {
-                    setLab(data[0].lab_id);
-                }
-
-            } catch (err) {
-                console.error("Failed to fetch labs:", err);
+            if (data.length > 0) {
+                setLab(data[0].lab_id);
             }
         }
-
         fetchLabs();
     }, []);
 
+    // FETCH RESERVATIONS
     useEffect(() => {
-        if (!lab || !time) return;
+        if (!lab || !reservationDate || !timeSlot) return;
 
         async function fetchReservations() {
-            try {
-                const res = await fetch(
-                    `${SERVER}/getreservations?lab_id=${lab}&time_slot=${time}`
-                );
-                const data = await res.json();
+            const res = await fetch(
+                `${SERVER}/getreservations?lab_id=${lab}&reservation_date=${reservationDate}&time_slot=${timeSlot}`
+            );
+            const data = await res.json();
 
-                if (data.success) {
-                    setReservations(data.reservations);
-                }
-            } catch (err) {
-                console.error("Failed to fetch reservations", err);
+            if (data.success) {
+                setReservations(data.reservations);
             }
         }
 
         fetchReservations();
-    }, [lab, time]);
+    }, [lab, reservationDate, timeSlot]);
 
-    async function handleReserve() {
-        if (!selectedPC || !lab || !reason.trim()) {
-            alert("Please fill in all fields");
-            return;
-        }
+    // HISTORY
+    useEffect(() => {
+        if (tab !== "history") return;
 
-        try {
-            const res = await fetch(`${SERVER}/api/reserve`, {
-                method: "POST",
+        async function fetchHistory() {
+            const res = await fetch(`${SERVER}/api/myreservations`, {
                 credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    lab_id: lab,
-                    pc_num: selectedPC.pcNumber,
-                    time_slot: time,
-                    reason: reason
-                })
             });
 
             const data = await res.json();
 
-            if (!res.ok) {
-                alert(data.message);
-                return;
+            if (data.success) {
+                setMyReservations(data.reservations);
             }
-
-            // ✅ SUCCESS UI UPDATE
-            alert("Reservation successful!");
-
-            // reset modal
-            setShowModal(false);
-            setSelectedPC(null);
-            setReason("");
-
-        } catch (err) {
-            console.error(err);
-            alert("Something went wrong");
         }
+
+        fetchHistory();
+    }, [tab]);
+
+    // RESERVE
+    async function handleReserve() {
+        if (!selectedPC || !lab || !reason.trim()) return;
+
+        const res = await fetch(`${SERVER}/api/reserve`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                lab_id: lab,
+                pc_num: selectedPC.pcNumber,
+                reservation_date: reservationDate,
+                time_slot: timeSlot,
+                reason,
+            }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.message);
+            return;
+        }
+
+        alert("Reserved!");
+        setSelectedPC(null);
+        setShowModal(false);
+        setReason("");
     }
 
     return (
         <div className="main-div dm-font">
             <Navbar chosen="myreservations" />
 
-            <div className="w-full pb-[2rem]">
-                <Header text={"Reservations"} />
-                
-            {/* Controls */}
-            <div className="p-[2rem]">
-                 <div className="flex gap-4 px-6 mb-6 items-center">
-                    <select
-                        className="border px-3 py-2 rounded-md bg-white shadow-sm focus:outline-none"
-                        value={lab}
-                        onChange={(e) => setLab(Number(e.target.value))}
-                    >
-                        {labs.map((labItem) => (
-                            <option key={labItem.lab_id} value={labItem.lab_id}>
-                                Lab {labItem.lab_room}
-                            </option>
-                        ))}
-                    </select>
+            <div className="w-full overflow-auto pb-[2rem]">
+                <Header text="Reservations" />
 
-                    <select
-                        className="border px-3 py-2 rounded-md bg-white shadow-sm focus:outline-none"
-                        value={time}
-                        onChange={(e) => setTime(e.target.value)}
+                {/* TABS */}
+                <div className="flex gap-2 px-6 py-6">
+                    <button
+                        onClick={() => setTab("reserve")}
+                        className={`px-4 py-2 rounded-md text-sm ${
+                            tab === "reserve"
+                                ? "bg-[#4A2C8F] text-white"
+                                : "bg-gray-100 text-gray-600"
+                        }`}
                     >
-                        {timeSlots.map((slot) => (
-                            <option key={slot} value={slot}>
-                                {slot}
-                            </option>
-                        ))}
-                    </select>
+                        Make Reservation
+                    </button>
 
-                    <div className="ml-auto text-sm text-gray-500">
-                        Select a PC to reserve
-                    </div>
+                    <button
+                        onClick={() => setTab("history")}
+                        className={`px-4 py-2 rounded-md text-sm ${
+                            tab === "history"
+                                ? "bg-[#4A2C8F] text-white"
+                                : "bg-gray-100 text-gray-600"
+                        }`}
+                    >
+                        My Reservations
+                    </button>
                 </div>
-                
-                {selectedLab && (
-                    <div className="text-center mb-6">
-                        <h1 className="text-4xl font-bold text-[#2D1B69] tracking-wide">
-                            LAB {selectedLab.lab_room}
+
+                {tab === "reserve" && (
+                    <div className="p-6">
+
+                        {/* TITLE */}
+                        <h1 className="text-3xl font-bold text-center mb-4">
+                            LAB {selectedLab?.lab_room}
                         </h1>
-                        <p className="text-sm text-gray-500 mt-1">
-                            Computer Laboratory
-                        </p>
+
+                        {/* FILTERS */}
+                        <div className="flex gap-3 mb-6">
+                            <select
+                                value={lab ?? ""}
+                                onChange={(e) => setLab(Number(e.target.value))}
+                                className="border p-2 rounded"
+                            >
+                                {labs.map(l => (
+                                    <option key={l.lab_id} value={l.lab_id}>
+                                        Lab {l.lab_room}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <select
+                                value={timeSlot}
+                                onChange={(e) => setTimeSlot(e.target.value)}
+                                className="border p-2 rounded"
+                            >
+                                {timeSlots.map(t => (
+                                    <option key={t} value={t}>
+                                        {t}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <input
+                                type="date"
+                                value={reservationDate}
+                                onChange={(e) => setReservationDate(e.target.value)}
+                                className="border p-2 rounded"
+                            />
+                        </div>
+
+                        {/* GRID */}
+                        <div className="grid grid-cols-10 gap-2 bg-gray-50 p-3 rounded-xl">
+
+                            {grid.map((row, i) =>
+                                row.map((pc, j) => {
+
+                                    const reservation = reservations.find(
+                                        r =>
+                                            r.pc_num === pc?.pcNumber &&
+                                            r.reservation_date === reservationDate &&
+                                            r.time_slot === timeSlot
+                                    );
+
+                                   const isBlocked = reservations.some(
+                                            r =>
+                                                r.pc_num === pc?.pcNumber &&
+                                                r.reservation_date === reservationDate &&
+                                                r.time_slot === timeSlot &&
+                                                (r.status === "pending" || r.status === "approved")
+                                        );
+
+                                    return (
+                                        <div key={`${i}-${j}`} className="h-14 flex items-center justify-center">
+                                            {pc && (
+                                                <div
+                                                   onClick={() => {
+                                                        if (!lab) {
+                                                            alert("Please select a laboratory first.");
+                                                            return;
+                                                       }
+
+                                                        if (!reservationDate) {
+                                                            alert("Please select a date first.");
+                                                            return;
+                                                        }
+
+                                                        if (isPastDate(reservationDate)) {
+                                                            alert("You cannot select a past date.");
+                                                            return;
+                                                        }
+
+                                                        if (!timeSlot) {
+                                                            alert("Please select a time slot first.");
+                                                            return;
+                                                        }
+
+                                                        if (isBlocked) return;
+
+                                                        setSelectedPC(pc);
+                                                        setShowModal(true);
+                                                    }}
+                                                   className={`w-20 h-12 flex items-center justify-center rounded border text-sm font-medium transition ${
+                                                        isBlocked
+                                                            ? "bg-red-100 border-red-400 cursor-not-allowed opacity-60"
+                                                            : "bg-green-100 border-green-400 hover:bg-green-200 cursor-pointer"
+                                                    }`}
+                                                    >
+                                                    {pc.pcNumber}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
                     </div>
                 )}
 
-                {/* LAB GRID */}
-               {/* LAB GRID */}
-<div className="w-full px-10">
-    <div className="grid grid-cols-10 gap-2 bg-gray-50 p-3 rounded-xl w-full max-w-6xl mx-auto">
+                {/* HISTORY */}
+                {tab === "history" && (
+                    <div className="p-6">
+                        <h2 className="text-lg font-semibold mb-4">
+                            My Reservations
+                        </h2>
 
-        {grid.map((row, rowIndex) =>
-            row.map((pc, colIndex) => {
-
-                // ✅ FAST lookup
-                const reservedSet = new Set(reservations.map(r => r.pc_num));
-                const isReserved = pc ? reservedSet.has(pc.pcNumber) : false;
-
-                return (
-                    <div
-                        key={`${rowIndex}-${colIndex}`}
-                        className="flex items-center justify-center h-16"
-                    >
-                        {pc && (
-                            <div
-                                onClick={() => {
-                                    if (isReserved) return; // 🚫 block reserved
-
-                                    setSelectedPC(pc);
-                                    setShowModal(true);
-                                }}
-                                className={`
-                                    w-20 h-14
-                                    border rounded-lg
-                                    flex items-center justify-center
-                                    text-sm font-medium
-                                    shadow-sm transition
-                                    ${isReserved
-                                        ? "bg-red-100 border-red-400 cursor-not-allowed opacity-60"
-                                        : "bg-green-100 border-green-400 hover:bg-green-200 cursor-pointer"
-                                    }
-                                `}
-                            >
-                                {pc.pcNumber}
+                        {myReservations.map(r => (
+                            <div key={r.reservation_id} className="p-4 border rounded mb-2">
+                                <p>Lab {r.lab_room} - PC {r.pc_num}</p>
+                                <p>{r.time_slot} | {r.reservation_date}</p>
+                                <p>Status: {r.status}</p>
                             </div>
-                        )}
+                        ))}
                     </div>
-                );
-            })
-        )}
-
-    </div>
-</div>
-            </div>
-               
+                )}
             </div>
 
+            {/* MODAL */}
             {showModal && selectedPC && (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-        
-        <div className="bg-white rounded-xl w-[400px] p-6 shadow-lg">
+                <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
+                    <div className="bg-white p-6 rounded w-[400px]">
+                        
+                        <h2 className="text-lg font-bold mb-4">
+                            Confirm Reservation
+                        </h2>
 
-            <h2 className="text-xl font-semibold mb-4 text-[#2D1B69]">
-                Reserve PC
-            </h2>
+                        {/* DETAILS */}
+                        <div className="mb-4 space-y-1 text-sm bg-gray-50 p-3 rounded">
+                            <p><strong>PC Number:</strong> {selectedPC.pcNumber}</p>
+                            <p><strong>Lab:</strong> {selectedLab?.lab_room}</p>
+                            <p><strong>Date:</strong> {reservationDate || "Not selected"}</p>
+                            <p><strong>Time Slot:</strong> {timeSlot}</p>
+                        </div>
 
-            {/* DETAILS */}
-            <div className="text-sm space-y-2 mb-4">
-                <p><strong>PC:</strong> #{selectedPC.pcNumber}</p>
-                <p><strong>Lab:</strong> {selectedLab?.lab_room}</p>
-                <p><strong>Time:</strong> {time}</p>
-            </div>
+                        <textarea
+                            className="w-full border p-2 rounded"
+                            placeholder="Reason for reservation"
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                        />
 
-            {/* INPUT */}
-            <div className="mb-4">
-                <label className="text-sm font-medium">Reason</label>
-                <textarea
-                    className="w-full border rounded-md p-2 mt-1 text-sm"
-                    rows={3}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                />
-            </div>
+                        <div className="flex justify-end gap-2 mt-3">
+                            <button onClick={() => setShowModal(false)}>
+                                Cancel
+                            </button>
 
-            {/* BUTTONS */}
-            <div className="flex justify-end gap-2">
-                <button
-                    onClick={() => {
-                        setShowModal(false);
-                        setReason("");
-                        setSelectedPC(null);
-                    }}
-                    className="px-4 py-2 border rounded-md"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    onClick={handleReserve}
-                    disabled={!reason.trim()}
-                    className={`px-4 py-2 rounded-md text-white ${
-                        reason.trim()
-                            ? "bg-[#4A2C8F]"
-                            : "bg-gray-400 cursor-not-allowed"
-                    }`}
-                >
-                    Submit
-                </button>
-            </div>
-
+                            <button
+                                onClick={handleReserve}
+                                className="bg-purple-600 text-white px-4 py-2 rounded"
+                            >
+                                Submit
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
-    </div>
-)}
-        </div>
-        
     );
 }

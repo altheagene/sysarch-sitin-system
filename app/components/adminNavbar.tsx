@@ -38,6 +38,7 @@ export default function AdminNavbar({ chosen } : NavbarProps) {
             <NavListItem iconClass="bi bi-calendar" label="Students" name="students" chosen={chosen} link='/students' />
             <NavListItem iconClass="bi bi-clock" label="Current Sit-In" name="sit-in" chosen={chosen} link='/sitin' />
             <NavListItem iconClass="bi bi-megaphone" label="Reservations" name="reservations" chosen={chosen} link='/reservations' />
+            <NavListItem iconClass="bi bi-pc-display" label="Laboratories" name="laboratories" chosen={chosen} link='/labManagement' />
           </ul>
         </div>
 

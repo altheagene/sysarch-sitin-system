@@ -10,6 +10,40 @@ export default function MySessions() {
     const [openModal, setOpenModal] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [feedbackText, setFeedbackText] = useState("");
+    const endedSessions = sessions.filter(
+        (s) => s.created_at && s.ended_at
+    );
+
+    const totalMinutes = endedSessions.reduce((acc, s) => {
+        const start = new Date(s.created_at).getTime();
+        const end = new Date(s.ended_at).getTime();
+
+        return acc + (end - start) / (1000 * 60);
+    }, 0);
+
+    const totalHours = (totalMinutes / 60).toFixed(1);
+
+    const averageMinutes =
+        endedSessions.length > 0
+            ? totalMinutes / endedSessions.length
+            : 0;
+
+    const longestMinutes = endedSessions.reduce((max, s) => {
+        const start = new Date(s.created_at).getTime();
+        const end = new Date(s.ended_at).getTime();
+
+        const duration = (end - start) / (1000 * 60);
+
+        return duration > max ? duration : max;
+    }, 0);
+
+    function formatDuration(minutes: number) {
+        const hrs = Math.floor(minutes / 60);
+        const mins = Math.round(minutes % 60);
+
+        if (hrs <= 0) return `${mins} mins`;
+        return `${hrs}h ${mins}m`;
+    }
     console.log(sessions);
     useEffect(() => {
         fetch(`${SERVER}/api/mysessions`, {
@@ -76,7 +110,50 @@ export default function MySessions() {
                  <Header text={'My Sessions'} />
                 {/* CONTENT */}
                 <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
+                    {/* STATS CARDS */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
 
+                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
+                            <p className="text-sm text-gray-500 mb-1">
+                                Total Sit-in Hours
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
+                                {totalHours} hrs
+                            </h2>
+                        </div>
+
+                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
+                            <p className="text-sm text-gray-500 mb-1">
+                                Number of Sessions
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
+                                {sessions.length}
+                            </h2>
+                        </div>
+
+                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
+                            <p className="text-sm text-gray-500 mb-1">
+                                Avg Session Duration
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
+                                {formatDuration(averageMinutes)}
+                            </h2>
+                        </div>
+
+                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
+                            <p className="text-sm text-gray-500 mb-1">
+                                Longest Session
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
+                                {formatDuration(longestMinutes)}
+                            </h2>
+                        </div>
+
+                    </div>
                     <table className="w-full bg-white rounded-[20px] overflow-hidden border border-[#E5E7EB]">
                         <thead className="bg-[#F3F4F6]">
                             <tr className="text-left">

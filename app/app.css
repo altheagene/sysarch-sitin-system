@@ -53,5 +53,5 @@ button:active{
 }
 
 .main-div{
-  @apply flex h-dvh w-full bg-white;
+  @apply flex h-dvh w-full bg-slate-50;
 }

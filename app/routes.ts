@@ -20,5 +20,7 @@ export default [
     route('/reservations', 'routes/adminroutes/reservations.tsx'),
     route('/sitinreports', 'routes/adminroutes/sitinReports.tsx'),
     route('/feedbackreports', 'routes/adminroutes/feedbackReports.tsx'),
-    route('/myreservations', 'routes/myReservations.tsx')
+    route('/myreservations', 'routes/myReservations.tsx'),
+    route('/laboratories', 'routes/laboratories.tsx'),
+    route('/labmanagement', 'routes/adminroutes/labManagement.tsx')
 ] satisfies RouteConfig;
