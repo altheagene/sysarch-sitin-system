@@ -100,7 +100,7 @@ export default function SoftwareManagement() {
             <AdminNavbar chosen="laboratories" />
 
             <div className="w-full">
-                <Header text="Software Management" />
+                <Header  />
 
                 <main className="flex-1 p-6 overflow-auto">
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import Navbar from "~/components/navbar";
 import Header from "~/components/userHeader";
-import SERVER from "../config";
+import SERVER from "../../config";
 
 type PC = {
     pcNumber: number;

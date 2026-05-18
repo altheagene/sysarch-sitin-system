@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Navbar from "~/components/navbar";
-import SERVER from "../config";
+import SERVER from "../../config";
 import Header from "~/components/userHeader";
 
 export default function MySessions() {

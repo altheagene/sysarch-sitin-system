@@ -1,10 +1,17 @@
 import { use, useEffect, useState } from "react";
 import Navbar from "~/components/navbar";
-import SERVER from "../config";
+import SERVER from "../../config";
+
+type Announcement = {
+  id: number | string;
+  title: string;
+  body: string;
+  created_at: string;
+};
 
 export default function Announcement() {
-    const [announcements, setAnnouncements] = useState([]);
-    const [unread, setUnread] = useState([]);
+    const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+    const [unread, setUnread] = useState<(number | string)[]>([]);
     const [loading, setLoading] = useState(true);
     const id = sessionStorage.getItem('id');
 

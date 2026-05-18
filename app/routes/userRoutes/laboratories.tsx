@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "~/components/navbar";
 import Header from "~/components/userHeader";
-import SERVER from "../config";
+import SERVER from "../../config";
 
 type Lab = {
     lab_id: number;

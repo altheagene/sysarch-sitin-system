@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { redirect } from "react-router";
 import Navbar from "~/components/navbar";
 import { useLocation } from "react-router";
-import SERVER from "../config";
+import SERVER from "../../config";
 
 
 export default function UserUI(){

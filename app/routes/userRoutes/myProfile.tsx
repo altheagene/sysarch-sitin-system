@@ -2,10 +2,23 @@ import Navbar from "~/components/navbar"
 import UserUI from "./userHome"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
-import SERVER from "../config";
+import SERVER from "../../config";
+
+type UserInfo = {
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  email: string;
+  address: string;
+  id_num: string | number;
+  course: string;
+  level: string | number;
+  sessions?: number;
+  photo_path?: string;
+};
 
 export default function MyProfile(){
-        const [userInfo, setUserInfo] = useState(null); 
+        const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
         
         useEffect(() => {
     

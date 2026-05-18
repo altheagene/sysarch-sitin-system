@@ -5,24 +5,60 @@ import AdminSearchBar from "~/components/adminSearchbar";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import SERVER from "../../config";
 
+type UserInfo = {
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  email: string;
+  address: string;
+  id_num: string | number;
+  course: string;
+  level: string | number;
+  photo_path?: string;
+  sessions?: number;
+};
+
+type DashboardStats = {
+  purpose: string;
+  total: number;
+};
+
+type DashboardTotals = {
+  num_of_students: number;
+  active_sitins: number;
+  total_sitins: number;
+};
+
+type DashboardData = {
+  totals: DashboardTotals;
+  stats: DashboardStats[];
+};
+
+type Announcement = {
+  id: number | string;
+  title: string;
+  body: string;
+  created_at: string;
+};
+
 export default function UserUI() {
   const server = import.meta.env.REACT_APP_SERVER;
-  const [userInfo, setUserInfo] = useState(null);
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [announcements, setAnnouncements] = useState([]);
-  const [dashboardData, setDashboardData] = useState({
-    totals: {
-      num_of_students: 0,
-      active_sitins: 0,
-      total_sitins: 0
-    },
-    stats: []
-  });
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [dashboardData, setDashboardData] = useState<DashboardData>({
+  totals: {
+    num_of_students: 0,
+    active_sitins: 0,
+    total_sitins: 0,
+  },
+  stats: [],
+});
 
- const titleRef = useRef(null);
- const bodyRef = useRef(null);
+  const titleRef = useRef<HTMLInputElement | null>(null);
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const user = JSON.parse(sessionStorage.getItem("user"));
+  
   const COLORS = ["#6B46C1", "#10B981", "#F59E0B", "#EF4444", "#06B6D4"];
 
   
@@ -89,8 +125,13 @@ export default function UserUI() {
         if (response.ok) {
           alert("Announcement posted");
 
+         if (titleRef.current) {
           titleRef.current.value = "";
+        }
+
+        if (bodyRef.current) {
           bodyRef.current.value = "";
+        }
 
           fetch(`${SERVER}/api/announcements`, {
             credentials: "include"
@@ -209,7 +250,9 @@ export default function UserUI() {
                     innerRadius={60}
                     outerRadius={95}
                     paddingAngle={3}
-                    label={({ percent }) => percent > 0.05 ? `${(percent * 100).toFixed(0)}%` : ""}
+                    label={({ percent = 0 }) =>
+                      percent > 0.05 ? `${(percent * 100).toFixed(0)}%` : ""
+                    }
                     labelLine={false}
                   >
                     {dashboardData.stats.map((entry, index) => (

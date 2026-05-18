@@ -92,7 +92,7 @@ export default function AdminReservations() {
             <AdminNavbar chosen="reservations" />
 
             <div className="main-div flex flex-col overflow-hidden">
-                <Header text="Reservations Management" />
+                <Header  />
 
                 <main className="flex-1 p-6 overflow-auto">
 

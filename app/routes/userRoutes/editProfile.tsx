@@ -2,15 +2,50 @@ import Navbar from "~/components/navbar"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import SERVER from "../config";
+import SERVER from "../../config";
+
+type UserInfo = {
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  email: string;
+  address: string;
+  id_num: string | number;
+  course: string;
+  level: string | number;
+  photo_path?: string;
+};
+
+type FormKeys =
+  | "first_name"
+  | "middle_name"
+  | "last_name"
+  | "email"
+  | "address"
+  | "id_num"
+  | "course"
+  | "level"
+  | "photo";
+
+  type FormState = {
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  email: string;
+  address: string;
+  id_num: string;
+  course: string;
+  level: string;
+  photo: File | null | string;
+};
 
 export default function EditProfile(){
-    const server = import.meta.env.REACT_APP_SERVER;
+   
     const navigate = useNavigate();
-    const [userInfo, setUserInfo] = useState(null);
+    const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
 
     // Form state to control inputs
-    const [form, setForm] = useState({
+    const [form, setForm] = useState<FormState>({
         first_name: "",
         middle_name: "",
         last_name: "",
@@ -25,9 +60,11 @@ export default function EditProfile(){
     async function saveChanges() {
         const formData = new FormData();
         
-        for (let key in form) {
-            if (form[key] !== null) {
-                formData.append(key, form[key]);
+        for (const key of Object.keys(form) as FormKeys[]) {
+            const value = form[key];
+
+            if (value !== null) {
+                formData.append(key, value as any);
             }
         }
 
@@ -71,10 +108,17 @@ export default function EditProfile(){
 
     console.log(userInfo)
     // Handle input changes
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setForm(prev => ({ ...prev, [name]: value }));
-    }
+    const handleChange = (
+        e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+        ) => {
+        const name = e.target.name as keyof FormState;
+        const value = e.target.value;
+
+        setForm((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
+        };
 
     return(
         <div className="h-dvh w-full bg-white flex dm-font">
@@ -110,12 +154,12 @@ export default function EditProfile(){
                                 <div className="h-[80px] w-[80px] rounded-full overflow-hidden mb-2 border border-gray-200">
                                     <img
                                         src={
-                                            form.photo
-                                                ? URL.createObjectURL(form.photo) // preview new photo
+                                            form.photo instanceof File
+                                                ? URL.createObjectURL(form.photo)
                                                 : userInfo?.photo_path
-                                                    ? `${SERVER}/static/${userInfo.photo_path}` // current photo
-                                                    : `${SERVER}/static/uploads/nellie.webp` // fallback
-                                        }
+                                                ? `${SERVER}/static/${userInfo.photo_path}`
+                                                : `${SERVER}/static/uploads/nellie.webp`
+                                            }
                                         alt="Profile Preview"
                                         className="h-full w-full object-cover"
                                     />
@@ -124,7 +168,7 @@ export default function EditProfile(){
                                 <input 
                                     type="file" 
                                     accept="image/*"
-                                    onChange={(e) => setForm(prev => ({ ...prev, photo: e.target.files[0] }))}
+                                    onChange={(e) => setForm(prev => ({ ...prev, photo: e.target.files?.[0] ?? null}))}
                                 />
                             </div>
 

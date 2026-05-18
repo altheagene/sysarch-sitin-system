@@ -4,10 +4,19 @@ import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SERVER from "../../config";
 
+type Student = {
+  id_num: string;
+  first_name: string;
+  last_name: string;
+  course: string;
+  level: number | string;
+  sessions?: number;
+  email: string;
+};
+
 export default function AllStudents(){
-    const server = import.meta.env.REACT_APP_SERVER;
-    const user = JSON.parse(sessionStorage.getItem('user'));
-    const [students, setStudents] = useState(null);
+
+    const [students, setStudents] = useState<Student[] | null>(null);
     const [showModal, setShowModal] = useState(false);
 
     useEffect(() => {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import Navbar from "~/components/navbar";
 import { Link } from "react-router";
 import { useNavigate } from "react-router";
-import SERVER from "../config";
+import SERVER from "../../config";
 
 export default function ResetPassword() {
     const navigate = useNavigate();
