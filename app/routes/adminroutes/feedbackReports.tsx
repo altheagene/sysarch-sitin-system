@@ -5,8 +5,7 @@ import AdminSearchBar from "~/components/adminSearchbar";
 import SERVER from "../../config";
 
 export default function Reservations(){
-    
-    const user = JSON.parse(sessionStorage.getItem('user'));
+
     const [students, setStudents] = useState(null);
     const [showModal, setShowModal] = useState(false);
 

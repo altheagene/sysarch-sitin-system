@@ -4,14 +4,21 @@ import Header from "~/components/userHeader";
 import SERVER from "../../config";
 
 type PC = {
-    pcNumber: number;
-    row: number;
-    col: number;
+    pc_id: number;
+    pc_num: number;
+    status: string;
 };
 
 type Lab = {
     lab_id: number;
     lab_room: string;
+};
+
+const STATUS_COLORS: Record<string, string> = {
+    approved: "bg-emerald-100 text-emerald-700 border border-emerald-200",
+    pending:  "bg-amber-100 text-amber-700 border border-amber-200",
+    rejected: "bg-red-100 text-red-600 border border-red-200",
+    cancelled:"bg-slate-100 text-slate-500 border border-slate-200",
 };
 
 export default function Reservations() {
@@ -22,336 +29,423 @@ export default function Reservations() {
     const [reservationDate, setReservationDate] = useState("");
 
     const [labs, setLabs] = useState<Lab[]>([]);
+    const [pcs, setPcs] = useState<PC[]>([]);
     const [reservations, setReservations] = useState<any[]>([]);
     const [myReservations, setMyReservations] = useState<any[]>([]);
 
     const [selectedPC, setSelectedPC] = useState<PC | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [reason, setReason] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
     const selectedLab = labs.find(l => l.lab_id === lab);
+
     const isPastDate = (dateStr: string) => {
         if (!dateStr) return false;
         const today = new Date();
         const selected = new Date(dateStr);
-
-        // reset time so only date matters
         today.setHours(0, 0, 0, 0);
         selected.setHours(0, 0, 0, 0);
-
         return selected < today;
     };
 
-    // FIXED TIME SLOTS
-    const timeSlots = [
+    const allTimeSlots = [
         "08:00-10:00",
         "10:00-12:00",
-        "12:00-02:00",
-        "02:00-04:00",
-        "04:00-06:00"
+        "12:00-14:00",
+        "14:00-16:00",
+        "17:00-20:00",
     ];
 
-    const pcLayout = [
-        { start: 1, col: 1 },
-        { start: 8, col: 3 },
-        { start: 15, col: 4 },
-        { start: 22, col: 6 },
-        { start: 29, col: 7 },
-        { start: 36, col: 9 },
-        { start: 43, col: 10 },
-    ];
+    function getAvailableTimeSlots() {
+        if (!reservationDate) return allTimeSlots;
+        const nowPH = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" }));
+        const todayPH = nowPH.toISOString().split("T")[0];
+        if (reservationDate !== todayPH) return allTimeSlots;
+        const currentTime = nowPH.getHours() + nowPH.getMinutes() / 60;
+        return allTimeSlots.filter(slot => {
+            const [, end] = slot.split("-");
+            const [endHour, endMinute] = end.split(":").map(Number);
+            return endHour + endMinute / 60 > currentTime;
+        });
+    }
 
-    const pcs: PC[] = pcLayout.flatMap(({ start, col }) =>
-        Array.from({ length: 7 }, (_, i) => ({
-            pcNumber: start + i,
-            row: i + 1,
-            col,
-        }))
-    );
+    const timeSlots = getAvailableTimeSlots();
 
-    const grid: (PC | null)[][] = Array.from({ length: 7 }, () =>
-        Array(10).fill(null)
-    );
-
-    pcs.forEach(pc => {
-        grid[pc.row - 1][pc.col - 1] = pc;
-    });
-
-    // FETCH LABS
     useEffect(() => {
         async function fetchLabs() {
             const res = await fetch(`${SERVER}/api/laboratories`);
             const data = await res.json();
             setLabs(data);
-
-            if (data.length > 0) {
-                setLab(data[0].lab_id);
-            }
+            if (data.length > 0) setLab(data[0].lab_id);
         }
         fetchLabs();
     }, []);
 
-    // FETCH RESERVATIONS
+    useEffect(() => {
+        if (!lab) return;
+        async function fetchPCs() {
+            const res = await fetch(`${SERVER}/api/pcs/${lab}`);
+            const data = await res.json();
+            setPcs(data.pcs || []);
+        }
+        fetchPCs();
+    }, [lab]);
+
     useEffect(() => {
         if (!lab || !reservationDate || !timeSlot) return;
-
         async function fetchReservations() {
             const res = await fetch(
                 `${SERVER}/getreservations?lab_id=${lab}&reservation_date=${reservationDate}&time_slot=${timeSlot}`
             );
             const data = await res.json();
-
-            if (data.success) {
-                setReservations(data.reservations);
-            }
+            if (data.success) setReservations(data.reservations);
         }
-
         fetchReservations();
     }, [lab, reservationDate, timeSlot]);
 
-    // HISTORY
+    useEffect(() => {
+        if (timeSlots.length > 0) setTimeSlot(timeSlots[0]);
+    }, [reservationDate]);
+
     useEffect(() => {
         if (tab !== "history") return;
-
         async function fetchHistory() {
-            const res = await fetch(`${SERVER}/api/myreservations`, {
-                credentials: "include",
-            });
-
+            const res = await fetch(`${SERVER}/api/myreservations`, { credentials: "include" });
             const data = await res.json();
-
-            if (data.success) {
-                setMyReservations(data.reservations);
-            }
+            if (data.success) setMyReservations(data.reservations);
         }
-
         fetchHistory();
     }, [tab]);
 
-    // RESERVE
+    function isPCBlocked(pc: PC) {
+        const isUnavailableStatus = pc.status === "unavailable" || pc.status === "under maintenance";
+        const isReserved = reservations.some(r =>
+            r.pc_id === pc.pc_id &&
+            Number(r.lab_id) === Number(lab) &&
+            r.reservation_date === reservationDate &&
+            r.time_slot === timeSlot &&
+            r.status === "approved"
+        );
+        return isUnavailableStatus || isReserved;
+    }
+
     async function handleReserve() {
         if (!selectedPC || !lab || !reason.trim()) return;
-
+        setSubmitting(true);
         const res = await fetch(`${SERVER}/api/reserve`, {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 lab_id: lab,
-                pc_num: selectedPC.pcNumber,
+                pc_id: selectedPC.pc_id,
                 reservation_date: reservationDate,
                 time_slot: timeSlot,
                 reason,
             }),
         });
-
         const data = await res.json();
-
-        if (!res.ok) {
-            alert(data.message);
-            return;
-        }
-
+        setSubmitting(false);
+        if (!res.ok) { alert(data.message); return; }
         alert("Reserved!");
         setSelectedPC(null);
         setShowModal(false);
         setReason("");
     }
 
+    const availableCount = pcs.filter(pc => !isPCBlocked(pc)).length;
+    const totalCount = pcs.length;
+
     return (
         <div className="main-div dm-font">
             <Navbar chosen="myreservations" />
 
-            <div className="w-full overflow-auto pb-[2rem]">
+            <div className="w-full overflow-auto pb-10">
                 <Header text="Reservations" />
 
-                {/* TABS */}
-                <div className="flex gap-2 px-6 py-6">
-                    <button
-                        onClick={() => setTab("reserve")}
-                        className={`px-4 py-2 rounded-md text-sm ${
-                            tab === "reserve"
-                                ? "bg-[#4A2C8F] text-white"
-                                : "bg-gray-100 text-gray-600"
-                        }`}
-                    >
-                        Make Reservation
-                    </button>
-
-                    <button
-                        onClick={() => setTab("history")}
-                        className={`px-4 py-2 rounded-md text-sm ${
-                            tab === "history"
-                                ? "bg-[#4A2C8F] text-white"
-                                : "bg-gray-100 text-gray-600"
-                        }`}
-                    >
-                        My Reservations
-                    </button>
+                {/* ── Tab Bar ── */}
+                <div className="px-6 pt-6 pb-0">
+                    <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 w-fit shadow-sm">
+                        {[
+                            { key: "reserve", label: "Make a Reservation" },
+                            { key: "history", label: "My Reservations" },
+                        ].map(t => (
+                            <button
+                                key={t.key}
+                                onClick={() => setTab(t.key as "reserve" | "history")}
+                                className={`px-5 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+                                    tab === t.key
+                                        ? "bg-[#4A2C8F] text-white shadow-sm"
+                                        : "text-slate-500 hover:text-slate-700"
+                                }`}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
+                {/* ── RESERVATION TAB ── */}
                 {tab === "reserve" && (
-                    <div className="p-6">
+                    <div className="p-6 flex flex-col gap-6">
 
-                        {/* TITLE */}
-                        <h1 className="text-3xl font-bold text-center mb-4">
-                            LAB {selectedLab?.lab_room}
-                        </h1>
+                        {/* Filter Card */}
+                        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Filter</h2>
+                            <div className="flex flex-wrap gap-3 items-end">
 
-                        {/* FILTERS */}
-                        <div className="flex gap-3 mb-6">
-                            <select
-                                value={lab ?? ""}
-                                onChange={(e) => setLab(Number(e.target.value))}
-                                className="border p-2 rounded"
-                            >
-                                {labs.map(l => (
-                                    <option key={l.lab_id} value={l.lab_id}>
-                                        Lab {l.lab_room}
-                                    </option>
-                                ))}
-                            </select>
+                                {/* Lab */}
+                                <div className="flex flex-col gap-1">
+                                    <label className="text-xs font-semibold text-slate-500">Laboratory</label>
+                                    <select
+                                        value={lab ?? ""}
+                                        onChange={e => setLab(Number(e.target.value))}
+                                        className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                                    >
+                                        {labs.map(l => (
+                                            <option key={l.lab_id} value={l.lab_id}>Lab {l.lab_room}</option>
+                                        ))}
+                                    </select>
+                                </div>
 
-                            <select
-                                value={timeSlot}
-                                onChange={(e) => setTimeSlot(e.target.value)}
-                                className="border p-2 rounded"
-                            >
-                                {timeSlots.map(t => (
-                                    <option key={t} value={t}>
-                                        {t}
-                                    </option>
-                                ))}
-                            </select>
+                                {/* Date */}
+                                <div className="flex flex-col gap-1">
+                                    <label className="text-xs font-semibold text-slate-500">Date</label>
+                                    <input
+                                        type="date"
+                                        value={reservationDate}
+                                        onChange={e => setReservationDate(e.target.value)}
+                                        className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                                    />
+                                </div>
 
-                            <input
-                                type="date"
-                                value={reservationDate}
-                                onChange={(e) => setReservationDate(e.target.value)}
-                                className="border p-2 rounded"
-                            />
+                                {/* Time Slot */}
+                                <div className="flex flex-col gap-1">
+                                    <label className="text-xs font-semibold text-slate-500">Time Slot</label>
+                                    <select
+                                        value={timeSlot}
+                                        onChange={e => setTimeSlot(e.target.value)}
+                                        className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                                    >
+                                        {timeSlots.map(t => (
+                                            <option key={t} value={t}>{t}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
                         </div>
 
-                        {/* GRID */}
-                        <div className="grid grid-cols-10 gap-2 bg-gray-50 p-3 rounded-xl">
+                        {/* PC Grid Card */}
+                        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
 
-                            {grid.map((row, i) =>
-                                row.map((pc, j) => {
+                            {/* Card Header */}
+                            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-700">
+                                        {selectedLab ? `Lab ${selectedLab.lab_room}` : "Select a Lab"}
+                                    </h2>
+                                    {reservationDate && (
+                                        <p className="text-xs text-slate-400 mt-0.5">
+                                            {reservationDate} · {timeSlot}
+                                        </p>
+                                    )}
+                                </div>
 
-                                    const reservation = reservations.find(
-                                        r =>
-                                            r.pc_num === pc?.pcNumber &&
-                                            r.reservation_date === reservationDate &&
-                                            r.time_slot === timeSlot
-                                    );
+                                {/* Legend + count */}
+                                <div className="flex items-center gap-4 text-xs font-medium text-slate-500">
+                                    <span className="flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" />
+                                        Available
+                                        {reservationDate && <span className="font-bold text-slate-700 ml-1">({availableCount})</span>}
+                                    </span>
+                                    <span className="flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-red-300 inline-block" />
+                                        Unavailable
+                                    </span>
+                                </div>
+                            </div>
 
-                                   const isBlocked = reservations.some(
-                                            r =>
-                                                r.pc_num === pc?.pcNumber &&
-                                                r.reservation_date === reservationDate &&
-                                                r.time_slot === timeSlot &&
-                                                (r.status === "pending" || r.status === "approved")
-                                        );
+                            {/* Grid */}
+                            <div className="p-5">
+                                {pcs.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-16 gap-2 text-slate-400">
+                                        <div className="text-4xl">🖥️</div>
+                                        <p className="text-sm">No PCs found in this lab.</p>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {!reservationDate && (
+                                            <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 mb-4 w-fit">
+                                                Select a date to check availability
+                                            </p>
+                                        )}
+                                        <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-10 gap-2">
+                                            {pcs.map(pc => {
+                                                const blocked = isPCBlocked(pc);
+                                                const invalidDate = isPastDate(reservationDate);
+                                                const disabled = blocked || !lab || !reservationDate || invalidDate;
 
-                                    return (
-                                        <div key={`${i}-${j}`} className="h-14 flex items-center justify-center">
-                                            {pc && (
-                                                <div
-                                                   onClick={() => {
-                                                        if (!lab) {
-                                                            alert("Please select a laboratory first.");
-                                                            return;
-                                                       }
-
-                                                        if (!reservationDate) {
-                                                            alert("Please select a date first.");
-                                                            return;
-                                                        }
-
-                                                        if (isPastDate(reservationDate)) {
-                                                            alert("You cannot select a past date.");
-                                                            return;
-                                                        }
-
-                                                        if (!timeSlot) {
-                                                            alert("Please select a time slot first.");
-                                                            return;
-                                                        }
-
-                                                        if (isBlocked) return;
-
-                                                        setSelectedPC(pc);
-                                                        setShowModal(true);
-                                                    }}
-                                                   className={`w-20 h-12 flex items-center justify-center rounded border text-sm font-medium transition ${
-                                                        isBlocked
-                                                            ? "bg-red-100 border-red-400 cursor-not-allowed opacity-60"
-                                                            : "bg-green-100 border-green-400 hover:bg-green-200 cursor-pointer"
-                                                    }`}
+                                                return (
+                                                    <button
+                                                        key={pc.pc_id}
+                                                        disabled={disabled}
+                                                        onClick={() => {
+                                                            if (!lab) { alert("Please select a laboratory first."); return; }
+                                                            if (!reservationDate) { alert("Please select a date first."); return; }
+                                                            if (isPastDate(reservationDate)) { alert("You cannot select a past date."); return; }
+                                                            if (blocked) { alert("This PC is not available for reservation."); return; }
+                                                            setSelectedPC(pc);
+                                                            setShowModal(true);
+                                                        }}
+                                                        className={`
+                                                            relative flex flex-col items-center justify-center gap-1
+                                                            rounded-xl border py-3 px-1 text-xs font-semibold
+                                                            transition-all duration-150
+                                                            ${disabled
+                                                                ? "bg-red-50 border-red-200 text-red-400 cursor-not-allowed opacity-70"
+                                                                : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm active:scale-95 cursor-pointer"
+                                                            }
+                                                        `}
                                                     >
-                                                    {pc.pcNumber}
-                                                </div>
-                                            )}
+                                                        {/* Monitor icon */}
+                                                        <svg className={`w-5 h-5 ${disabled ? "text-red-300" : "text-emerald-500"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 17h6m-7 3h8M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
+                                                        </svg>
+                                                        <span>{pc.pc_num}</span>
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
-                                    );
-                                })
-                            )}
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}
 
-                {/* HISTORY */}
+                {/* ── HISTORY TAB ── */}
                 {tab === "history" && (
-                    <div className="p-6">
-                        <h2 className="text-lg font-semibold mb-4">
-                            My Reservations
-                        </h2>
+                    <div className="p-6 flex flex-col gap-4">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-sm font-bold text-slate-700">My Reservations</h2>
+                            <span className="text-xs text-slate-400">{myReservations.length} total</span>
+                        </div>
 
-                        {myReservations.map(r => (
-                            <div key={r.reservation_id} className="p-4 border rounded mb-2">
-                                <p>Lab {r.lab_room} - PC {r.pc_num}</p>
-                                <p>{r.time_slot} | {r.reservation_date}</p>
-                                <p>Status: {r.status}</p>
+                        {myReservations.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-24 gap-3 text-slate-400 bg-white border border-slate-200 rounded-2xl">
+                                <div className="text-5xl">📋</div>
+                                <p className="text-sm font-medium">No reservations yet</p>
+                                <p className="text-xs text-slate-400">Your reservation history will appear here</p>
                             </div>
-                        ))}
+                        ) : (
+                            <div className="flex flex-col gap-3">
+                                {myReservations.map(r => (
+                                    <div
+                                        key={r.reservation_id}
+                                        className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-sm flex items-center gap-4 hover:border-slate-300 transition-colors"
+                                    >
+                                        {/* Icon */}
+                                        <div className="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 17h6m-7 3h8M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
+                                            </svg>
+                                        </div>
+
+                                        {/* Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-semibold text-slate-800">
+                                                Lab {r.lab_room} &mdash; PC {r.pc_num}
+                                            </p>
+                                            <p className="text-xs text-slate-400 mt-0.5">
+                                                {r.reservation_date} · {r.time_slot}
+                                            </p>
+                                        </div>
+
+                                        {/* Status Badge */}
+                                        <span className={`text-xs font-semibold px-3 py-1 rounded-full capitalize shrink-0 ${STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-500"}`}>
+                                            {r.status}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
 
-            {/* MODAL */}
+            {/* ── MODAL ── */}
             {showModal && selectedPC && (
-                <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
-                    <div className="bg-white p-6 rounded w-[400px]">
-                        
-                        <h2 className="text-lg font-bold mb-4">
-                            Confirm Reservation
-                        </h2>
+                <div
+                    className="fixed inset-0 bg-black/40  flex items-center justify-center z-50 p-4"
+                    onClick={e => { if (e.target === e.currentTarget) setShowModal(false); }}
+                >
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
 
-                        {/* DETAILS */}
-                        <div className="mb-4 space-y-1 text-sm bg-gray-50 p-3 rounded">
-                            <p><strong>PC Number:</strong> {selectedPC.pcNumber}</p>
-                            <p><strong>Lab:</strong> {selectedLab?.lab_room}</p>
-                            <p><strong>Date:</strong> {reservationDate || "Not selected"}</p>
-                            <p><strong>Time Slot:</strong> {timeSlot}</p>
+                        {/* Modal Header */}
+                        <div className="px-6 pt-6 pb-4 border-b border-slate-100">
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-base font-bold text-slate-800">Confirm Reservation</h2>
+                                <button
+                                    onClick={() => setShowModal(false)}
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+                                >
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
 
-                        <textarea
-                            className="w-full border p-2 rounded"
-                            placeholder="Reason for reservation"
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                        />
+                        {/* Modal Body */}
+                        <div className="px-6 py-5 space-y-4">
 
-                        <div className="flex justify-end gap-2 mt-3">
-                            <button onClick={() => setShowModal(false)}>
+                            {/* Detail Tiles */}
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { label: "Laboratory", value: `Lab ${selectedLab?.lab_room}` },
+                                    { label: "PC Number", value: `PC ${selectedPC.pc_num}` },
+                                    { label: "Date", value: reservationDate },
+                                    { label: "Time Slot", value: timeSlot },
+                                ].map(d => (
+                                    <div key={d.label} className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-100">
+                                        <p className="text-xs text-slate-400 font-medium mb-0.5">{d.label}</p>
+                                        <p className="text-sm font-semibold text-slate-700">{d.value}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Reason */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                                    Reason for Reservation <span className="text-red-400">*</span>
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition"
+                                    placeholder="e.g. Thesis work, research, project requirements..."
+                                    value={reason}
+                                    onChange={e => setReason(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="px-6 pb-6 flex gap-2 justify-end">
+                            <button
+                                onClick={() => setShowModal(false)}
+                                className="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                            >
                                 Cancel
                             </button>
-
                             <button
                                 onClick={handleReserve}
-                                className="bg-purple-600 text-white px-4 py-2 rounded"
+                                disabled={submitting || !reason.trim()}
+                                className="flex items-center gap-2 px-5 py-2 bg-[#4A2C8F] hover:bg-violet-800 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors duration-150"
                             >
-                                Submit
+                                {submitting ? (
+                                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                ) : "Submit Reservation"}
                             </button>
                         </div>
                     </div>

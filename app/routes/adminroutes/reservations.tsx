@@ -40,11 +40,8 @@ export default function AdminReservations() {
     async function fetchReservations() {
         setLoading(true);
         try {
-            let url = `${SERVER}/getreservations`;
-            const params = new URLSearchParams();
-            if (selectedLab) params.append("lab_id", selectedLab);
-            if (selectedStatus) params.append("status", selectedStatus);
-            if (params.toString()) url += `?${params.toString()}`;
+            let url = `${SERVER}/api/admin/reservations`;
+           
             const res = await fetch(url, { credentials: "include" });
             const data = await res.json();
             if (data.success) setReservations(data.reservations);
@@ -77,6 +74,27 @@ export default function AdminReservations() {
         if (data.success) fetchReservations();
         setActionLoading(null);
     }
+
+    async function handleStartSession(id: number) {
+
+        setActionLoading(id);
+
+        const res = await fetch(
+            `${SERVER}/api/admin/reservations/${id}/start-session`,
+            {
+                method: "POST",
+                credentials: "include"
+            }
+        );
+
+        const data = await res.json();
+
+        if (data.success) {
+            fetchReservations();
+        }
+
+        setActionLoading(null);
+}
 
     const statusTabs = [
         { value: "pending", label: "Pending" },
@@ -242,6 +260,8 @@ export default function AdminReservations() {
 
                                         {/* Actions */}
                                         <div className="col-span-2 flex gap-2 justify-end">
+
+                                            {/* PENDING ACTIONS */}
                                             {r.status === "pending" && (
                                                 <>
                                                     <button
@@ -251,8 +271,11 @@ export default function AdminReservations() {
                                                     >
                                                         {actionLoading === r.reservation_id ? (
                                                             <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
-                                                        ) : "✓"} Approve
+                                                        ) : "✓"}
+
+                                                        Approve
                                                     </button>
+
                                                     <button
                                                         onClick={() => handleReject(r.reservation_id)}
                                                         disabled={actionLoading === r.reservation_id}
@@ -262,6 +285,21 @@ export default function AdminReservations() {
                                                     </button>
                                                 </>
                                             )}
+
+                                            {/* APPROVED ACTION */}
+                                            {r.status === "approved" && (
+                                                <button
+                                                    onClick={() => handleStartSession(r.reservation_id)}
+                                                    disabled={actionLoading === r.reservation_id}
+className="inline-flex items-center gap-1 px-3 py-1.5 bg-sky-100 hover:bg-sky-200 disabled:opacity-50 text-sky-700 text-xs font-semibold rounded-lg transition-colors duration-150"                                                >
+                                                    {actionLoading === r.reservation_id ? (
+                                                        <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
+                                                    ) : "▶"}
+
+                                                    Start Session
+                                                </button>
+                                            )}
+
                                         </div>
                                     </div>
                                 );

@@ -7,24 +7,40 @@ interface Props {
 }
 
 export default function SearchModal({ show, close }: Props) {
-    const server = import.meta.env.REACT_APP_SERVER;
     const [id, setId] = useState("");
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
+
     const [selectedPurpose, setSelectedPurpose] = useState("");
     const [selectedLabRoom, setSelectedLabRoom] = useState("");
+    const [selectedPC, setSelectedPC] = useState("");
+
     const [labs, setLabs] = useState<any[]>([]);
+    const [pcs, setPcs] = useState<any[]>([]);
     const [selectedSession, setSelectedSession] = useState("Morning");
+
     const inputRef = useRef<HTMLInputElement>(null);
 
+    // focus input when modal opens
     useEffect(() => {
         if (show) {
-            setTimeout(() => {
-                inputRef.current?.focus();
-            }, 100);
+            setTimeout(() => inputRef.current?.focus(), 100);
         }
     }, [show]);
-    // Search for student by ID
+
+    // reset modal when closed
+    useEffect(() => {
+        if (!show) {
+            setId("");
+            setResult(null);
+            setError("");
+            setSelectedPurpose("");
+            setSelectedLabRoom("");
+            setSelectedPC("");
+        }
+    }, [show]);
+
+    // SEARCH STUDENT
     async function handleSearch() {
         setError("");
         setResult(null);
@@ -32,7 +48,7 @@ export default function SearchModal({ show, close }: Props) {
         try {
             const res = await fetch(`${SERVER}/api/searchstudent`, {
                 method: "POST",
-                credentials: 'include',
+                credentials: "include",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id_num: id })
             });
@@ -44,18 +60,19 @@ export default function SearchModal({ show, close }: Props) {
             } else {
                 setError(data.message);
             }
-        } catch (err: any) {
+        } catch {
             setError("Error connecting to server");
         }
     }
 
+    // FETCH LABS
     useEffect(() => {
         async function fetchLabs() {
             try {
                 const res = await fetch(`${SERVER}/api/laboratories`);
                 const data = await res.json();
                 setLabs(data);
-            } catch (err) {
+            } catch {
                 console.log("Failed to fetch labs");
             }
         }
@@ -63,17 +80,43 @@ export default function SearchModal({ show, close }: Props) {
         fetchLabs();
     }, []);
 
+    // FETCH PCS WHEN LAB CHANGES
+    useEffect(() => {
+        if (!selectedLabRoom) return;
+
+        async function fetchPCs() {
+            try {
+                const res = await fetch(`${SERVER}/api/pcs/${selectedLabRoom}`);
+                const data = await res.json();
+                setPcs(data.pcs || []);
+            } catch {
+                console.log("Failed to fetch PCs");
+            }
+        }
+
+        fetchPCs();
+        setSelectedPC(""); // reset PC when lab changes
+    }, [selectedLabRoom]);
+
+    // ONLY AVAILABLE PCS
+    const availablePCs = pcs.filter(pc =>
+        pc.status === "available"
+    );
+
+    // SIT-IN ACTION
     async function handleSitIn() {
         if (!result) return;
-        if (!selectedPurpose || !selectedLabRoom) {
-            alert("Please select purpose and lab room");
+
+        if (!selectedPurpose || !selectedLabRoom || !selectedPC) {
+            alert("Please select purpose, lab room, and PC");
             return;
         }
 
         const sitInData = {
             id_num: result.id_num,
             purpose: selectedPurpose,
-            lab_id: Number(selectedLabRoom), // IMPORTANT
+            lab_id: Number(selectedLabRoom),
+            pc_id: Number(selectedPC),
             session: selectedSession || "Morning",
             status: "Active"
         };
@@ -81,32 +124,42 @@ export default function SearchModal({ show, close }: Props) {
         try {
             const res = await fetch(`${SERVER}/api/createsitin`, {
                 method: "POST",
-                credentials: 'include',
+                credentials: "include",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(sitInData)
             });
 
             const data = await res.json();
 
-            
-        } catch (err: any) {
+            if (res.ok) {
+                alert("Sit-in created successfully!");
+                close();
+            } else {
+                alert(data.message || "Failed to create sit-in");
+            }
+
+        } catch {
             alert("Error connecting to server");
         }
     }
+
     if (!show) return null;
 
     return (
-        <div 
+        <div
             className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
             onClick={close}
         >
-            <div 
+            <div
                 className="bg-white rounded-[15px] p-[2rem] max-w-[500px] w-full"
                 onClick={(e) => e.stopPropagation()}
             >
                 <p className="text-xl font-semibold mb-2">Search Student</p>
-                <p className="text-sm opacity-70 mb-4">Enter Student ID Number</p>
+                <p className="text-sm opacity-70 mb-4">
+                    Enter Student ID Number
+                </p>
 
+                {/* SEARCH INPUT */}
                 <input
                     ref={inputRef}
                     value={id}
@@ -116,14 +169,11 @@ export default function SearchModal({ show, close }: Props) {
                 />
 
                 <div className="flex justify-end gap-2 mb-4">
-                    <button 
-                        onClick={close}
-                        className="px-4 py-2 border rounded-lg"
-                    >
+                    <button onClick={close} className="px-4 py-2 border rounded-lg">
                         Cancel
                     </button>
 
-                    <button 
+                    <button
                         onClick={handleSearch}
                         className="px-4 py-2 bg-[#2D1B69] text-white rounded-lg"
                     >
@@ -131,13 +181,21 @@ export default function SearchModal({ show, close }: Props) {
                     </button>
                 </div>
 
+                {/* ERROR */}
+                {error && (
+                    <p className="text-red-500 text-sm mb-3">{error}</p>
+                )}
+
+                {/* RESULT */}
                 {result && (
                     <div className="border-t border-[#E5E7EB] pt-4">
-                        <p className="text-sm font-semibold mb-3 text-gray-500">Student Information</p>
+                        <p className="text-sm font-semibold mb-3 text-gray-500">
+                            Student Information
+                        </p>
 
-                        <div className="flex flex-col gap-4 bg-[#F9FAFB] p-4 rounded-[15px] border border-[#E5E7EB]">
-                            
-                            {/* TOP INFO */}
+                        <div className="flex flex-col gap-4 bg-[#F9FAFB] p-4 rounded-[15px] border">
+
+                            {/* INFO */}
                             <div className="flex items-center gap-4">
                                 <div className="h-[60px] w-[60px] rounded-full overflow-hidden bg-[#2D1B69]">
                                     {result.photo_path ? (
@@ -152,26 +210,21 @@ export default function SearchModal({ show, close }: Props) {
                                     )}
                                 </div>
 
-                                <div className="flex flex-col">
+                                <div>
                                     <p className="font-semibold text-lg">
-                                        {result.first_name} {result.middle_name} {result.last_name}
+                                        {result.first_name} {result.last_name}
                                     </p>
-                                    <p className="text-sm opacity-70">ID: {result.id_num}</p>
-
-                                    <div className="flex gap-2 mt-1">
-                                        <span className="px-3 py-1 rounded-full bg-[#EDE9FB] text-[#4A2C8F] text-xs font-semibold">
-                                            {result.course}
-                                        </span>
-                                        <span className="px-3 py-1 rounded-full bg-[#F5C518]/20 text-[#E8B400] text-xs font-semibold">
-                                            Year {result.level}
-                                        </span>
-                                    </div>
+                                    <p className="text-sm opacity-70">
+                                        ID: {result.id_num}
+                                    </p>
                                 </div>
                             </div>
 
-                            {/* PURPOSE + LAB */}
-                            <div className="flex gap-3">
-                                <div className="flex-1">
+                            {/* PURPOSE + LAB + PC */}
+                            <div className="flex flex-col gap-3">
+
+                                {/* PURPOSE */}
+                                <div>
                                     <label className="text-sm">Purpose</label>
                                     <select
                                         className="log-reg-input w-full"
@@ -186,28 +239,49 @@ export default function SearchModal({ show, close }: Props) {
                                     </select>
                                 </div>
 
-                                <div className="flex-1">
+                                {/* LAB */}
+                                <div>
                                     <label className="text-sm">Lab Room</label>
                                     <select
                                         className="log-reg-input w-full"
                                         value={selectedLabRoom}
-                                        onChange={(e) => setSelectedLabRoom(e.target.value)}
+                                        onChange={e => setSelectedLabRoom(e.target.value)}
                                     >
-                                        <option value="">Select Lab Room</option>
+                                        <option value="">Select Lab</option>
 
-                                        {labs.map((lab) => (
+                                        {labs.map(lab => (
                                             <option key={lab.lab_id} value={lab.lab_id}>
                                                 Lab {lab.lab_room}
                                             </option>
                                         ))}
                                     </select>
                                 </div>
+
+                                {/* PC */}
+                                <div>
+                                    <label className="text-sm">PC</label>
+                                    <select
+                                        className="log-reg-input w-full"
+                                        value={selectedPC}
+                                        onChange={e => setSelectedPC(e.target.value)}
+                                        disabled={!selectedLabRoom}
+                                    >
+                                        <option value="">Select PC</option>
+
+                                        {availablePCs.map(pc => (
+                                            <option key={pc.pc_id} value={pc.pc_id}>
+                                                PC {pc.pc_num}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
 
-                            {/* SESSIONS */}
-                            <div className="flex justify-between items-center">
+                            {/* SESSIONS + ACTION */}
+                            <div className="flex justify-between items-center mt-2">
+
                                 <p className="text-sm">
-                                    Remaining Sessions: 
+                                    Remaining Sessions:
                                     <span className="font-semibold ml-1">
                                         {result.sessions || 0}
                                     </span>
@@ -224,8 +298,6 @@ export default function SearchModal({ show, close }: Props) {
                         </div>
                     </div>
                 )}
-
-                {error && <p className="text-red-500">{error}</p>}
             </div>
         </div>
     );

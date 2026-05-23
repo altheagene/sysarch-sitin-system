@@ -10,45 +10,36 @@ export default function MySessions() {
     const [openModal, setOpenModal] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [feedbackText, setFeedbackText] = useState("");
-    const endedSessions = sessions.filter(
-        (s) => s.created_at && s.ended_at
-    );
+
+    const endedSessions = sessions.filter((s) => s.created_at && s.ended_at);
 
     const totalMinutes = endedSessions.reduce((acc, s) => {
         const start = new Date(s.created_at).getTime();
         const end = new Date(s.ended_at).getTime();
-
         return acc + (end - start) / (1000 * 60);
     }, 0);
 
     const totalHours = (totalMinutes / 60).toFixed(1);
 
     const averageMinutes =
-        endedSessions.length > 0
-            ? totalMinutes / endedSessions.length
-            : 0;
+        endedSessions.length > 0 ? totalMinutes / endedSessions.length : 0;
 
     const longestMinutes = endedSessions.reduce((max, s) => {
         const start = new Date(s.created_at).getTime();
         const end = new Date(s.ended_at).getTime();
-
         const duration = (end - start) / (1000 * 60);
-
         return duration > max ? duration : max;
     }, 0);
 
     function formatDuration(minutes: number) {
         const hrs = Math.floor(minutes / 60);
         const mins = Math.round(minutes % 60);
-
         if (hrs <= 0) return `${mins} mins`;
         return `${hrs}h ${mins}m`;
     }
-    console.log(sessions);
+
     useEffect(() => {
-        fetch(`${SERVER}/api/mysessions`, {
-            credentials: "include"
-        })
+        fetch(`${SERVER}/api/mysessions`, { credentials: "include" })
             .then(res => res.json())
             .then(data => {
                 setSessions(Array.isArray(data.sessions) ? data.sessions : []);
@@ -73,233 +64,284 @@ export default function MySessions() {
 
         const response = await fetch(`${SERVER}/api/feedback`, {
             method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             credentials: "include",
-            body: JSON.stringify({
-                feedback: feedbackText,
-                id: selectedId
-            })
+            body: JSON.stringify({ feedback: feedbackText, id: selectedId }),
         });
 
         if (response.ok) {
             alert("Feedback successfully added!");
-
             setOpenModal(false);
-
-            fetch(`${SERVER}/api/mysessions`, {
-                credentials: "include"
-            })
+            fetch(`${SERVER}/api/mysessions`, { credentials: "include" })
                 .then(res => res.json())
                 .then(data => {
                     setSessions(Array.isArray(data.sessions) ? data.sessions : []);
-                });;
+                });
         } else {
             alert("Feedback failed");
         }
     }
+
+    const statCards = [
+        {
+            label: "Total Sit-in Hours",
+            value: `${totalHours} hrs`,
+            icon: (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+                </svg>
+            ),
+        },
+        {
+            label: "Total Sessions",
+            value: sessions.length,
+            icon: (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 17h6m-7 3h8M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
+                </svg>
+            ),
+        },
+        {
+            label: "Avg Session Duration",
+            value: formatDuration(averageMinutes),
+            icon: (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+            ),
+        },
+        {
+            label: "Longest Session",
+            value: formatDuration(longestMinutes),
+            icon: (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                </svg>
+            ),
+        },
+    ];
 
     return (
         <div className="main-div dm-font">
             <Navbar chosen="mysessions" />
 
             <div className="w-full">
+                <Header text="My Sessions" />
 
-                {/* HEADER */}
-                 <Header text={'My Sessions'} />
-                {/* CONTENT */}
-                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
-                    {/* STATS CARDS */}
+                <div className="bg-slate-50 h-[calc(100vh-55px)] p-6 overflow-auto">
+
+                    {/* Stats Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-
-                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
-                            <p className="text-sm text-gray-500 mb-1">
-                                Total Sit-in Hours
-                            </p>
-
-                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
-                                {totalHours} hrs
-                            </h2>
-                        </div>
-
-                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
-                            <p className="text-sm text-gray-500 mb-1">
-                                Number of Sessions
-                            </p>
-
-                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
-                                {sessions.length}
-                            </h2>
-                        </div>
-
-                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
-                            <p className="text-sm text-gray-500 mb-1">
-                                Avg Session Duration
-                            </p>
-
-                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
-                                {formatDuration(averageMinutes)}
-                            </h2>
-                        </div>
-
-                        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5">
-                            <p className="text-sm text-gray-500 mb-1">
-                                Longest Session
-                            </p>
-
-                            <h2 className="text-3xl font-bold text-[#4A2C8F]">
-                                {formatDuration(longestMinutes)}
-                            </h2>
-                        </div>
-
+                        {statCards.map((card) => (
+                            <div
+                                key={card.label}
+                                className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4"
+                            >
+                                <div className="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
+                                    {card.icon}
+                                </div>
+                                <div>
+                                    <p className="text-xs text-slate-500 font-medium mb-0.5">{card.label}</p>
+                                    <p className="text-2xl font-bold text-slate-800">{card.value}</p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                    <table className="w-full bg-white rounded-[20px] overflow-hidden border border-[#E5E7EB]">
-                        <thead className="bg-[#F3F4F6]">
-                            <tr className="text-left">
-                                <th className="px-6 py-3 text-sm font-semibold">Session ID</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Purpose</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Lab Room</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Status</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Date</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Time Started</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Time Ended</th>
-                                <th className="px-6 py-3 text-sm font-semibold text-center">
-                                    Your Feedback
-                                </th>
-                            </tr>
-                        </thead>
 
-                        <tbody>
-                            {sessions.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="text-center py-6 text-gray-500">
-                                        No sessions found.
-                                    </td>
-                                </tr>
-                            ) : (
-                                sessions.map((s) => {
-                                    const started = s.created_at ? new Date(s.created_at) : null;
-                                    const ended = s.ended_at ? new Date(s.ended_at) : null;
+                    {/* Table Card */}
+                    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
 
-                                    return (
-                                        <tr
-                                            key={s.sit_in_id}
-                                            className="border-t border-[#E5E7EB] hover:bg-[#F9FAFB] transition"
-                                        >
-                                            <td className="px-6 py-4 text-sm">
-                                                {s.sit_in_id}
-                                            </td>
+                        {/* Table Header */}
+                        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h2 className="text-sm font-bold text-slate-700">Session History</h2>
+                                <p className="text-xs text-slate-400 mt-0.5">{sessions.length} session{sessions.length !== 1 ? "s" : ""} recorded</p>
+                            </div>
+                        </div>
 
-                                            <td className="px-6 py-4 text-sm font-medium">
-                                                {s.purpose}
-                                            </td>
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead>
+                                    <tr className="bg-slate-50 border-b border-slate-100 text-left">
+                                        {["Session ID", "Lab Room", "Status", "Date", "Time Started", "Time Ended", "Feedback"].map(col => (
+                                            <th key={col} className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                                                {col}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
 
-                                            <td className="px-6 py-4 text-sm">
-                                                {s.lab_room}
-                                            </td>
-
-                                            <td className="px-6 py-4 text-sm">
-                                                <span className={`px-3 py-1 rounded-full text-xs font-semibold
-                                                    ${s.status === "Active"
-                                                        ? "bg-green-100 text-green-700"
-                                                        : s.status === "Ended"
-                                                        ? "bg-gray-200 text-gray-700"
-                                                        : "bg-red-100 text-red-700"
-                                                    }`}>
-                                                    {s.status}
-                                                </span>
-                                            </td>
-
-                                            <td className="px-6 py-4 text-sm">
-                                                {started ? started.toLocaleDateString() : "—"}
-                                            </td>
-
-                                            <td className="px-6 py-4 text-sm">
-                                                {started
-                                                    ? started.toLocaleTimeString([], {
-                                                        hour: "2-digit",
-                                                        minute: "2-digit"
-                                                    })
-                                                    : "—"}
-                                            </td>
-
-                                            <td className="px-6 py-4 text-sm">
-                                                {ended
-                                                    ? ended.toLocaleTimeString([], {
-                                                        hour: "2-digit",
-                                                        minute: "2-digit"
-                                                    })
-                                                    : "—"}
-                                            </td>
-
-                                            <td className="px-6 py-4 text-sm text-center">
-                                                {s.status === "Ended" ? (
-                                                    s.feedback ? (
-                                                        // <span className="text-green-600 text-xs font-semibold">
-                                                        //     Submitted
-                                                        // </span>
-                                                        <div className="text-left">{s.feedback}</div>
-                                                    ) : (
-                                                        <button
-                                                            onClick={() => openFeedbackModal(s.sit_in_id)}
-                                                            className="bg-[#4A2C8F] text-white px-3 py-1 rounded-md text-xs hover:opacity-90"
-                                                        >
-                                                            Give Feedback
-                                                        </button>
-                                                    )
-                                                ) : (
-                                                    <span className="text-gray-400 text-xs">
-                                                        Not available
-                                                    </span>
-                                                )}
+                                <tbody>
+                                    {sessions.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={8}>
+                                                <div className="flex flex-col items-center justify-center py-16 gap-2 text-slate-400">
+                                                    <div className="text-4xl">🖥️</div>
+                                                    <p className="text-sm font-medium">No sessions found</p>
+                                                    <p className="text-xs">Your sit-in sessions will appear here</p>
+                                                </div>
                                             </td>
                                         </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                    ) : (
+                                        sessions.map((s, i) => {
+                                            const started = s.created_at ? new Date(s.created_at + "Z") : null;
+                                            const ended = s.ended_at ? new Date(s.ended_at + "Z") : null;
 
+                                            return (
+                                                <tr
+                                                    key={s.sit_in_id}
+                                                    className={`border-b border-slate-100 hover:bg-slate-50 transition-colors ${i === sessions.length - 1 ? "border-b-0" : ""}`}
+                                                >
+                                                    {/* Session ID */}
+                                                    <td className="px-5 py-4 text-xs font-mono text-slate-400">
+                                                        #{s.sit_in_id}
+                                                    </td>
+
+                                                    
+
+                                                    {/* Lab Room */}
+                                                    <td className="px-5 py-4 text-sm text-slate-500">
+                                                        {s.lab_room}
+                                                    </td>
+
+                                                    {/* Status */}
+                                                    <td className="px-5 py-4">
+                                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                                            s.status === "Active"
+                                                                ? "bg-emerald-100 text-emerald-700"
+                                                                : s.status === "Ended"
+                                                                ? "bg-slate-100 text-slate-600"
+                                                                : "bg-red-100 text-red-600"
+                                                        }`}>
+                                                            <span className={`w-1.5 h-1.5 rounded-full ${
+                                                                s.status === "Active" ? "bg-emerald-500" :
+                                                                s.status === "Ended" ? "bg-slate-400" : "bg-red-500"
+                                                            }`} />
+                                                            {s.status}
+                                                        </span>
+                                                    </td>
+
+                                                    {/* Date */}
+                                                    <td className="px-5 py-4 text-sm text-slate-500 whitespace-nowrap">
+                                                        {started
+                                                            ? started.toLocaleDateString("en-PH", { timeZone: "Asia/Manila" })
+                                                            : "—"}
+                                                    </td>
+
+                                                    {/* Time Started */}
+                                                    <td className="px-5 py-4 text-sm text-slate-500 whitespace-nowrap">
+                                                        {started
+                                                            ? started.toLocaleTimeString("en-PH", {
+                                                                timeZone: "Asia/Manila",
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                                hour12: true,
+                                                            })
+                                                            : "—"}
+                                                    </td>
+
+                                                    {/* Time Ended */}
+                                                    <td className="px-5 py-4 text-sm text-slate-500 whitespace-nowrap">
+                                                        {ended
+                                                            ? ended.toLocaleTimeString("en-PH", {
+                                                                timeZone: "Asia/Manila",
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                                hour12: true,
+                                                            })
+                                                            : "—"}
+                                                    </td>
+
+                                                    {/* Feedback */}
+                                                    <td className="px-5 py-4 text-sm">
+                                                        {s.status === "Ended" ? (
+                                                            s.feedback ? (
+                                                                <span className="text-xs text-slate-600 bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 block max-w-[180px] truncate" title={s.feedback}>
+                                                                    {s.feedback}
+                                                                </span>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={() => openFeedbackModal(s.sit_in_id)}
+                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-700 hover:bg-violet-800 text-white text-xs font-semibold rounded-lg transition-colors duration-150"
+                                                                >
+                                                                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                                                                    </svg>
+                                                                    Give Feedback
+                                                                </button>
+                                                            )
+                                                        ) : (
+                                                            <span className="text-xs text-slate-300 italic">Not available</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             {/* MODAL */}
             {openModal && (
-                <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-                    <div className="bg-white p-[1.5rem] rounded-[15px] w-[400px]">
+                <div
+                    className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                    onClick={e => { if (e.target === e.currentTarget) setOpenModal(false); }}
+                >
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
 
-                        <p className="text-lg font-semibold mb-[1rem]">
-                            Input Feedback
-                        </p>
-
-                        <textarea
-                            className="w-full border p-2 rounded-md text-sm h-[120px]"
-                            value={feedbackText}
-                            onChange={(e) => setFeedbackText(e.target.value)}
-                            placeholder="Write your feedback..."
-                        />
-
-                        <div className="flex justify-end gap-2 mt-3">
+                        {/* Modal Header */}
+                        <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h2 className="text-base font-bold text-slate-800">Leave Feedback</h2>
+                                <p className="text-xs text-slate-400 mt-0.5">Session #{selectedId}</p>
+                            </div>
                             <button
                                 onClick={() => setOpenModal(false)}
-                                className="px-3 py-1 text-sm bg-gray-200 rounded-md"
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
                             >
-                                Cancel
-                            </button>
-
-                            <button
-                                onClick={submitFeedback}
-                                className="px-3 py-1 text-sm bg-[#4A2C8F] text-white rounded-md"
-                            >
-                                Submit
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
                             </button>
                         </div>
 
+                        {/* Modal Body */}
+                        <div className="px-6 py-5">
+                            <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                                Your Feedback <span className="text-red-400">*</span>
+                            </label>
+                            <textarea
+                                rows={4}
+                                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition"
+                                value={feedbackText}
+                                onChange={e => setFeedbackText(e.target.value)}
+                                placeholder="Share your experience during this session..."
+                            />
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="px-6 pb-6 flex gap-2 justify-end">
+                            <button
+                                onClick={() => setOpenModal(false)}
+                                className="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={submitFeedback}
+                                disabled={!feedbackText.trim()}
+                                className="flex items-center gap-2 px-5 py-2 bg-violet-700 hover:bg-violet-800 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors duration-150"
+                            >
+                                Submit Feedback
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
-
         </div>
     );
 }

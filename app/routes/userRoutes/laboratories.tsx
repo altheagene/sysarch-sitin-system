@@ -35,7 +35,7 @@ export default function StudentLaboratories() {
 
         setLoading(true);
 
-        fetch(`${SERVER}/api/lab-software/${selectedLab}`)
+        fetch(`${SERVER}/api/software/${selectedLab}`)
             .then(res => res.json())
             .then(data => {
                 setSoftware(data.software || []);

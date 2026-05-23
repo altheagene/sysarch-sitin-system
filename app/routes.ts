@@ -1,6 +1,6 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
-import { adminLoader } from "../app/loaders/adminLoader";
-import { studentLoader } from "../app/loaders/studentLoader";
+import { adminLoader } from "./loaders/adminLoader";
+import { studentLoader } from "./loaders/studentLoader";
 
 export default [
   // =========================
