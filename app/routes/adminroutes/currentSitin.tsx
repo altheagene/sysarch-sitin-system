@@ -75,7 +75,7 @@ export default function CurrentSitIn() {
     // Filter sit-ins based on search
     const filteredSitIns = sitIns.filter(sit => 
         `${sit.first_name} ${sit.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sit.id_num.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        sit.id_num.toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
         sit.lab_room?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 

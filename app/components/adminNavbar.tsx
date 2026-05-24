@@ -13,8 +13,7 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
   }
 
   return (
-    <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white min-h-screen relative overflow-y-auto shadow-xl">
-      {/* Subtle grid pattern overlay */}
+    <nav className="w-[350px] bg-[#2D1B69] flex flex-col text-white min-h-screen relative overflow-y-auto shadow-xl no-scrollbar">      {/* Subtle grid pattern overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none" />
 
       {/* Brand Section */}
@@ -49,6 +48,8 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
             <NavListItem iconClass="bi bi-clock-history" label="Current Sit-In" name="sit-in" chosen={chosen} link='/sitin' />
             <NavListItem iconClass="bi bi-calendar-check" label="Reservations" name="reservations" chosen={chosen} link='/reservations' />
             <NavListItem iconClass="bi bi-pc-display" label="Laboratories" name="laboratories" chosen={chosen} link='/labManagement' />
+            <NavListItem iconClass="bi bi-chat-quote" label="Testimonials" name="testimonials" chosen={chosen} link='/testimonials' />
+
           </ul>
         </div>
 
@@ -67,7 +68,7 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
           <div className="text-[0.65rem] font-bold tracking-[0.14em] uppercase text-white/30 px-2 mb-1.5">Account</div>
           <ul className="flex flex-col gap-0.5">
             <NavListItem iconClass="bi bi-person-circle" label="My Profile" name="my-profile" chosen={chosen} link='/admin' />
-            <NavListItem iconClass="bi bi-sliders2" label="Settings" name="settings" chosen={chosen} link='/admin' />
+            {/* <NavListItem iconClass="bi bi-sliders2" label="Settings" name="settings" chosen={chosen} link='/admin' /> */}
           </ul>
         </div>
       </div>

@@ -33,5 +33,6 @@ route("/resetpassword", "routes/userRoutes/resetPassword.tsx"),
   route("/sitinreports", "routes/adminroutes/sitinReports.tsx"),
   route("/feedbackreports", "routes/adminroutes/feedbackReports.tsx"),
   route("/labmanagement", "routes/adminroutes/labManagement.tsx"),
+  route("/testimonials", "routes/adminroutes/testimonials.tsx")
 
 ] satisfies RouteConfig;

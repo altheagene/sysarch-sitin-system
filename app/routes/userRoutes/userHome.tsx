@@ -23,7 +23,7 @@ export default function UserUI() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          student_id: userInfo?.id_num,
+          student_id: userInfo?.id,
           message: testimonial,
         }),
       });
@@ -90,14 +90,14 @@ export default function UserUI() {
       icon: "bi-calendar-check",
       label: "Book a Session",
       desc: "Reserve a lab slot",
-      href: "/book",
+      href: "/myreservations",
       color: "bg-[#EDE9FB] text-[#4A2C8F]",
     },
     {
       icon: "bi-clock-history",
       label: "My Sessions",
       desc: "View session history",
-      href: "/sessions",
+      href: "/mysessions",
       color: "bg-[#FEF9C3] text-[#92400E]",
     },
     {
@@ -111,7 +111,7 @@ export default function UserUI() {
       icon: "bi-person",
       label: "My Profile",
       desc: "Update your info",
-      href: "/profile",
+      href: "/myprofile",
       color: "bg-[#FFF1F2] text-[#9F1239]",
     },
   ];

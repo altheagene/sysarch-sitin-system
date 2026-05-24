@@ -34,71 +34,118 @@ export default function AllSitInRecords() {
             <div className="w-full">
                 <AdminSearchBar openModal={() => setShowModal(true)} />
                 <div className="bg-[#F9FAFB] h-[calc(100vh-60px)] p-[2rem]">
-                    <p className="text-2xl font-bold mb-4">Sit-In Records</p>
+                    <div className="mb-6">
+                        <h1 className="text-xl font-bold text-slate-800 tracking-tight">Sit-In Records</h1>
+                        <p className="text-sm text-slate-500 mt-0.5">View Sit-In records </p>
+                    </div>
 
-                    <table className="w-full bg-white rounded-[20px] overflow-hidden border border-[#E5E7EB]">
-                        <thead className="bg-[#F3F4F6]">
-                            <tr className="text-left">
-                                <th className="px-6 py-3 text-sm font-semibold">Sit-In ID</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Student ID</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Name</th>
+                   <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm overflow-hidden">
+                        {/* HEADER */}
+                        {/* <div className="px-6 py-4 border-b border-[#F3F4F6] flex items-center justify-between">
+                            <div>
                                 
-                                <th className="px-6 py-3 text-sm font-semibold">Lab Room</th>
-                                <th className="px-6 py-3 text-sm font-semibold">PC #</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Status</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Date</th>
-                                <th className="px-6 py-3 text-sm font-semibold">Feedback</th>
-                            </tr>
-                        </thead>
+                                <p className="text-xs text-gray-400">
+                                    {records.length} total records
+                                </p>
+                            </div>
+                        </div> */}
 
-                        <tbody>
-                            {records.length === 0 ? (
+                        {/* TABLE */}
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+
+                            <thead className="bg-[#F9FAFB] text-left">
+                                <tr className="text-xs text-gray-500 uppercase tracking-wider">
+                                <th className="px-6 py-3 font-semibold">Sit-In ID</th>
+                                <th className="px-6 py-3 font-semibold">Student</th>
+                                <th className="px-6 py-3 font-semibold">Lab</th>
+                                <th className="px-6 py-3 font-semibold">PC</th>
+                                <th className="px-6 py-3 font-semibold">Status</th>
+                                <th className="px-6 py-3 font-semibold">Date</th>
+                                <th className="px-6 py-3 font-semibold text-right">Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-[#F3F4F6]">
+
+                                {records.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="text-center py-6 text-gray-500">
-                                        No sit-in records found.
+                                    <td colSpan={7} className="text-center py-14 text-gray-400">
+                                    No sit-in records found
                                     </td>
                                 </tr>
-                            ) : (
+                                ) : (
                                 records.map((rec) => (
                                     <tr
-                                        key={rec.sit_in_id}
-                                        className="border-t border-[#E5E7EB] hover:bg-[#F9FAFB] transition"
+                                    key={rec.sit_in_id}
+                                    className="hover:bg-[#FAFAFF] transition"
                                     >
-                                        <td className="px-6 py-4 text-sm">{rec.sit_in_id}</td>
-                                        <td className="px-6 py-4 text-sm">{rec.id_num}</td>
-                                        <td className="px-6 py-4 text-sm font-medium">
+
+                                    {/* ID */}
+                                    <td className="px-6 py-4 font-mono text-xs text-gray-500">
+                                        #{rec.sit_in_id}
+                                    </td>
+
+                                    {/* STUDENT */}
+                                    <td className="px-6 py-4">
+                                        <div>
+                                        <p className="font-medium text-[#1A1033]">
                                             {rec.first_name} {rec.last_name}
-                                        </td>
-                                        
-                                        <td className="px-6 py-4 text-sm">{rec.lab_room}</td>
-                                        <td className="px-6 py-4 text-sm font-medium">
-                                            PC {rec.pc_num}
-                                        </td>
-                                        
-                                        <td className="px-6 py-4 text-sm">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-semibold
-                                                ${rec.status === "Active" ? "bg-green-100 text-green-700" :
-                                                  rec.status === "Ended" ? "bg-gray-200 text-gray-700" :
-                                                  "bg-red-100 text-red-700"}`}>
-                                                {rec.status}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-sm">
-                                            {new Date(rec.created_at).toLocaleDateString()}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm">
-                                            <button
-                                                onClick={() => setSelectedFeedback(rec)}
-                                                className="text-[#4A2C8F] font-semibold hover:underline"
-                                            >
-                                                View Details
-                                            </button>
-                                        </td>
+                                        </p>
+                                        <p className="text-xs text-gray-400">{rec.id_num}</p>
+                                        </div>
+                                    </td>
+
+                                    {/* LAB */}
+                                    <td className="px-6 py-4">
+                                        <span className="px-3 py-1 rounded-full bg-[#EDE9FB] text-[#4A2C8F] text-xs font-semibold">
+                                        {rec.lab_room}
+                                        </span>
+                                    </td>
+
+                                    {/* PC */}
+                                    <td className="px-6 py-4 text-gray-600">
+                                        PC {rec.pc_num}
+                                    </td>
+
+                                    {/* STATUS */}
+                                    <td className="px-6 py-4">
+                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                                        rec.status === "Active"
+                                                            ? "bg-emerald-100 text-emerald-700"
+                                                            : rec.status === "Ended"
+                                                            ? "bg-sky-100 text-sky-700"
+                                                            : "bg-red-100 text-red-600"
+                                                    }`}>
+                                        {rec.status}
+                                        </span>
+                                    </td>
+
+                                    {/* DATE */}
+                                    <td className="px-6 py-4 text-gray-500 text-xs">
+                                        {new Date(rec.created_at).toLocaleString()}
+                                    </td>
+
+                                    {/* ACTION */}
+                                    <td className="px-6 py-4 text-right">
+                                        <button
+                                        onClick={() => setSelectedFeedback(rec)}
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
+                                        bg-[#F5F3FF] text-[#4A2C8F] hover:bg-[#EDE9FB] transition"
+                                        >
+                                        <span className="bi bi-eye" />
+                                        View
+                                        </button>
+                                    </td>
+
                                     </tr>
                                 ))
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+
+                            </tbody>
+                            </table>
+                        </div>
+                        </div>
                     {selectedFeedback && (
                         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
 

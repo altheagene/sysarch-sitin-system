@@ -10,6 +10,7 @@ export default function MySessions() {
     const [openModal, setOpenModal] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [feedbackText, setFeedbackText] = useState("");
+    const [rating, setRating] = useState(0);
 
     const endedSessions = sessions.filter((s) => s.created_at && s.ended_at);
 
@@ -53,30 +54,49 @@ export default function MySessions() {
     function openFeedbackModal(sitin_id: number) {
         setSelectedId(sitin_id);
         setFeedbackText("");
+        setRating(0);
         setOpenModal(true);
     }
 
     async function submitFeedback() {
+
         if (!feedbackText?.trim()) {
             alert("Please input some text!");
             return;
         }
 
+        if (rating === 0) {
+            alert("Please select a rating!");
+            return;
+        }
+
         const response = await fetch(`${SERVER}/api/feedback`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             credentials: "include",
-            body: JSON.stringify({ feedback: feedbackText, id: selectedId }),
+            body: JSON.stringify({
+                feedback: feedbackText,
+                rating: rating,
+                id: selectedId
+            }),
         });
 
         if (response.ok) {
+
             alert("Feedback successfully added!");
+
             setOpenModal(false);
-            fetch(`${SERVER}/api/mysessions`, { credentials: "include" })
+
+            fetch(`${SERVER}/api/mysessions`, {
+                credentials: "include"
+            })
                 .then(res => res.json())
                 .then(data => {
                     setSessions(Array.isArray(data.sessions) ? data.sessions : []);
                 });
+
         } else {
             alert("Feedback failed");
         }
@@ -288,7 +308,7 @@ export default function MySessions() {
             {/* MODAL */}
             {openModal && (
                 <div
-                    className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                    className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
                     onClick={e => { if (e.target === e.currentTarget) setOpenModal(false); }}
                 >
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
@@ -311,6 +331,49 @@ export default function MySessions() {
 
                         {/* Modal Body */}
                         <div className="px-6 py-5">
+                           {/* RATING */}
+                            <div className="mb-5">
+
+                                <label className="block text-xs font-semibold text-slate-500 mb-2">
+                                    Session Rating <span className="text-red-400">*</span>
+                                </label>
+
+                                <div className="flex items-center gap-2">
+
+                                    {[1, 2, 3, 4, 5].map((star) => (
+
+                                        <button
+                                            key={star}
+                                            type="button"
+                                            onClick={() => setRating(star)}
+                                            className="transition-transform hover:scale-110"
+                                        >
+                                            <svg
+                                                className={`w-8 h-8 ${
+                                                    star <= rating
+                                                        ? "text-yellow-400"
+                                                        : "text-slate-300"
+                                                }`}
+                                                fill="currentColor"
+                                                viewBox="0 0 20 20"
+                                            >
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.176 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81H7.03a1 1 0 00.95-.69l1.07-3.292z" />
+                                            </svg>
+                                        </button>
+                                    ))}
+
+                                </div>
+
+                                <p className="text-xs text-slate-400 mt-2">
+                                    {rating === 0 && "Select a rating"}
+                                    {rating === 1 && "Poor"}
+                                    {rating === 2 && "Fair"}
+                                    {rating === 3 && "Good"}
+                                    {rating === 4 && "Very Good"}
+                                    {rating === 5 && "Excellent"}
+                                </p>
+                            </div>
+
                             <label className="block text-xs font-semibold text-slate-500 mb-1.5">
                                 Your Feedback <span className="text-red-400">*</span>
                             </label>

@@ -1,7 +1,29 @@
 import { Link } from "react-router";
+import {useState, useEffect} from 'react';
+import SERVER from "../config";
 
 export default function Landing() {
   const avatars = ["JS", "MR", "AL", "+"];
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch(`${SERVER}/api/leaderboard`, {
+      credentials: "include",
+    })
+      .then(res => res.json())
+      .then(data => setLeaderboard(data.leaderboard || []))
+      .catch(() => setLeaderboard([]));
+  }, []);
+
+  useEffect(() => {
+    fetch(`${SERVER}/api/testimonials`)
+      .then(res => res.json())
+      .then(data => setTestimonials(data.testimonials || []))
+      .catch(() => setTestimonials([]));
+
+  }, []);
+
 
   return (
     <div className="font-['DM_Sans',sans-serif] bg-white min-h-screen overflow-x-hidden">
@@ -137,6 +159,116 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      
+      {/* TESTIMONIALS */}
+      <section className="bg-white py-20 px-6 md:px-14">
+        <div className="max-w-6xl mx-auto">
+
+          <h2 className="text-2xl md:text-3xl font-bold text-[#1A1033] mb-10">
+            What Students Say
+          </h2>
+
+          <div className="grid md:grid-cols-3 gap-6">
+
+            {(testimonials.slice(0, 3)).map((t, i) => (
+              <div
+                key={i}
+                className="border border-gray-200 rounded-2xl p-5 bg-[#FAFAFF] hover:shadow-md transition"
+              >
+                <p className="text-sm text-gray-600 leading-relaxed mb-4">
+                  “{t.message}”
+                </p>
+
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-[#EDE9FB] flex items-center justify-center text-xs font-bold text-[#4A2C8F]">
+                    {t.student_name?.[0] ?? "S"}
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-semibold text-[#1A1033]">
+                      {t.student_name ?? "Student"}
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Lab User
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {testimonials.length === 0 && (
+              <p className="text-gray-400 text-sm">
+                No testimonials yet.
+              </p>
+            )}
+
+          </div>
+        </div>
+      </section>
+
+      {/* LEADERBOARD */}
+<section className="bg-[#F4F3FF] py-20 px-6 md:px-14">
+  <div className="max-w-6xl mx-auto">
+
+    <h2 className="text-2xl md:text-3xl font-bold text-[#1A1033] mb-10">
+      Top Sit-In Students
+    </h2>
+
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+
+      {leaderboard.slice(0, 5).map((s, i) => (
+        <div
+          key={s.id_num}
+          className="flex items-center justify-between px-6 py-4 border-b last:border-b-0 hover:bg-[#FAFAFF] transition"
+        >
+
+          {/* LEFT SIDE */}
+          <div className="flex items-center gap-4">
+            <div
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm
+              ${
+                i === 0
+                  ? "bg-yellow-100 text-yellow-700"
+                  : i === 1
+                  ? "bg-gray-200 text-gray-700"
+                  : i === 2
+                  ? "bg-orange-100 text-orange-700"
+                  : "bg-[#EDE9FB] text-[#4A2C8F]"
+              }`}
+            >
+              #{i + 1}
+            </div>
+
+            <div>
+              <p className="font-semibold text-[#1A1033]">
+                {s.first_name} {s.last_name}
+              </p>
+              <p className="text-xs text-gray-400">
+                {s.course}
+              </p>
+            </div>
+          </div>
+
+          {/* RIGHT SIDE */}
+          <div className="text-right">
+            <p className="font-bold text-[#4A2C8F] text-lg">
+              {s.sit_in_count}
+            </p>
+            <p className="text-xs text-gray-400">sit-ins</p>
+          </div>
+
+        </div>
+      ))}
+
+      {leaderboard.length === 0 && (
+        <div className="p-6 text-sm text-gray-400">
+          No leaderboard data yet.
+        </div>
+      )}
+
+    </div>
+  </div>
+</section>
     </div>
   );
 }
