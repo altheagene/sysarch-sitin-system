@@ -147,26 +147,26 @@ export default function UserUI() {
   }
 
   return (
-    <div className="main-div dm-font">
+    <div className="main-div dm-font bg-page transition-colors duration-300">      
       <AdminNavbar chosen="home" />
       {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
 
       <div className="w-full">
         <AdminSearchBar openModal={() => setShowModal(true)} />
 
-        <div className="bg-[#F9FAFB] h-[calc(100vh-60px)] p-[2rem] overflow-auto">
-          <p className="font-semibold text-2xl mb-[1rem]">Admin Dashboard</p>
+        <div className="bg-page h-[calc(100vh-60px)] p-[2rem] overflow-auto">
+          <p className="font-semibold text-2xl mb-[1rem] text-primary">Admin Dashboard</p>
 
           {/* FLEX CONTAINER */}
           <div className="flex flex-wrap gap-6">
 
             {/* STATISTICS CARD */}
-            <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1 min-w-[320px]">
+            <div className="bg-card rounded-[20px] border border-default p-6 w-full flex-1 min-w-[320px]">
 
               {/* Card header */}
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <p className="text-lg font-semibold text-[#1A1033]">Statistics</p>
+                  <p className="text-lg font-semibold text-primary">Statistics</p>
                   <p className="text-[0.78rem] text-gray-400 mt-0.5">Live overview of laboratory usage</p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-600 text-[0.7rem] font-bold px-2.5 py-1 rounded-full border border-emerald-100">
@@ -179,27 +179,27 @@ export default function UserUI() {
               <div className="flex gap-4 flex-wrap mb-6">
 
                 {/* Registered Students */}
-                <div className="flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-gray-100 p-5">
+                <div className="bg-surface flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-default p-5">
                   <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-[#6B46C1] opacity-10 blur-xl" />
                   <div className="w-9 h-9 rounded-xl bg-[#6B46C1]/10 flex items-center justify-center mb-3">
 
                     <span className="text-[#6B46C1] bi bi-people"></span>
                   </div>
-                  <p className="text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                  <p className="text-3xl font-bold text-primary leading-none mb-1">
                     {dashboardData.totals.num_of_students}
                   </p>
                   <p className="text-[0.78rem] text-gray-400 font-medium">Registered Students</p>
                 </div>
 
                 {/* Active Sit-Ins */}
-                <div className="flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-gray-100 p-5">
+                <div className="bg-surface flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-default p-5">
                   <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-[#10B981] opacity-10 blur-xl" />
                   <div className="w-9 h-9 rounded-xl bg-[#10B981]/10 flex items-center justify-center mb-3">
 
 
                     <span className="bi bi-clock text-[#10B981]"></span>
                   </div>
-                  <p className="text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                  <p className="text-3xl font-bold text-primary leading-none mb-1">
                     {dashboardData.totals.active_sitins}
                   </p>
                   <p className="text-[0.78rem] text-gray-400 font-medium">Active Sit-Ins</p>
@@ -209,12 +209,12 @@ export default function UserUI() {
                 </div>
 
                 {/* Total Sit-Ins */}
-                <div className="flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-gray-100 p-5">
+                <div className="bg-surface flex-1 min-w-[140px] relative overflow-hidden rounded-2xl border border-default p-5">
                   <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-[#F59E0B] opacity-10 blur-xl" />
                   <div className="w-9 h-9 rounded-xl bg-[#F59E0B]/10 flex items-center justify-center mb-3">
                     <span className="bi bi-file-text text-[#F59E0B]"></span>
                   </div>
-                  <p className="text-3xl font-bold text-[#1A1033] leading-none mb-1">
+                  <p className="text-3xl font-bold text-primary leading-none mb-1">
                     {dashboardData.totals.total_sitins}
                   </p>
                   <p className="text-[0.78rem] text-gray-400 font-medium">Total Sit-Ins</p>
@@ -228,7 +228,7 @@ export default function UserUI() {
               </div>
 
               {/* Divider */}
-              <div className="h-px bg-gray-100 mb-5" />
+              <div className="h-px bg-surface mb-5" />
 
               {/* Chart label */}
               <div className="flex items-center justify-between mb-1">
@@ -262,7 +262,7 @@ export default function UserUI() {
                   <Tooltip
                     contentStyle={{
                       background: "white",
-                      border: "1px solid #E5E7EB",
+                      border: "1px solid #e5e7eb6f",
                       borderRadius: "12px",
                       boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
                       fontSize: "0.82rem",
@@ -281,13 +281,13 @@ export default function UserUI() {
             </div>
 
             {/* ANNOUNCEMENTS */}
-            <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1 flex flex-col gap-[1rem]">
-              <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-6 w-full flex-1">
-                <p className="text-xl font-semibold mb-2 flex items-center gap-2">
+            <div className="bg-card rounded-[20px] border border-default p-6 w-full flex-1 flex flex-col gap-[1rem]">
+              <div className="bg-card rounded-[20px] border border-default p-6 w-full flex-1">
+                <p className="text-xl font-semibold mb-2 flex items-center gap-2 text-primary">
                   <span className="bi bi-megaphone"></span>
                   Post Announcement
                 </p>
-                <p className="text-sm opacity-70 mb-4">
+                <p className="text-sm opacity-70 mb-4 text-secondary">
                   Announcements will be visible to all students on their dashboard.
                 </p>
 
@@ -309,19 +309,19 @@ export default function UserUI() {
                 {announcements.map((item) => (
                     <div
                         key={item.id}
-                        className="border border-[#E5E7EB] rounded-[15px] p-[1rem] hover:bg-gray-50 transition"
+                        className="bg-surface border border-default rounded-[15px] p-[1rem] hover-surface transition"
                     >
                         <div className="flex justify-between items-start">
-                            <p className="font-semibold text-[1rem] text-[#2D1B69]">
+                            <p className="font-semibold text-[1rem] text-primary">
                                 {item.title}
                             </p>
 
-                            <p className="text-[0.75rem] opacity-50">
+                            <p className="text-[0.75rem] text-secondary opacity-50">
                                 {new Date(item.created_at).toLocaleString()}
                             </p>
                         </div>
 
-                        <p className="text-sm opacity-80 mt-2 leading-relaxed">
+                        <p className="text-sm text-secondary opacity-80 mt-2 leading-relaxed">
                             {item.body}
                         </p>
                     </div>

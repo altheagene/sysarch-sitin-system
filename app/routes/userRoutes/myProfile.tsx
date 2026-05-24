@@ -31,16 +31,16 @@ export default function MyProfile(){
             ).then(res => res.json()).then(data => setUserInfo(data));
         }, []);
         return(
-        <div className="h-dvh w-full bg-white flex dm-font">
+        <div className="main-div w-full bg-white flex dm-font">
             <Navbar chosen='my-profile'></Navbar>
             <div className="w-full">
-                <div className="bg-white h-[55px] border-b-[#E5E7EB] border flex items-center px-[1rem]">
+                <div className="bg-card h-[55px] border-b border-default flex items-center px-[1rem]">
                     <p className="font-semibold text-xl"></p>
                 </div>
-                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
+                <div className="bg-page h-[calc(100vh-55px)] p-[2rem] overflow-auto text-primary">
 
                     <p className="text-2xl font-bold mb-[1rem]">My Profile</p>
-                    <div className="w-[full] bg-white rounded-[20px] border-[#E5E7EB] border  overflow-hidden">
+                    <div className="w-[full] bg-card rounded-[20px] border border-default  overflow-hidden">
                         <div className="h-[30px] bg-[#4A2C8F]"></div>
                         <div className="px-[1.5rem] py-[1rem] flex flex-col gap-[1rem]">
                              <div className="h-[80px] w-[80px] rounded-full overflow-hidden bg-[#2D1B69]">

@@ -83,22 +83,22 @@ export default function CurrentSitIn() {
     const activeCount = sitIns.filter(s => s.status === "Active").length;
 
     return (
-        <div className="flex min-h-screen bg-slate-50 dm-font">
+        <div className="main-div min-h-screen bg-page dm-font text-primary">
             <AdminNavbar chosen="sit-in" />
             {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
 
-            <div className="w-full flex flex-col overflow-hidden">
+            <div className="w-full flex flex-col overflow-auto">
                 <AdminSearchBar openModal={() => setShowModal(true)} />
 
                 <main className="flex-1 p-6 overflow-auto">
                     {/* Page Header */}
                     <div className="flex items-center justify-between mb-6">
                         <div>
-                            <h1 className="text-xl font-bold text-slate-800 tracking-tight">Current Sit-In</h1>
-                            <p className="text-sm text-slate-500 mt-0.5">Monitor and manage active laboratory sessions</p>
+                            <h1 className="text-xl font-bold text-primary tracking-tight">Current Sit-In</h1>
+                            <p className="text-sm text-secondarymt-0.5">Monitor and manage active laboratory sessions</p>
                         </div>
                         {activeCount > 0 && (
-                            <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium px-4 py-2 rounded-full">
+                            <div className="flex items-center gap-2 bg-soft border border-default text-primary text-sm font-medium px-4 py-2 rounded-full">
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />
                                 {activeCount} active session{activeCount !== 1 ? "s" : ""}
                             </div>
@@ -117,22 +117,22 @@ export default function CurrentSitIn() {
                                 placeholder="Search by name, ID, or lab..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full max-w-md py-2.5 pl-10 pr-4 border border-slate-200 rounded-xl bg-white text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-100 outline-none transition-all"
+                                className="w-full max-w-md py-2.5 pl-10 pr-4 border border-default rounded-xl bg-surface text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-100 outline-none transition-all"
                             />
                         </div>
                     </div>
 
                     {/* Table Card */}
-                    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
                         {/* Table Header with Rows Per Page */}
-                        <div className="flex justify-between items-center px-6 py-3 bg-slate-50 border-b border-slate-200">
-                            <p className="text-sm font-semibold text-slate-600">Active Sessions</p>
-                            <div className="flex items-center gap-2 text-sm">
+                        <div className="flex justify-between items-center px-6 py-3 bg-card border-b border-default">
+                            <p className="text-sm font-semibold text-secondary">Active Sessions</p>
+                            <div className="flex items-center gap-2 text-sm ">
                                 <label className="text-slate-500">Rows per page:</label>
                                 <select
                                     value={rowsPerPage}
                                     onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                                    className="border border-slate-200 rounded-lg px-2 py-1 text-sm bg-white focus:outline-none focus:border-violet-500"
+                                    className="border border-default rounded-lg px-2 py-1 text-sm bg-surface focus:outline-none focus:border-violet-500"
                                 >
                                     <option value={10}>10</option>
                                     <option value={25}>25</option>
@@ -144,7 +144,7 @@ export default function CurrentSitIn() {
                         {/* Table */}
                         <div className="overflow-x-auto">
                             <table className="w-full">
-                                <thead className="bg-slate-50 border-b border-slate-200">
+                                <thead className="bg-surface border-b border-default">
                                     <tr className="text-left">
                                         <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Sit-In ID</th>
                                         <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Student</th>
@@ -172,7 +172,7 @@ export default function CurrentSitIn() {
                                         <tr>
                                             <td colSpan={9} className="text-center py-12">
                                                 <div className="flex flex-col items-center gap-2">
-                                                    <div className="text-4xl">🪑</div>
+                                                    <div className="text-4xl"><span className="bi bi-chair"></span></div>
                                                     <p className="text-sm font-medium text-slate-600">No active sit-ins found</p>
                                                     <p className="text-xs text-slate-400">Click "Log Sit-In" to start a new session</p>
                                                 </div>

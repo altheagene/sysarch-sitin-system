@@ -59,7 +59,7 @@ useEffect(() => {
   }, []);
 
   return (
-    <nav className="w-[350px] bg-[#2D1B69] dark:bg-[#141414] flex flex-col text-white min-h-screen relative overflow-y-auto shadow-xl transition-colors duration-300">
+    <nav className="custom-scrollbar  w-[350px] border-r border-white/20 flex flex-col text-white min-h-screen relative overflow-y-auto shadow-xl transition-colors duration-300">
       
       {/* Subtle grid pattern overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none" />
@@ -163,13 +163,13 @@ useEffect(() => {
               link='/laboratories'
             />
 
-            <NavListItem
+            {/* <NavListItem
               iconClass="bi bi-calendar-week"
               label="Lab Schedule"
               name="lab-schedule"
               chosen={chosen}
               link='/user'
-            />
+            /> */}
           </ul>
         </div>
 

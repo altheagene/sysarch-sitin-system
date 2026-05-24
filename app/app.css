@@ -16,8 +16,8 @@ body {
   @apply bg-white dark:bg-gray-950;
 
   @media (prefers-color-scheme: dark) {
-    color-scheme: light;
-  }
+  color-scheme: dark;
+}
 }
 
 :root {
@@ -34,6 +34,7 @@ body {
   --borderColor: #e2e8f0;
 
   --soft: #f5f3ff;
+  --navbg: #2D1B69;
 }
 
 .dark {
@@ -50,8 +51,20 @@ body {
   --borderColor: #334155;
 
   --soft: #2a2440;
+  --navbg: #111827;
 }
 @layer utilities {
+
+  nav{
+    background-color: var(--navbg);
+    border: 1px solid var(--borderColor);
+  }
+
+  input, textarea, select {
+    background-color: var(--surface);
+    color: var(--foreground);
+    border: 1px solid var(--borderColor);
+  }
   .bg-page {
     background-color: var(--background);
   }
@@ -87,18 +100,65 @@ body {
   .bg-soft {
     background-color: var(--soft);
   }
+
+  button {
+    cursor: pointer;
+    color: var(--foreground);
+  }
+
 }
 
-/* .border{
-  @apply border-slate-200 dark:border-[#334155]
-} */
+/* ===== SIDEBAR / NAVBAR SCROLLBAR ===== */
 
-/* .text-primary {
-  @apply text-slate-700 dark:text-slate-300;
-} */
+/* Apply this class to your navbar scroll container */
+.custom-scrollbar {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: #7C3AED transparent;
+}
 
-.log-reg-input{
-  @apply h-[45px] bg-[#F9FAFB] rounded-[10px] border-1 border-gray-300 focus:ring-[#7b2cbf] focus:ring-1 focus:outline-none px-[1rem];
+/* ===== CLEAN MINIMAL SCROLLBAR ===== */
+
+.custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+/* Chrome / Edge / Safari */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.55);
+}
+
+/* DARK MODE */
+.dark .custom-scrollbar {
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.log-reg-input {
+  @apply h-[45px] rounded-[10px] px-[1rem] focus:ring-[#7b2cbf] focus:ring-1 focus:outline-none;
+  background-color: var(--surface);
+  border: 1px solid var(--borderColor);
+  color: var(--foreground);
 }
 
 label{

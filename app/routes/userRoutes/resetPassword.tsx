@@ -43,18 +43,18 @@ export default function ResetPassword() {
     }
 
     return (
-        <div className="h-dvh w-full bg-white flex dm-font">
+        <div className="main-div h-dvh w-full bg-white flex dm-font">
             <Navbar chosen="my-profile" />
 
             <div className="w-full">
-                <div className="bg-white h-[55px] border-b-[#E5E7EB] border flex items-center px-[1rem]">
+                <div className="bg-card h-[55px] border-b border-default flex items-center px-[1rem] text-primary">
                     <Link to="/myprofile">
                         <span className="bi bi-arrow-left text-xl"></span>
                     </Link>
                 </div>
 
-                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem]">
-                    <div className="w-full bg-white rounded-[20px] border-[#E5E7EB] border overflow-hidden">
+                <div className="bg-page h-[calc(100vh-55px)] p-[2rem]">
+                    <div className="w-full bg-card rounded-[20px] border border-default overflow-hidden text-primary">
                         {/* HEADER */}
                         <div className="border-b border-[#E5E7EB] p-[1rem] flex items-center">
                             <div className="flex w-[40px] h-[40px]">
@@ -123,7 +123,20 @@ export default function ResetPassword() {
                             >
                                 Save Changes
                             </button>
-                            <Link to={'/myprofile'} className="text-center border border-[#E5E7EB] bg-[#F3F4F6] py-2 rounded-[10px] mt-2">
+                            <Link
+                                to={'/myprofile'}
+                                className="
+                                    text-center
+                                    border border-default
+                                    bg-card
+                                    text-primary
+                                    py-2
+                                    rounded-[10px]
+                                    mt-2
+                                    hover:bg-surface
+                                    
+                                "
+                            >
                                 Cancel
                             </Link>
                         </div>

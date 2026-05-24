@@ -13,7 +13,6 @@ export default function Announcement() {
     const [announcements, setAnnouncements] = useState<Announcement[]>([]);
     const [unread, setUnread] = useState<(number | string)[]>([]);
     const [loading, setLoading] = useState(true);
-    const id = sessionStorage.getItem('id');
 
     useEffect(() => {
         fetch(`${SERVER}/api/announcements`)
@@ -50,60 +49,102 @@ export default function Announcement() {
 
 
     return (
-        <div className="main-div dm-font">
+        <div className="main-div dm-font ">
             <Navbar chosen="announcements" />
 
             <div className="w-full pb-[2rem]">
+
                 {/* HEADER */}
-                <div className="bg-white h-[55px] border-b-[#E5E7EB] border flex items-center px-[1rem]">
-                    <p className="font-semibold text-xl">Notifications</p>
+                <div className="bg-card h-[55px] border-b border-default flex items-center px-[1rem]">
+                    <p className="font-semibold text-xl text-primary">
+                        Notifications
+                    </p>
                 </div>
 
                 {/* CONTENT */}
-                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
-                    
+                <div className="bg-page h-[calc(100vh-55px)] p-[2rem] overflow-auto">
+
                     {/* CARD */}
-                    <div className="bg-white rounded-[20px] border border-[#E5E7EB] overflow-hidden">
-                        
+                    <div className="bg-card rounded-[20px] border border-default overflow-hidden">
+
                         <div className="px-[1.5rem] py-[1.2rem] flex flex-col gap-[1rem]">
-                            
+
+                            {/* TITLE */}
                             <div className="flex items-center gap-[0.7rem]">
-                                <span className="bi bi-megaphone text-[#4A2C8F] text-xl"></span>
-                                <p className="text-xl font-semibold">Latest Announcements</p>
+                                <span className="bi bi-megaphone text-violet-500 text-xl"></span>
+
+                                <p className="text-xl font-semibold text-primary">
+                                    Latest Announcements
+                                </p>
                             </div>
 
                             {/* CONTENT */}
                             {loading ? (
-                                <p className="text-sm opacity-70">Loading announcements...</p>
+
+                                <p className="text-sm text-secondary">
+                                    Loading announcements...
+                                </p>
+
                             ) : announcements.length === 0 ? (
-                                <p className="text-sm opacity-70">
+
+                                <p className="text-sm text-secondary">
                                     No new announcements for now.
                                 </p>
+
                             ) : (
+
                                 <div className="flex flex-col gap-[1rem]">
+
                                     {announcements.map((item) => (
+
                                         <div
                                             key={item.id}
-                                            className={`border border-[#E5E7EB] ${unread.includes(item.id) ? "bg-purple-50" : "bg-white"} rounded-[15px] p-[1rem] hover:bg-gray-50 transition relative`} 
+                                            className={`
+                                                border border-default
+                                                ${
+                                                    unread.includes(item.id)
+                                                        ? "bg-violet-500/10"
+                                                        : "bg-surface"
+                                                }
+                                                rounded-[15px]
+                                                p-[1rem]
+                                                hover:bg-surface
+                                                transition
+                                                relative
+                                            `}
                                         >
-                                            {unread.includes(item.id) &&  <span className="absolute top-2 right-3 w-2 h-2 bg-red-500 rounded-full"></span>}
-                                            <div className="flex justify-between items-start">
-                                                <p className="font-semibold text-[1rem] text-[#2D1B69]">
+
+                                            {/* UNREAD DOT */}
+                                            {unread.includes(item.id) && (
+                                                <span className="absolute top-2 right-3 w-2 h-2 bg-red-500 rounded-full"></span>
+                                            )}
+
+                                            {/* TOP */}
+                                            <div className="flex justify-between items-start gap-4">
+
+                                                <p className="font-semibold text-[1rem] text-primary">
                                                     {item.title}
                                                 </p>
 
-                                                <p className="text-[0.75rem] opacity-50">
+                                                <p className="text-[0.75rem] text-secondary whitespace-nowrap">
                                                     {new Date(item.created_at).toLocaleString()}
                                                 </p>
+
                                             </div>
 
-                                            <p className="text-sm opacity-80 mt-2 leading-relaxed">
+                                            {/* BODY */}
+                                            <p className="text-sm text-secondary mt-2 leading-relaxed">
                                                 {item.body}
                                             </p>
+
                                         </div>
+
                                     ))}
+
                                 </div>
+
                             )}
+
                         </div>
                     </div>
 

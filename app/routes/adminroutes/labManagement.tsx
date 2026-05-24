@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminNavbar from "~/components/adminNavbar";
-import Header from "~/components/userHeader";
+import AdminSearchBar from "~/components/adminSearchbar";
+import SearchModal from "~/components/searchModal";
 import SERVER from "../../config";
 
 type Software = {
@@ -25,6 +26,8 @@ type PC = {
 type Tab = "pcs" | "software";
 
 export default function SoftwareManagement() {
+
+    const [showModal, setShowModal] = useState(false);
 
     const [activeTab, setActiveTab] = useState<Tab>("pcs");
 
@@ -241,26 +244,35 @@ export default function SoftwareManagement() {
         <div className="main-div dm-font">
             <AdminNavbar chosen="laboratories" />
 
-            <div className="w-full overflow-auto">
-                <Header />
+            <SearchModal
+                show={showModal}
+                close={() => setShowModal(false)}
+            />
 
-                <main className="flex-1 p-6 overflow-y-auto">
+            <div className="w-full overflow-auto">
+
+                <AdminSearchBar
+                    openModal={() => setShowModal(true)}
+                />
+
+                <main className="bg-page min-h-[calc(100vh-60px)] p-6 overflow-y-auto">
 
                     {/* PAGE TITLE */}
                     <div className="mb-6">
-                        <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+                        <h1 className="text-xl font-bold text-primary tracking-tight">
                             Laboratory Management
                         </h1>
-                        <p className="text-sm text-slate-500 mt-1">
+                        <p className="text-sm text-secondary mt-1">
                             Manage laboratory PCs and software
                         </p>
                     </div>
 
                     {/* LAB SELECTOR */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-6">
-                        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                    <div className="bg-card border border-default rounded-2xl p-5 shadow-sm mb-6">
+                        <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
                             Select Laboratory
                         </h2>
+
                         <div className="flex flex-wrap gap-2">
                             {labs.map(lab => (
                                 <button
@@ -269,10 +281,10 @@ export default function SoftwareManagement() {
                                     className={`px-4 py-2 rounded-xl border text-sm font-medium transition ${
                                         selectedLab === lab.lab_id
                                             ? "bg-violet-700 text-white border-violet-700"
-                                            : "bg-white text-slate-600 border-slate-200 hover:border-violet-300 hover:text-violet-700"
+                                            : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-violet-300 hover:text-violet-700 dark:hover:text-violet-400"
                                     }`}
                                 >
-                                    🖥️ {lab.lab_room}
+                                    {lab.lab_room}
                                 </button>
                             ))}
                         </div>
@@ -280,17 +292,17 @@ export default function SoftwareManagement() {
 
                     {/* CONTENT */}
                     {selectedLab && (
-                        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
 
                             {/* ================= TAB HEADER ================= */}
-                            <div className="px-5 pt-4 border-b border-slate-100">
+                            <div className="px-5 pt-4 border-b border-slate-100 dark:border-slate-800">
 
                                 <div className="flex items-center justify-between mb-3">
                                     <div>
-                                        <p className="text-sm font-bold text-slate-700">
+                                        <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
                                             {selectedLabName}
                                         </p>
-                                        <p className="text-xs text-slate-400 mt-0.5">
+                                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                                             {pcs.length} PCs · {softwareList.length} software
                                         </p>
                                     </div>
@@ -300,19 +312,21 @@ export default function SoftwareManagement() {
                                         <div className="flex items-center gap-3 text-xs font-medium">
                                             <span className="flex items-center gap-1.5">
                                                 <span className="w-2.5 h-2.5 rounded-full bg-green-400 inline-block" />
-                                                <span className="text-slate-500">
+                                                <span className="text-slate-500 dark:text-slate-400">
                                                     {pcStatusCounts.available}
                                                 </span>
                                             </span>
+
                                             <span className="flex items-center gap-1.5">
                                                 <span className="w-2.5 h-2.5 rounded-full bg-red-400 inline-block" />
-                                                <span className="text-slate-500">
+                                                <span className="text-slate-500 dark:text-slate-400">
                                                     {pcStatusCounts.unavailable}
                                                 </span>
                                             </span>
+
                                             <span className="flex items-center gap-1.5">
                                                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block" />
-                                                <span className="text-slate-500">
+                                                <span className="text-slate-500 dark:text-slate-400">
                                                     {pcStatusCounts.maintenance}
                                                 </span>
                                             </span>
@@ -326,18 +340,19 @@ export default function SoftwareManagement() {
                                         onClick={() => setActiveTab("pcs")}
                                         className={`px-4 py-2.5 text-sm font-medium border-b-2 transition ${
                                             activeTab === "pcs"
-                                                ? "border-violet-700 text-violet-700"
-                                                : "border-transparent text-slate-500 hover:text-slate-700"
+                                                ? "border-violet-700 text-violet-700 dark:text-violet-400"
+                                                : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                         }`}
                                     >
                                         🖥️ PC Management
                                     </button>
+
                                     <button
                                         onClick={() => setActiveTab("software")}
                                         className={`px-4 py-2.5 text-sm font-medium border-b-2 transition ${
                                             activeTab === "software"
-                                                ? "border-violet-700 text-violet-700"
-                                                : "border-transparent text-slate-500 hover:text-slate-700"
+                                                ? "border-violet-700 text-violet-700 dark:text-violet-400"
+                                                : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                         }`}
                                     >
                                         📦 Software
@@ -352,11 +367,11 @@ export default function SoftwareManagement() {
                                     {/* BULK ACTIONS */}
                                     <div className="mb-5 space-y-3">
 
-                                        {/* ROW 1: select + conditional mark-selected dropdown */}
+                                        {/* ROW 1 */}
                                         <div className="flex items-center gap-2">
                                             <button
                                                 onClick={toggleSelectAll}
-                                                className="px-3 py-2 text-xs rounded-lg border bg-white hover:bg-slate-50 text-slate-600"
+                                                className="px-3 py-2 text-xs rounded-lg border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
                                             >
                                                 {selectedPCs.length === pcs.length
                                                     ? "Unselect All"
@@ -365,7 +380,7 @@ export default function SoftwareManagement() {
 
                                             {selectedPCs.length > 0 && (
                                                 <>
-                                                    <span className="text-xs text-slate-400">
+                                                    <span className="text-xs text-slate-400 dark:text-slate-500">
                                                         {selectedPCs.length} selected
                                                     </span>
 
@@ -391,11 +406,12 @@ export default function SoftwareManagement() {
                                             )}
                                         </div>
 
-                                        {/* ROW 2: make all */}
+                                        {/* ROW 2 */}
                                         <div className="flex items-center gap-2">
-                                            <span className="text-xs text-slate-400 mr-1">
+                                            <span className="text-xs text-slate-400 dark:text-slate-500 mr-1">
                                                 Make all:
                                             </span>
+
                                             <button
                                                 disabled={bulkUpdating}
                                                 onClick={() => updateAllPCs("available")}
@@ -403,6 +419,7 @@ export default function SoftwareManagement() {
                                             >
                                                 Available
                                             </button>
+
                                             <button
                                                 disabled={bulkUpdating}
                                                 onClick={() => updateAllPCs("unavailable")}
@@ -410,6 +427,7 @@ export default function SoftwareManagement() {
                                             >
                                                 Unavailable
                                             </button>
+
                                             <button
                                                 disabled={bulkUpdating}
                                                 onClick={() => updateAllPCs("under maintenance")}
@@ -424,14 +442,14 @@ export default function SoftwareManagement() {
                                     {pcLoading ? (
                                         <div className="flex items-center justify-center py-10">
                                             <span className="w-5 h-5 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
-                                            <span className="ml-3 text-sm text-slate-400">
+                                            <span className="ml-3 text-sm text-slate-400 dark:text-slate-500">
                                                 Loading PCs...
                                             </span>
                                         </div>
                                     ) : pcs.length === 0 ? (
                                         <div className="flex flex-col items-center justify-center py-10 gap-2">
                                             <div className="text-3xl">🖥️</div>
-                                            <p className="text-sm text-slate-500">
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
                                                 No PCs found in this lab.
                                             </p>
                                         </div>
@@ -439,6 +457,7 @@ export default function SoftwareManagement() {
                                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                                             {pcs.map(pc => {
                                                 const selected = selectedPCs.includes(pc.pc_id);
+
                                                 return (
                                                     <div
                                                         key={pc.pc_id}
@@ -447,29 +466,31 @@ export default function SoftwareManagement() {
                                                             selected ? "ring-2 ring-violet-500" : ""
                                                         } ${
                                                             pc.status === "available"
-                                                                ? "bg-green-50 border-green-200"
+                                                                ? "bg-green-100 border-green-300 text-green-800 dark:bg-green-900/30 dark:border-green-700 dark:text-green-300"
                                                                 : pc.status === "unavailable"
-                                                                ? "bg-red-50 border-red-200"
-                                                                : "bg-yellow-50 border-yellow-200"
+                                                                ? "bg-red-100 border-red-300 text-red-800 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300"
+                                                                : "bg-yellow-100 border-yellow-300 text-yellow-800 dark:bg-yellow-900/30 dark:border-yellow-700 dark:text-yellow-300"
                                                         }`}
                                                     >
                                                         <div className="flex items-center justify-between mb-2">
-                                                            <p className="text-xs font-bold text-slate-700">
+                                                            <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
                                                                 PC {pc.pc_num}
                                                             </p>
+
                                                             <input
                                                                 type="checkbox"
                                                                 checked={selected}
                                                                 onChange={() => togglePC(pc.pc_id)}
                                                             />
                                                         </div>
+
                                                         <select
                                                             value={pc.status}
                                                             onClick={e => e.stopPropagation()}
                                                             onChange={e =>
                                                                 updatePcStatus(pc.pc_id, e.target.value)
                                                             }
-                                                            className="w-full border border-white/60 bg-white rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-violet-400"
+                                                            className="w-full border border-white/60 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-violet-400"
                                                         >
                                                             <option value="available">Available</option>
                                                             <option value="unavailable">Unavailable</option>
@@ -489,27 +510,31 @@ export default function SoftwareManagement() {
 
                                     {/* ADD SOFTWARE FORM */}
                                     <div className="mb-6 space-y-3 max-w-md">
-                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                                             Add Software
                                         </p>
+
                                         <input
                                             placeholder="Software name"
                                             value={name}
                                             onChange={e => setName(e.target.value)}
-                                            className="w-full border rounded-lg px-3 py-2 text-sm"
+                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-3 py-2 text-sm"
                                         />
+
                                         <input
                                             placeholder="Version"
                                             value={version}
                                             onChange={e => setVersion(e.target.value)}
-                                            className="w-full border rounded-lg px-3 py-2 text-sm"
+                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-3 py-2 text-sm"
                                         />
+
                                         <input
                                             placeholder="Publisher"
                                             value={publisher}
                                             onChange={e => setPublisher(e.target.value)}
-                                            className="w-full border rounded-lg px-3 py-2 text-sm"
+                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-3 py-2 text-sm"
                                         />
+
                                         <button
                                             onClick={addSoftware}
                                             disabled={adding}
@@ -520,11 +545,11 @@ export default function SoftwareManagement() {
                                     </div>
 
                                     {/* SOFTWARE LIST */}
-                                    <div className="border border-slate-100 rounded-xl overflow-hidden">
+                                    <div className="border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
                                         {softwareList.length === 0 ? (
                                             <div className="flex flex-col items-center justify-center py-16 gap-2">
                                                 <div className="text-3xl">📦</div>
-                                                <p className="text-sm text-slate-500">
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">
                                                     No software added yet
                                                 </p>
                                             </div>
@@ -532,17 +557,19 @@ export default function SoftwareManagement() {
                                             softwareList.map(s => (
                                                 <div
                                                     key={s.software_id}
-                                                    className="flex items-center justify-between px-5 py-3 border-b border-slate-100 last:border-b-0"
+                                                    className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
                                                 >
                                                     <div>
-                                                        <p className="text-sm font-medium text-slate-800">
+                                                        <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                                                             {s.name}
                                                         </p>
-                                                        <p className="text-xs text-slate-400">
+
+                                                        <p className="text-xs text-slate-400 dark:text-slate-500">
                                                             {s.version ? `v${s.version}` : "No version"}
                                                             {s.publisher ? ` · ${s.publisher}` : ""}
                                                         </p>
                                                     </div>
+
                                                     <button
                                                         onClick={() => deleteSoftware(s.software_id)}
                                                         className="text-red-500 hover:text-red-700 text-sm font-medium"

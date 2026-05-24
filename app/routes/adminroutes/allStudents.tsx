@@ -68,15 +68,15 @@ function ModalHeader({
   return (
     <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between">
       <div>
-        <p className="text-base font-bold text-slate-800">{title}</p>
+        <p className="text-base font-bold text-primary">{title}</p>
         {subtitle && (
-          <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+          <p className="text-xs text-tertiary mt-0.5">{subtitle}</p>
         )}
       </div>
 
       <button
         onClick={onClose}
-        className="text-slate-400 hover:text-slate-600 text-lg leading-none mt-0.5"
+        className="text-tertiary hover:text-primary text-lg leading-none mt-0.5"
       >
         <span className="bi bi-x-lg" />
       </button>
@@ -93,7 +93,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+      <label className="text-xs font-semibold text-secondary uppercase tracking-wide">
         {label}
       </label>
 
@@ -134,12 +134,12 @@ function ViewStudentModal({
               </div>
 
               <div>
-                <p className="text-lg font-bold text-slate-800">
+                <p className="text-lg font-bold text-primary">
                   {student.first_name} {student.middle_name}{" "}
                   {student.last_name}
                 </p>
 
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-tertiary">
                   ID: {student.id_num}
                 </p>
               </div>
@@ -147,7 +147,7 @@ function ViewStudentModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                <p className="text-xs uppercase font-bold text-slate-400 mb-1">
+                <p className="text-xs uppercase font-bold text-tertiary mb-1">
                   Course
                 </p>
 
@@ -157,7 +157,7 @@ function ViewStudentModal({
               </div>
 
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                <p className="text-xs uppercase font-bold text-slate-400 mb-1">
+                <p className="text-xs uppercase font-bold text-tertiary mb-1">
                   Year Level
                 </p>
 
@@ -167,7 +167,7 @@ function ViewStudentModal({
               </div>
 
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 col-span-2">
-                <p className="text-xs uppercase font-bold text-slate-400 mb-1">
+                <p className="text-xs uppercase font-bold text-tertiary mb-1">
                   Email
                 </p>
 
@@ -177,7 +177,7 @@ function ViewStudentModal({
               </div>
 
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 col-span-2">
-                <p className="text-xs uppercase font-bold text-slate-400 mb-1">
+                <p className="text-xs uppercase font-bold text-tertiary mb-1">
                   Remaining Sessions
                 </p>
 
@@ -252,7 +252,7 @@ function AddStudentModal({
     const data = await res.json();
 
     if (data.success) {
-      onSave(form);
+      onAdd(form);
       onClose();
     }
   } catch (err) {
@@ -644,10 +644,10 @@ function DeleteStudentModal({
           </div>
 
           <div>
-            <p className="text-sm font-semibold text-slate-800">
+            <p className="text-sm font-semibold text-primary">
               Delete {student?.first_name} {student?.middle_name ?? ""} {student?.last_name}?
             </p>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-tertiary mt-0.5">
               ID: {student?.id_num}
             </p>
           </div>
@@ -722,7 +722,7 @@ export default function AllStudents() {
   }
 
   return (
-    <div className="main-div dm-font">
+    <div className="main-div bg-page dm-font">
       <AdminNavbar chosen="students" />
       <SearchModal show={showModal} close={() => setShowModal(false)} />
 
@@ -734,16 +734,16 @@ export default function AllStudents() {
             onClose={() => setViewStudent(null)}
             />
 
-      <div className="w-full overflow-auto">
+      <div className="w-full bg-page overflow-auto">
         <AdminSearchBar openModal={() => setShowModal(true)} />
 
-        <div className="bg-[#F4F3FF] min-h-[calc(100vh-60px)] p-6">
+        <div className="bg-page min-h-[calc(100vh-60px)] p-6">
 
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight">Students</h1>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <h1 className="text-xl font-bold text-primary tracking-tight">Students</h1>
+              <p className="text-sm text-secondary mt-0.5">
                 {students ? `${students.length} total students` : "Loading..."}
               </p>
             </div>
@@ -758,17 +758,17 @@ export default function AllStudents() {
 
           {/* Search bar */}
           <div className="relative mb-4">
-            <span className="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
+            <span className="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-tertiary text-sm" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, ID, course, or email..."
-              className="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full pl-9 pr-4 py-2.5 text-sm border border-default rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400"
             />
             {search && (
               <button
                 onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-tertiary hover:text-primary"
               >
                 <span className="bi bi-x-lg text-xs" />
               </button>
@@ -776,26 +776,26 @@ export default function AllStudents() {
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-card rounded-2xl border border-default shadow-sm overflow-hidden">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <tr className="border-b border-default bg-surface">
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     ID Number
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Name
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Course
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Year
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Sessions
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Email
                   </th>
                   <th className="px-5 py-3" />
@@ -805,7 +805,7 @@ export default function AllStudents() {
                 {!students ? (
                   <tr>
                     <td colSpan={7} className="px-5 py-16 text-center">
-                      <div className="flex flex-col items-center gap-2 text-slate-400">
+                      <div className="flex flex-col items-center gap-2 text-tertiary">
                         <span className="w-6 h-6 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
                         <p className="text-sm">Loading students...</p>
                       </div>
@@ -816,7 +816,7 @@ export default function AllStudents() {
                     <td colSpan={7} className="px-5 py-16 text-center">
                       <div className="flex flex-col items-center gap-2">
                         <span className="bi bi-people text-4xl text-slate-200" />
-                        <p className="text-sm text-slate-400">No students found</p>
+                        <p className="text-sm text-tertiary">No students found</p>
                       </div>
                     </td>
                   </tr>
@@ -824,9 +824,9 @@ export default function AllStudents() {
                   filtered?.map((stud) => (
                     <tr
                       key={stud.email}
-                      className="border-t border-slate-100 hover:bg-slate-50 transition-colors"
+                      className="border-t border-default hover:bg-surfaceHover transition-colors"
                     >
-                      <td className="px-5 py-3.5 text-sm text-slate-500 font-mono">
+                      <td className="px-5 py-3.5 text-sm text-secondary font-mono">
                         {stud.id_num}
                       </td>
                       <td className="px-5 py-3.5">
@@ -836,7 +836,7 @@ export default function AllStudents() {
                               {stud.first_name?.[0]}{stud.last_name?.[0]}
                             </span>
                           </div>
-                          <p className="text-sm font-semibold text-slate-800">
+                          <p className="text-sm font-semibold text-primary">
                             {stud.first_name} {stud.last_name}
                           </p>
                         </div>
@@ -854,29 +854,29 @@ export default function AllStudents() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-1.5">
                           <span className={`w-2 h-2 rounded-full ${(stud.sessions ?? 0) > 0 ? "bg-green-400" : "bg-red-300"}`} />
-                          <span className="text-sm text-slate-600">{stud.sessions ?? 0}</span>
+                          <span className="text-sm text-primary">{stud.sessions ?? 0}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-sm text-slate-400">{stud.email}</td>
+                      <td className="px-5 py-3.5 text-sm text-tertiary">{stud.email}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-1 justify-end">
                             <button
                                 onClick={() => setViewStudent(stud)}
-                                className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-blue-50 text-tertiary hover:text-blue-600 transition-colors"
                                 title="View"
                                 >
                                 <span className="bi bi-eye text-sm" />
                             </button>
                           <button
                             onClick={() => setEditStudent(stud)}
-                            className="p-1.5 rounded-lg hover:bg-violet-50 text-slate-400 hover:text-violet-700 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-violet-50 text-tertiary hover:text-violet-700 transition-colors"
                             title="Edit"
                           >
                             <span className="bi bi-pencil text-sm" />
                           </button>
                           <button
                             onClick={() => setDeleteStudent(stud)}
-                            className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-red-50 text-tertiary hover:text-red-500 transition-colors"
                             title="Delete"
                           >
                             <span className="bi bi-trash text-sm" />
@@ -891,8 +891,8 @@ export default function AllStudents() {
 
             {/* Footer count */}
             {filtered && filtered.length > 0 && (
-              <div className="px-5 py-3 border-t border-slate-100 bg-slate-50">
-                <p className="text-xs text-slate-400">
+              <div className="px-5 py-3 border-t border-default bg-surface">
+                <p className="text-xs text-tertiary">
                   Showing {filtered.length} of {students?.length} students
                   {search && ` · filtered by "${search}"`}
                 </p>

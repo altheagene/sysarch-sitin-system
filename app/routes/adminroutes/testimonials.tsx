@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminNavbar from "~/components/adminNavbar";
+import SearchModal from "~/components/searchModal";
+import AdminSearchBar from "~/components/adminSearchbar";
 import SERVER from "../../config";
 
 type Testimonial = {
@@ -12,6 +14,7 @@ type Testimonial = {
 export default function AdminTestimonials() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     fetch(`${SERVER}/api/testimonials`, {
@@ -26,52 +29,75 @@ export default function AdminTestimonials() {
   }, []);
 
   return (
-    <div className="main-div dm-font min-h-screen bg-[#F4F3FF] flex">
+    <div className="main-div dm-font min-h-screen bg-page flex">
       <AdminNavbar chosen="testimonials" />
 
-      <div className="w-full p-6 overflow-auto">
-        {/* HEADER */}
-        <div className="mb-5">
-          <h1 className="text-xl font-bold text-slate-800">Testimonials</h1>
-          <p className="text-sm text-slate-500">
-            {loading
-              ? "Loading..."
-              : `${testimonials.length} total testimonials`}
-          </p>
-        </div>
+      {/* MODAL */}
+      <SearchModal show={showModal} close={() => setShowModal(false)} />
 
-        {/* LIST */}
-        <div className="grid gap-4">
-          {loading ? (
-            <div className="text-sm text-slate-400">Loading testimonials...</div>
-          ) : testimonials.length === 0 ? (
-            <div className="text-sm text-slate-400">
-              No testimonials found
-            </div>
-          ) : (
-            testimonials.map((t, index) => (
-              <div
-                key={index}
-                className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs text-slate-400">
-                    Student ID: {t.student_id}
-                  </p>
+      <div className="w-full overflow-auto">
 
-                  {t.created_at && (
-                    <p className="text-xs text-slate-300">
-                      {new Date(t.created_at).toLocaleString()}
-                    </p>
-                  )}
-                </div>
+        {/* SEARCH BAR */}
+        <AdminSearchBar openModal={() => setShowModal(true)} />
 
-                <p className="text-sm text-slate-700 leading-relaxed">
-                  "{t.message}"
-                </p>
+        <div className="p-6">
+
+          {/* HEADER */}
+          <div className="mb-5">
+            <h1 className="text-xl font-bold text-primary">
+              Testimonials
+            </h1>
+
+            <p className="text-sm text-secondary">
+              {loading
+                ? "Loading..."
+                : `${testimonials.length} total testimonials`}
+            </p>
+          </div>
+
+          {/* LIST */}
+          <div className="grid gap-4">
+
+            {loading ? (
+              <div className="text-sm text-tertiary">
+                Loading testimonials...
               </div>
-            ))
-          )}
+            ) : testimonials.length === 0 ? (
+              <div className="text-sm text-tertiary">
+                No testimonials found
+              </div>
+            ) : (
+              testimonials.map((t, index) => (
+                <div
+                  key={index}
+                  className="
+                    bg-card
+                    border border-default
+                    rounded-xl p-5 shadow-sm
+                  "
+                >
+                  {/* TOP ROW */}
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-xs text-tertiary">
+                      Student ID: {t.student_id}
+                    </p>
+
+                    {t.created_at && (
+                      <p className="text-xs text-tertiary">
+                        {new Date(t.created_at).toLocaleString()}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* MESSAGE */}
+                  <p className="text-sm text-primary leading-relaxed">
+                    "{t.message}"
+                  </p>
+                </div>
+              ))
+            )}
+
+          </div>
         </div>
       </div>
     </div>

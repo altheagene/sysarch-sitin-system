@@ -151,7 +151,7 @@ export default function SearchModal({ show, close }: Props) {
             onClick={close}
         >
             <div
-                className="bg-white rounded-[15px] p-[2rem] max-w-[500px] w-full"
+                className="bg-card border border-default rounded-[15px] p-[2rem] max-w-[500px] w-full"
                 onClick={(e) => e.stopPropagation()}
             >
                 <p className="text-xl font-semibold mb-2">Search Student</p>
@@ -193,7 +193,7 @@ export default function SearchModal({ show, close }: Props) {
                             Student Information
                         </p>
 
-                        <div className="flex flex-col gap-4 bg-[#F9FAFB] p-4 rounded-[15px] border">
+                        <div className="flex flex-col gap-4 bg-card border border-default p-4 rounded-[15px] border">
 
                             {/* INFO */}
                             <div className="flex items-center gap-4">

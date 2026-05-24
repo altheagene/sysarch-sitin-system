@@ -48,100 +48,155 @@ export default function StudentLaboratories() {
         labs.find(l => l.lab_id === selectedLab)?.lab_room;
 
     return (
-        <div className="main-div dm-font">
-            <Navbar chosen="laboratories" />
+    <div className="main-div dm-font">
+        <Navbar chosen="laboratories" />
 
-            <div className="w-full">
+        <div className="w-full">
 
-                {/* HEADER */}
-                <Header text="Laboratories" />
+            {/* HEADER */}
+            <div className="bg-card border-b border-default h-[55px] flex items-center px-6">
+          
+                <p className="font-semibold text-lg text-primary">Laboratories</p>
+            </div>
 
-                <div className="bg-[#F9FAFB] h-[calc(100vh-55px)] p-[2rem] overflow-auto">
+            <div className="bg-page h-[calc(100vh-55px)] p-[2rem] overflow-auto">
 
-                    {/* TOP SECTION */}
-                    <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-5 mb-6">
-                        <p className="text-sm text-gray-500 mb-1">
-                            Select a laboratory to view installed software
-                        </p>
+                {/* TOP SECTION */}
+                <div className="bg-card border border-default rounded-[20px] p-5 mb-6">
 
-                        <div className="flex flex-wrap gap-2 mt-3">
-                            {labs.map(lab => (
-                                <button
-                                    key={lab.lab_id}
-                                    onClick={() => setSelectedLab(lab.lab_id)}
-                                    className={`px-4 py-2 rounded-md text-sm border transition ${
+                    <p className="text-sm text-secondary mb-1">
+                        Select a laboratory to view installed software
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 mt-3">
+
+                        {labs.map(lab => (
+
+                            <button
+                                key={lab.lab_id}
+                                onClick={() => setSelectedLab(lab.lab_id)}
+                                className={`
+                                    px-4 py-2 rounded-md text-sm border transition
+                                    ${
                                         selectedLab === lab.lab_id
                                             ? "bg-[#4A2C8F] text-white border-[#4A2C8F]"
-                                            : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
-                                    }`}
-                                >
-                                    {lab.lab_room}
-                                </button>
-                            ))}
+                                            : `
+                                                bg-card text-secondary border-default
+                                                hover:border-slate-400
+                                                dark:hover:border-slate-500
+                                            `
+                                    }
+                                `}
+                            >
+                                {lab.lab_room}
+                            </button>
+
+                        ))}
+
+                    </div>
+                </div>
+
+                {/* SOFTWARE TABLE */}
+                <div className="bg-card border border-default rounded-[20px] overflow-hidden">
+
+                    {/* HEADER */}
+                    <div className="grid grid-cols-12 bg-surface border-b border-default px-6 py-3 text-sm font-semibold text-primary">
+
+                        <div className="col-span-4">
+                            Software Name
                         </div>
+
+                        <div className="col-span-3">
+                            Version
+                        </div>
+
+                        <div className="col-span-3">
+                            Publisher
+                        </div>
+
+                        <div className="col-span-2 text-right">
+                            Status
+                        </div>
+
                     </div>
 
-                    {/* SOFTWARE TABLE */}
-                    <div className="bg-white border border-[#E5E7EB] rounded-[20px] overflow-hidden">
+                    {/* BODY */}
+                    {loading ? (
 
-                        {/* HEADER */}
-                        <div className="grid grid-cols-12 bg-[#F3F4F6] px-6 py-3 text-sm font-semibold text-gray-700">
-                            <div className="col-span-4">Software Name</div>
-                            <div className="col-span-3">Version</div>
-                            <div className="col-span-3">Publisher</div>
-                            <div className="col-span-2 text-right">Status</div>
+                        <div className="p-10 text-center text-sm text-secondary">
+                            Loading software...
                         </div>
 
-                        {/* BODY */}
-                        {loading ? (
-                            <div className="p-10 text-center text-sm text-gray-500">
-                                Loading software...
-                            </div>
-                        ) : software.length === 0 ? (
-                            <div className="p-10 text-center text-sm text-gray-500">
-                                No software installed in this laboratory.
-                            </div>
-                        ) : (
-                            software.map((s, i) => (
-                                <div
-                                    key={s.software_id}
-                                    className={`grid grid-cols-12 px-6 py-4 text-sm hover:bg-[#F9FAFB] transition ${
+                    ) : software.length === 0 ? (
+
+                        <div className="p-10 text-center text-sm text-secondary">
+                            No software installed in this laboratory.
+                        </div>
+
+                    ) : (
+
+                        software.map((s, i) => (
+
+                            <div
+                                key={s.software_id}
+                                className={`
+                                    grid grid-cols-12 px-6 py-4 text-sm
+                                    hover:bg-surface transition
+                                    ${
                                         i !== software.length - 1
-                                            ? "border-b border-[#E5E7EB]"
+                                            ? "border-b border-default"
                                             : ""
-                                    }`}
-                                >
-                                    <div className="col-span-4 font-medium text-gray-800">
-                                        {s.name}
-                                    </div>
+                                    }
+                                `}
+                            >
 
-                                    <div className="col-span-3 text-gray-600">
-                                        {s.version || "—"}
-                                    </div>
-
-                                    <div className="col-span-3 text-gray-600">
-                                        {s.publisher || "—"}
-                                    </div>
-
-                                    <div className="col-span-2 text-right">
-                                        <span className="text-xs px-2 py-1 rounded-md bg-gray-100 text-gray-600">
-                                            Available
-                                        </span>
-                                    </div>
+                                {/* NAME */}
+                                <div className="col-span-4 font-medium text-primary">
+                                    {s.name}
                                 </div>
-                            ))
-                        )}
-                    </div>
 
-                    {/* FOOTER INFO */}
-                    {!loading && software.length > 0 && (
-                        <p className="text-xs text-gray-400 mt-3 text-right">
-                            Showing {software.length} software in{" "}
-                            {selectedLabName || "selected lab"}
-                        </p>
+                                {/* VERSION */}
+                                <div className="col-span-3 text-secondary">
+                                    {s.version || "—"}
+                                </div>
+
+                                {/* PUBLISHER */}
+                                <div className="col-span-3 text-secondary">
+                                    {s.publisher || "—"}
+                                </div>
+
+                                {/* STATUS */}
+                                <div className="col-span-2 text-right">
+
+                                    <span
+                                        className="
+                                            text-xs px-2 py-1 rounded-md
+                                            bg-emerald-500/10
+                                            text-emerald-500
+                                            border border-emerald-500/20
+                                        "
+                                    >
+                                        Available
+                                    </span>
+
+                                </div>
+                            </div>
+
+                        ))
                     )}
                 </div>
+
+                {/* FOOTER INFO */}
+                {!loading && software.length > 0 && (
+
+                    <p className="text-xs text-secondary mt-3 text-right">
+                        Showing {software.length} software in{" "}
+                        {selectedLabName || "selected lab"}
+                    </p>
+
+                )}
             </div>
         </div>
-    );
+    </div>
+);
 }

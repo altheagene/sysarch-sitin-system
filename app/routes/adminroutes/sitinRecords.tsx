@@ -33,13 +33,13 @@ export default function AllSitInRecords() {
             {showModal && <SearchModal show={showModal} close={() => setShowModal(false)}/>}
             <div className="w-full">
                 <AdminSearchBar openModal={() => setShowModal(true)} />
-                <div className="bg-[#F9FAFB] h-[calc(100vh-60px)] p-[2rem]">
+                <div className="bg-page h-[calc(100vh-60px)] p-[2rem]">
                     <div className="mb-6">
-                        <h1 className="text-xl font-bold text-slate-800 tracking-tight">Sit-In Records</h1>
-                        <p className="text-sm text-slate-500 mt-0.5">View Sit-In records </p>
+                        <h1 className="text-xl font-bold text-primary tracking-tight">Sit-In Records</h1>
+                        <p className="text-sm text-secondary mt-0.5">View Sit-In records </p>
                     </div>
 
-                   <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm overflow-hidden">
+                   <div className="bg-card rounded-2xl border border-default shadow-sm overflow-hidden">
                         {/* HEADER */}
                         {/* <div className="px-6 py-4 border-b border-[#F3F4F6] flex items-center justify-between">
                             <div>
@@ -54,7 +54,7 @@ export default function AllSitInRecords() {
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
 
-                            <thead className="bg-[#F9FAFB] text-left">
+                            <thead className="bg-surface text-left">
                                 <tr className="text-xs text-gray-500 uppercase tracking-wider">
                                 <th className="px-6 py-3 font-semibold">Sit-In ID</th>
                                 <th className="px-6 py-3 font-semibold">Student</th>
@@ -78,7 +78,7 @@ export default function AllSitInRecords() {
                                 records.map((rec) => (
                                     <tr
                                     key={rec.sit_in_id}
-                                    className="hover:bg-[#FAFAFF] transition"
+                                    className="hover-surface transition border-b border-default"
                                     >
 
                                     {/* ID */}
@@ -89,10 +89,10 @@ export default function AllSitInRecords() {
                                     {/* STUDENT */}
                                     <td className="px-6 py-4">
                                         <div>
-                                        <p className="font-medium text-[#1A1033]">
+                                        <p className="font-medium text-primary">
                                             {rec.first_name} {rec.last_name}
                                         </p>
-                                        <p className="text-xs text-gray-400">{rec.id_num}</p>
+                                        <p className="text-xs text-secondary">{rec.id_num}</p>
                                         </div>
                                     </td>
 
@@ -111,12 +111,12 @@ export default function AllSitInRecords() {
                                     {/* STATUS */}
                                     <td className="px-6 py-4">
                                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                                        rec.status === "Active"
-                                                            ? "bg-emerald-100 text-emerald-700"
-                                                            : rec.status === "Ended"
-                                                            ? "bg-sky-100 text-sky-700"
-                                                            : "bg-red-100 text-red-600"
-                                                    }`}>
+                                                rec.status === "Active"
+                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
+                                                    : rec.status === "Ended"
+                                                    ? "bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300"
+                                                    : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
+                                            }`}>
                                         {rec.status}
                                         </span>
                                     </td>
