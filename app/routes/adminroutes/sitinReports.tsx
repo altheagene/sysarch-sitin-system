@@ -195,7 +195,91 @@ export default function Reports() {
     const [endDate, setEndDate] = useState("");
     const [stats, setStats] = useState<any>(null);
     const [loading, setLoading] = useState(false);
+    const [pdfOrientation, setPdfOrientation] = useState("landscape");
 
+async function downloadCSV() {
+    try {
+
+        const query = new URLSearchParams();
+
+        if (startDate) query.append("start", startDate);
+        if (endDate) query.append("end", endDate);
+
+        const res = await fetch(
+            `${SERVER}/api/reports/download/csv?${query.toString()}`,
+            {
+                method: "GET",
+                credentials: "include",
+            }
+        );
+
+        if (!res.ok) throw new Error("CSV download failed");
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "sitin_report.csv";
+
+        document.body.appendChild(a);
+
+        a.click();
+        a.remove();
+
+        window.URL.revokeObjectURL(url);
+
+    } catch (err) {
+
+        console.error(err);
+        alert("Failed to download CSV");
+    }
+}
+
+async function downloadPDF() {
+
+    try {
+
+        const query = new URLSearchParams();
+
+        if (startDate) query.append("start", startDate);
+        if (endDate) query.append("end", endDate);
+
+        query.append("orientation", pdfOrientation);
+
+        const res = await fetch(
+            `${SERVER}/api/reports/download/pdf?${query.toString()}`,
+            {
+                method: "GET",
+                credentials: "include",
+            }
+        );
+
+        if (!res.ok) throw new Error("PDF download failed");
+
+        const blob = await res.blob();
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "sitin_report.pdf";
+
+        document.body.appendChild(a);
+
+        a.click();
+        a.remove();
+
+        window.URL.revokeObjectURL(url);
+
+    } catch (err) {
+
+        console.error(err);
+        alert("Failed to download PDF");
+    }
+}
     async function fetchReports() {
         setLoading(true);
         try {
@@ -245,22 +329,34 @@ export default function Reports() {
                                 Analytics, trends, and downloadable reports
                             </p>
                         </div>
-                        <div className="flex gap-2 flex-shrink-0">
-                            <a
-                                href={`${SERVER}/api/reports/download/csv`}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition"
-                            >
-                                <span className="bi bi-filetype-csv text-base" />
-                                CSV
-                            </a>
-                            <a
-                                href={`${SERVER}/api/reports/download/pdf`}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition"
-                            >
-                                <span className="bi bi-filetype-pdf text-base" />
-                                PDF
-                            </a>
-                        </div>
+                      <div className="flex gap-2 flex-shrink-0 items-center">
+
+    <button
+        onClick={downloadCSV}
+        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition"
+    >
+        <span className="bi bi-filetype-csv text-base" />
+        CSV
+    </button>
+
+    <select
+        value={pdfOrientation}
+        onChange={(e) => setPdfOrientation(e.target.value)}
+        className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-400"
+    >
+        <option value="landscape">Landscape</option>
+        <option value="portrait">Portrait</option>
+    </select>
+
+    <button
+        onClick={downloadPDF}
+        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition"
+    >
+        <span className="bi bi-filetype-pdf text-base" />
+        PDF
+    </button>
+
+</div>
                     </div>
 
                     {/* FILTERS */}

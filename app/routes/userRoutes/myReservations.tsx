@@ -162,11 +162,13 @@ export default function Reservations() {
             <Navbar chosen="myreservations" />
 
             <div className="w-full overflow-auto pb-10">
-                <Header text="Reservations" />
-
+                 <div className="bg-card border-b border-default h-[55px] flex items-center px-6">
+          
+                    <p className="font-semibold text-lg text-primary">Reservations</p>
+                </div>
                 {/* ── Tab Bar ── */}
                 <div className="px-6 pt-6 pb-0">
-                    <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 w-fit shadow-sm">
+                    <div className="flex gap-1 bg-card border rounded-xl p-1 w-fit shadow-sm">
                         {[
                             { key: "reserve", label: "Make a Reservation" },
                             { key: "history", label: "My Reservations" },
@@ -177,7 +179,7 @@ export default function Reservations() {
                                 className={`px-5 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                                     tab === t.key
                                         ? "bg-[#4A2C8F] text-white shadow-sm"
-                                        : "text-slate-500 hover:text-slate-700"
+                                        : "text-slate-500 hover:text-primary"
                                 }`}
                             >
                                 {t.label}
@@ -191,7 +193,7 @@ export default function Reservations() {
                     <div className="p-6 flex flex-col gap-6">
 
                         {/* Filter Card */}
-                        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <div className="bg-card border border-default rounded-2xl p-5 shadow-sm">
                             <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Filter</h2>
                             <div className="flex flex-wrap gap-3 items-end">
 
@@ -201,7 +203,7 @@ export default function Reservations() {
                                     <select
                                         value={lab ?? ""}
                                         onChange={e => setLab(Number(e.target.value))}
-                                        className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                                        className="border border-default bg-surface rounded-lg px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
                                     >
                                         {labs.map(l => (
                                             <option key={l.lab_id} value={l.lab_id}>Lab {l.lab_room}</option>
@@ -216,7 +218,7 @@ export default function Reservations() {
                                         type="date"
                                         value={reservationDate}
                                         onChange={e => setReservationDate(e.target.value)}
-                                        className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                                        className="border border-default bg-surface rounded-lg px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
                                     />
                                 </div>
 
@@ -226,7 +228,7 @@ export default function Reservations() {
                                     <select
                                         value={timeSlot}
                                         onChange={e => setTimeSlot(e.target.value)}
-                                        className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                                        className="border border-default bg-surface rounded-lg px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
                                     >
                                         {timeSlots.map(t => (
                                             <option key={t} value={t}>{t}</option>
@@ -237,12 +239,12 @@ export default function Reservations() {
                         </div>
 
                         {/* PC Grid Card */}
-                        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
 
                             {/* Card Header */}
-                            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                            <div className="flex items-center justify-between px-5 py-4 border-b border-default border-slate-100">
                                 <div>
-                                    <h2 className="text-sm font-bold text-slate-700">
+                                    <h2 className="text-sm font-bold text-primary">
                                         {selectedLab ? `Lab ${selectedLab.lab_room}` : "Select a Lab"}
                                     </h2>
                                     {reservationDate && (
@@ -253,15 +255,20 @@ export default function Reservations() {
                                 </div>
 
                                 {/* Legend + count */}
-                                <div className="flex items-center gap-4 text-xs font-medium text-slate-500">
+                               <div className="flex items-center gap-4 text-xs font-medium text-secondary">
                                     <span className="flex items-center gap-1.5">
-                                        <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" />
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 dark:bg-emerald-300 inline-block" />
                                         Available
-                                        {reservationDate && <span className="font-bold text-slate-700 ml-1">({availableCount})</span>}
                                     </span>
+
                                     <span className="flex items-center gap-1.5">
-                                        <span className="w-2.5 h-2.5 rounded-sm bg-red-300 inline-block" />
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-red-400 dark:bg-red-300 inline-block" />
                                         Unavailable
+                                    </span>
+
+                                    <span className="flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 dark:bg-amber-300 inline-block" />
+                                        Maintenance
                                     </span>
                                 </div>
                             </div>
@@ -286,6 +293,34 @@ export default function Reservations() {
                                                 const invalidDate = isPastDate(reservationDate);
                                                 const disabled = blocked || !lab || !reservationDate || invalidDate;
 
+                                                const isMaintenance = pc.status === "under maintenance";
+
+                                                const pcClasses = disabled
+                                                    ? isMaintenance
+                                                        ? `
+                                                            bg-amber-50 border-amber-200 text-amber-600
+                                                            dark:bg-amber-500/10 dark:border-amber-500/20 dark:text-amber-300
+                                                            cursor-not-allowed opacity-80
+                                                        `
+                                                        : `
+                                                            bg-red-50 border-red-200 text-red-500
+                                                            dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-300
+                                                            cursor-not-allowed opacity-80
+                                                        `
+                                                    : `
+                                                        bg-emerald-50 border-emerald-200 text-emerald-700
+                                                        dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300
+                                                        hover:bg-emerald-100 dark:hover:bg-emerald-500/20
+                                                        hover:border-emerald-400 dark:hover:border-emerald-400
+                                                        hover:shadow-sm active:scale-95 cursor-pointer
+                                                    `;
+
+                                                const iconClasses = disabled
+                                                    ? isMaintenance
+                                                        ? "text-amber-500 dark:text-amber-300"
+                                                        : "text-red-400 dark:text-red-300"
+                                                    : "text-emerald-500 dark:text-emerald-300";
+
                                                 return (
                                                     <button
                                                         key={pc.pc_id}
@@ -302,14 +337,11 @@ export default function Reservations() {
                                                             relative flex flex-col items-center justify-center gap-1
                                                             rounded-xl border py-3 px-1 text-xs font-semibold
                                                             transition-all duration-150
-                                                            ${disabled
-                                                                ? "bg-red-50 border-red-200 text-red-400 cursor-not-allowed opacity-70"
-                                                                : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm active:scale-95 cursor-pointer"
-                                                            }
+                                                            ${pcClasses}
                                                         `}
                                                     >
                                                         {/* Monitor icon */}
-                                                        <svg className={`w-5 h-5 ${disabled ? "text-red-300" : "text-emerald-500"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                                        <svg className={`w-5 h-5 ${iconClasses}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 17h6m-7 3h8M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
                                                         </svg>
                                                         <span>{pc.pc_num}</span>
@@ -328,7 +360,7 @@ export default function Reservations() {
                 {tab === "history" && (
                     <div className="p-6 flex flex-col gap-4">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-sm font-bold text-slate-700">My Reservations</h2>
+                            <h2 className="text-sm font-bold text-primary">My Reservations</h2>
                             <span className="text-xs text-slate-400">{myReservations.length} total</span>
                         </div>
 
@@ -343,7 +375,7 @@ export default function Reservations() {
                                 {myReservations.map(r => (
                                     <div
                                         key={r.reservation_id}
-                                        className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-sm flex items-center gap-4 hover:border-slate-300 transition-colors"
+                                        className="bg-card border border-slate-200 rounded-2xl px-5 py-4 shadow-sm flex items-center gap-4 hover:border-slate-300 transition-colors"
                                     >
                                         {/* Icon */}
                                         <div className="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
@@ -380,7 +412,7 @@ export default function Reservations() {
                     className="fixed inset-0 bg-black/40  flex items-center justify-center z-50 p-4"
                     onClick={e => { if (e.target === e.currentTarget) setShowModal(false); }}
                 >
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+                    <div className="bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
 
                         {/* Modal Header */}
                         <div className="px-6 pt-6 pb-4 border-b border-slate-100">
@@ -410,7 +442,7 @@ export default function Reservations() {
                                 ].map(d => (
                                     <div key={d.label} className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-100">
                                         <p className="text-xs text-slate-400 font-medium mb-0.5">{d.label}</p>
-                                        <p className="text-sm font-semibold text-slate-700">{d.value}</p>
+                                        <p className="text-sm font-semibold text-primary">{d.value}</p>
                                     </div>
                                 ))}
                             </div>
@@ -422,7 +454,7 @@ export default function Reservations() {
                                 </label>
                                 <textarea
                                     rows={3}
-                                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition"
+                                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-primary placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition"
                                     placeholder="e.g. Thesis work, research, project requirements..."
                                     value={reason}
                                     onChange={e => setReason(e.target.value)}

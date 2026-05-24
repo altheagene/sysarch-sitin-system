@@ -45,20 +45,60 @@ export default function FeedbackReports() {
     const [feedbacks, setFeedbacks] = useState<any[]>([]);
     const [stats, setStats] = useState<any>({});
     const [showModal, setShowModal] = useState(false);
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    async function fetchReports() {
+
+        setLoading(true);
+
+        try {
+
+            const query = new URLSearchParams();
+
+            if (startDate) {
+                query.append("start", startDate);
+            }
+
+            if (endDate) {
+                query.append("end", endDate);
+            }
+
+            const res = await fetch(
+                `${SERVER}/api/feedback/reports?${query.toString()}`,
+                {
+                    credentials: "include"
+                }
+            );
+
+            const data = await res.json();
+
+            setFeedbacks(
+                Array.isArray(data.recent_feedback)
+                    ? data.recent_feedback
+                    : []
+            );
+
+            setStats({
+                total_feedbacks: data.total_feedback,
+                average_rating: data.average_rating,
+                sentiment: data.sentiment,
+                rating_distribution: data.rating_distribution,
+            });
+
+        } catch (err) {
+
+            console.error(err);
+
+        } finally {
+
+            setLoading(false);
+        }
+    }
 
     useEffect(() => {
-        fetch(`${SERVER}/api/feedback/reports`, { credentials: "include" })
-            .then(res => res.json())
-            .then(data => {
-                setFeedbacks(Array.isArray(data.recent_feedback) ? data.recent_feedback : []);
-                setStats({
-                    total_feedbacks: data.total_feedback,
-                    average_rating: data.average_rating,
-                    sentiment: data.sentiment,
-                    rating_distribution: data.rating_distribution,
-                });
-            })
-            .catch(err => console.error(err));
+        fetchReports();
     }, []);
 
     const avg = Number(stats.average_rating || 0);
@@ -81,6 +121,105 @@ const distMax = Math.max(...Object.values(dist), 1);
     const sentimentBg =
         avg >= 4 ? "bg-emerald-50 border-emerald-100" : avg >= 3 ? "bg-sky-50 border-sky-100" : "bg-red-50 border-red-100";
 
+async function downloadCSV() {
+
+    try {
+
+        const query = new URLSearchParams();
+
+        if (startDate) {
+            query.append("start", startDate);
+        }
+
+        if (endDate) {
+            query.append("end", endDate);
+        }
+
+        const res = await fetch(
+            `${SERVER}/api/feedback/reports/download/csv?${query.toString()}`,
+            {
+                method: "GET",
+                credentials: "include",
+            }
+        );
+
+        if (!res.ok) {
+            throw new Error("CSV download failed");
+        }
+
+        const blob = await res.blob();
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "feedback_report.csv";
+
+        document.body.appendChild(a);
+
+        a.click();
+
+        a.remove();
+
+        window.URL.revokeObjectURL(url);
+
+    } catch (err) {
+
+        console.error(err);
+        alert("Failed to download CSV");
+    }
+}
+
+async function downloadPDF() {
+
+    try {
+
+        const query = new URLSearchParams();
+
+        if (startDate) {
+            query.append("start", startDate);
+        }
+
+        if (endDate) {
+            query.append("end", endDate);
+        }
+
+        const res = await fetch(
+            `${SERVER}/api/feedback/reports/download/pdf?${query.toString()}`,
+            {
+                method: "GET",
+                credentials: "include",
+            }
+        );
+
+        if (!res.ok) {
+            throw new Error("PDF download failed");
+        }
+
+        const blob = await res.blob();
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "feedback_report.pdf";
+
+        document.body.appendChild(a);
+
+        a.click();
+
+        a.remove();
+
+        window.URL.revokeObjectURL(url);
+
+    } catch (err) {
+
+        console.error(err);
+        alert("Failed to download PDF");
+    }
+}
     return (
         <div className="main-div dm-font">
             <AdminNavbar chosen="feedbacks" />
@@ -92,17 +231,108 @@ const distMax = Math.max(...Object.values(dist), 1);
                 <div className="bg-[#F4F3FF] min-h-[calc(100vh-60px)] p-6 overflow-auto">
 
                     {/* HEADER */}
-                    <div className="mb-6">
-                        <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-                            Feedback Reports
-                        </h1>
-                        <p className="text-sm text-slate-500 mt-0.5">
-                            Student feedback and laboratory satisfaction analytics
-                        </p>
-                    </div>
+                    <div className="flex align-items-center space-between">
+                        <div className="mb-6">
+                            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+                                Feedback Reports
+                            </h1>
+                            <p className="text-sm text-slate-500 mt-0.5">
+                                Student feedback and laboratory satisfaction analytics
+                            </p>
+                        </div>  
+                        <div className="flex gap-2 flex-shrink-0">
+                            <button
+                                onClick={downloadCSV}
+                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition"
+                            >
+                                <span className="bi bi-filetype-csv text-base" />
+                                CSV
+                            </button>
 
-                    {/* TOP ROW: stat cards + rating breakdown */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+                            <button
+                                onClick={downloadPDF}
+                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition"
+                            >
+                                <span className="bi bi-filetype-pdf text-base" />
+                                PDF
+                            </button>
+                        </div>
+                    </div>
+                    
+
+                    {/* FILTERS */}
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-sm">
+
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+                            Filter by Date Range
+                        </p>
+
+                        <div className="flex flex-wrap gap-3 items-end">
+
+                            {/* START DATE */}
+                            <div className="flex flex-col gap-1">
+
+                                <label className="text-xs font-medium text-slate-500">
+                                    Start Date
+                                </label>
+
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                    className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+                                />
+                            </div>
+
+                            {/* END DATE */}
+                            <div className="flex flex-col gap-1">
+
+                                <label className="text-xs font-medium text-slate-500">
+                                    End Date
+                                </label>
+
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+                                />
+                            </div>
+
+                            {/* GENERATE */}
+                            <button
+                                onClick={fetchReports}
+                                disabled={loading}
+                                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold transition disabled:opacity-60"
+                            >
+
+                                {loading ? (
+                                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                    <span className="bi bi-arrow-clockwise" />
+                                )}
+
+                                Generate
+
+                            </button>
+
+                            {/* CLEAR */}
+                            {(startDate || endDate) && (
+                                <button
+                                    onClick={() => {
+                                        setStartDate("");
+                                        setEndDate("");
+                                    }}
+                                    className="text-xs text-slate-400 hover:text-slate-600 underline"
+                                >
+                                    Clear
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                                        {/* TOP ROW: stat cards + rating breakdown */}
+
+                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
 
                         {/* Stat cards (stacked 3) */}
                         <div className="flex flex-col gap-4">
