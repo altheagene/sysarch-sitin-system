@@ -114,7 +114,7 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
       <div className="relative z-10 px-5 pb-3">
         <button
           onClick={toggleTheme}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 transition py-2 text-sm font-medium"
+          className="text-white w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 transition py-2 text-sm font-medium"
         >
           <i className={`bi ${isDark ? "bi-sun-fill" : "bi-moon-fill"}`} />
           {isDark ? "Light Mode" : "Dark Mode"}
@@ -133,7 +133,7 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
             onClick={handleLogout}
             className="w-9 h-9 rounded-lg bg-white/10 hover:bg-red-500/20 transition flex items-center justify-center"
           >
-            <i className="bi bi-box-arrow-right" />
+            <i className="text-white bi bi-box-arrow-right" />
           </button>
         </div>
       </div>

@@ -266,6 +266,7 @@ export default function AdminReservations() {
 
                                         {/* PC */}
                                         <div className="col-span-1">
+                                            
                                             <span className="text-xs font-semibold bg-slate-100 text-secondary px-2 py-1 rounded-md">
                                                 PC {r.pc_num}
                                             </span>

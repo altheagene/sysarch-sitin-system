@@ -203,7 +203,7 @@ useEffect(() => {
       <div className="relative z-10 px-5 pb-3">
         <button
           onClick={toggleTheme}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 py-2 text-sm font-medium"
+          className=" text-white w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 py-2 text-sm font-medium"
         >
           <i className={`bi ${isDark ? "bi-sun-fill" : "bi-moon-fill"}`} />
 
@@ -229,7 +229,7 @@ useEffect(() => {
             className="w-9 h-9 rounded-lg bg-white/10 hover:bg-red-500/20 hover:text-red-300 transition-all duration-200 flex items-center justify-center flex-shrink-0 group"
             title="Sign out"
           >
-            <i className="bi bi-box-arrow-right text-[1rem]" />
+            <i className="text-white bi bi-box-arrow-right text-[1rem]" />
           </button>
         </div>
       </div>
