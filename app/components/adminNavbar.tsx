@@ -95,7 +95,7 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
           <ul className="flex flex-col gap-0.5">
             <NavListItem iconClass="bi bi-archive" label="Sit-In Records" name="records" chosen={chosen} link='/sitinrecords' />
             <NavListItem iconClass="bi bi-bar-chart-steps" label="Sit-In Reports" name="reports" chosen={chosen} link='/sitinreports' />
-            <NavListItem iconClass="bi bi-chat-square-text" label="Feedback Reports" name="feedback-reports" chosen={chosen} link='/feedbackreports' />
+            <NavListItem iconClass="bi bi-chat-square-text" label="Feedback Reports" name="feedbacks" chosen={chosen} link='/feedbackreports' />
           </ul>
         </div>
 

@@ -48,6 +48,83 @@ export default function SoftwareManagement() {
     const [selectedPCs, setSelectedPCs] = useState<number[]>([]);
     const [bulkUpdating, setBulkUpdating] = useState(false);
 
+    const [editingSoftware, setEditingSoftware] = useState<number | null>(null);
+
+    const [editName, setEditName] = useState("");
+    const [editVersion, setEditVersion] = useState("");
+    const [editPublisher, setEditPublisher] = useState("");
+
+    const [updatingSoftware, setUpdatingSoftware] = useState<number | null>(null);
+
+    // ================= EDIT SOFTWARE =================
+
+function startEditSoftware(software: Software) {
+    setEditingSoftware(software.software_id);
+
+    setEditName(software.name || "");
+    setEditVersion(software.version || "");
+    setEditPublisher(software.publisher || "");
+}
+
+function cancelEditSoftware() {
+    setEditingSoftware(null);
+
+    setEditName("");
+    setEditVersion("");
+    setEditPublisher("");
+}
+
+// ================= UPDATE SOFTWARE =================
+
+async function updateSoftware(software_id: number) {
+
+    if (!editName.trim()) return;
+
+    setUpdatingSoftware(software_id);
+
+    try {
+
+        const res = await fetch(
+            `${SERVER}/api/software/${software_id}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name: editName,
+                    version: editVersion,
+                    publisher: editPublisher
+                })
+            }
+        );
+
+        const data = await res.json();
+
+        if (data.success) {
+
+            setSoftwareList(prev =>
+                prev.map(software =>
+                    software.software_id === software_id
+                        ? {
+                            ...software,
+                            name: editName,
+                            version: editVersion,
+                            publisher: editPublisher
+                        }
+                        : software
+                )
+            );
+
+            cancelEditSoftware();
+        }
+
+    } catch (err) {
+        console.log(err);
+    }
+
+    setUpdatingSoftware(null);
+}
     // ================= FETCH LABS =================
 
     useEffect(() => {
@@ -592,49 +669,127 @@ export default function SoftwareManagement() {
                                                 </div>
                                             ) : (
                                                 <div className="space-y-2">
-                                                    {softwareList.map((s, idx) => (
-                                                        <div
-                                                            key={s.software_id}
-                                                            className="group flex items-center justify-between px-4 py-3.5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl hover:border-violet-200 dark:hover:border-violet-800 hover:shadow-sm transition-all"
-                                                        >
-                                                            <div className="flex items-center gap-3 min-w-0">
-                                                                {/* Icon / index */}
-                                                                <div className="w-8 h-8 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center text-xs font-bold text-slate-400 dark:text-slate-500 group-hover:bg-violet-100 dark:group-hover:bg-violet-900/30 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition">
-                                                                    {String(idx + 1).padStart(2, "0")}
-                                                                </div>
+                                                   {softwareList.map((s, idx) => {
 
-                                                                <div className="min-w-0">
-                                                                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                                                        {s.name}
-                                                                    </p>
-                                                                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                                                                        {s.version && (
-                                                                            <span className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono">
-                                                                                v{s.version}
-                                                                            </span>
-                                                                        )}
-                                                                        {s.publisher && (
-                                                                            <span className="text-xs text-slate-400 dark:text-slate-500">
-                                                                                {s.publisher}
-                                                                            </span>
-                                                                        )}
-                                                                        {!s.version && !s.publisher && (
-                                                                            <span className="text-xs text-slate-300 dark:text-slate-600 italic">
-                                                                                No details
-                                                                            </span>
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
+    const isEditing = editingSoftware === s.software_id;
 
-                                                            <button
-                                                                onClick={() => deleteSoftware(s.software_id)}
-                                                                className="ml-3 shrink-0 px-3 py-1.5 text-xs font-semibold rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-200 dark:hover:border-red-800 opacity-0 group-hover:opacity-100 transition-all"
-                                                            >
-                                                                Remove
-                                                            </button>
-                                                        </div>
-                                                    ))}
+    return (
+        <div
+            key={s.software_id}
+            className="group px-4 py-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl hover:border-violet-200 dark:hover:border-violet-800 hover:shadow-sm transition-all"
+        >
+
+            {!isEditing ? (
+
+                <div className="flex items-center justify-between">
+
+                    <div className="flex items-center gap-3 min-w-0">
+
+                        {/* index */}
+                        <div className="w-8 h-8 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                            {String(idx + 1).padStart(2, "0")}
+                        </div>
+
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                {s.name}
+                            </p>
+
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+
+                                {s.version && (
+                                    <span className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono">
+                                        v{s.version}
+                                    </span>
+                                )}
+
+                                {s.publisher && (
+                                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                                        {s.publisher}
+                                    </span>
+                                )}
+
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ACTIONS */}
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
+
+                        <button
+                            onClick={() => startEditSoftware(s)}
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-violet-600 hover:border-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/20 transition"
+                        >
+                            Edit
+                        </button>
+
+                        <button
+                            onClick={() => deleteSoftware(s.software_id)}
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-200 dark:hover:border-red-800 transition-all"
+                        >
+                            Remove
+                        </button>
+
+                    </div>
+                </div>
+
+            ) : (
+
+                <div className="space-y-3">
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+                        <input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            placeholder="Software name"
+                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+                        />
+
+                        <input
+                            value={editVersion}
+                            onChange={(e) => setEditVersion(e.target.value)}
+                            placeholder="Version"
+                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+                        />
+
+                        <input
+                            value={editPublisher}
+                            onChange={(e) => setEditPublisher(e.target.value)}
+                            placeholder="Publisher"
+                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+                        />
+
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2">
+
+                        <button
+                            onClick={cancelEditSoftware}
+                            className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            onClick={() => updateSoftware(s.software_id)}
+                            disabled={updatingSoftware === s.software_id}
+                            className="px-4 py-2 text-xs font-semibold rounded-xl bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50 flex items-center gap-2"
+                        >
+                            {updatingSoftware === s.software_id && (
+                                <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            )}
+
+                            Save Changes
+                        </button>
+
+                    </div>
+
+                </div>
+            )}
+        </div>
+    );
+})}
                                                 </div>
                                             )}
                                         </div>

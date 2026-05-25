@@ -27,6 +27,12 @@ const statusConfig: Record<string, { label: string; dot: string; badge: string; 
     approved:  { label: "Approved",  dot: "bg-emerald-400", badge: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
     rejected:  { label: "Rejected",  dot: "bg-red-400",     badge: "bg-red-50 border-red-200",         text: "text-red-700"     },
     completed: { label: "Completed", dot: "bg-sky-400",     badge: "bg-sky-50 border-sky-200",         text: "text-sky-700"     },
+    cancelled: {
+    label: "Cancelled",
+    dot: "bg-slate-400",
+    badge: "bg-slate-100 border-slate-200",
+    text: "text-slate-600"
+},
 };
 
 const statusTabs = [
@@ -34,6 +40,7 @@ const statusTabs = [
     { value: "approved",  label: "Approved"  },
     { value: "completed", label: "Completed" },
     { value: "rejected",  label: "Rejected"  },
+    { value: "cancelled", label: "Cancelled" },
     { value: "",          label: "All"       },
 ];
 
@@ -128,7 +135,9 @@ export default function AdminReservations() {
     setActionLoading(null);
 }
 
-    const pendingCount = reservations.filter(r => r.status === "pending").length;
+    const pendingCount = reservations.filter(
+        r => r.status.toLowerCase() === "pending"
+    ).length;
 
     return (
         <div className="main-div flex min-h-screen bg-slate-50 dm-font">
@@ -241,7 +250,16 @@ export default function AdminReservations() {
                             </div>
                         ) : (
                             filteredReservations.map((r, i) => {
-                                const sc     = statusConfig[r.status] ?? statusConfig.pending;
+                                const normalizedStatus = r.status.toLowerCase();
+
+                                const sc =
+                                    statusConfig[normalizedStatus] ??
+                                    {
+                                        label: r.status,
+                                        dot: "bg-slate-400",
+                                        badge: "bg-slate-100 border-slate-200",
+                                        text: "text-slate-600"
+                                    };
                                 const isLast = i === reservations.length - 1;
 
                                 return (
@@ -289,7 +307,7 @@ export default function AdminReservations() {
                                         {/* Actions */}
                                         <div className="col-span-2 flex gap-2 justify-end">
 
-                                            {r.status === "pending" && (
+                                            {normalizedStatus === "pending" && (
                                                 <>
                                                     <button
                                                         onClick={() => handleApprove(r.reservation_id)}
@@ -313,7 +331,7 @@ export default function AdminReservations() {
                                             )}
 
                                             {/* Only approved (not completed) shows Start Session */}
-                                            {r.status === "approved" && (
+                                            {normalizedStatus === "approved" && (
                                                 <button
                                                     onClick={() => handleStartSession(r.reservation_id)}
                                                     disabled={actionLoading === r.reservation_id}
@@ -328,7 +346,7 @@ export default function AdminReservations() {
                                             )}
 
                                             {/* Completed / Rejected — no actions */}
-                                            {(r.status === "completed" || r.status === "rejected") && (
+                                            {(normalizedStatus === "completed" || normalizedStatus === "rejected" || normalizedStatus === "cancelled") && (
                                                 <span className="text-xs text-slate-300 dark:text-slate-600 italic">—</span>
                                             )}
 

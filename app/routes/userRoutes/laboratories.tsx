@@ -6,6 +6,7 @@ import SERVER from "../../config";
 type Lab = {
     lab_id: number;
     lab_room: string;
+    software?: Software[];
 };
 
 type Software = {
