@@ -1,4 +1,4 @@
-@import "tailwindcss" source(none);
+@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -162,7 +162,8 @@ body {
 }
 
 label{
-  @apply text-[0.80rem] uppercase tracking-wider font-medium
+  @apply text-[0.80rem] uppercase tracking-wider font-medium;
+  color: var(--secondary);
 }
 
 li{

@@ -27,7 +27,6 @@ export default function Landing() {
 
   return (
     <div className="font-['DM_Sans',sans-serif] bg-white min-h-screen overflow-x-hidden">
-
       <nav className="fixed top-0 left-0 right-0 z-50 h-[68px] flex items-center justify-between px-6 bg-white/95 backdrop-blur-md border-b border-gray-200">
 
         <Link to="/" className="flex items-center gap-2.5 no-underline">

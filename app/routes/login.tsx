@@ -52,7 +52,7 @@ export default function Login() {
         <div className="flex">
             <Side />
 
-            <div className="flex-[1.2] bg-white flex flex-col h-screen items-center">
+            <div className="bg-page flex-[1.2] bg-white flex flex-col h-screen items-center">
                 <div className="max-w-[600px] w-full pt-[3rem] px-[2rem]">
 
                     {/* close button */}
@@ -92,7 +92,7 @@ export default function Login() {
 
                         {/* ID */}
                         <div className="flex flex-col gap-1">
-                            <label>ID Number</label>
+                            <label className="text-secondary">ID Number</label>
                             <input
                                 type="number"
                                 className="log-reg-input"
@@ -104,7 +104,7 @@ export default function Login() {
 
                         {/* PASSWORD */}
                         <div className="flex flex-col gap-1">
-                            <label>Password</label>
+                            <label className="text-secondary">Password</label>
 
                             <div className="relative">
                                 <input

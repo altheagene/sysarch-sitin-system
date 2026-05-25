@@ -26,7 +26,14 @@ export default function Reservations() {
 
     const [lab, setLab] = useState<number | null>(null);
     const [timeSlot, setTimeSlot] = useState("08:00-10:00");
-    const [reservationDate, setReservationDate] = useState("");
+    const getTodayDate = () => {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const local = new Date(now.getTime() - offset * 60000);
+        return local.toISOString().split("T")[0];
+    };
+
+    const [reservationDate, setReservationDate] = useState(getTodayDate());
 
     const [labs, setLabs] = useState<Lab[]>([]);
     const [pcs, setPcs] = useState<PC[]>([]);

@@ -83,6 +83,7 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
             <NavListItem iconClass="bi bi-calendar-check" label="Reservations" name="reservations" chosen={chosen} link='/reservations' />
             <NavListItem iconClass="bi bi-pc-display" label="Laboratories" name="laboratories" chosen={chosen} link='/labManagement' />
             <NavListItem iconClass="bi bi-chat-quote" label="Testimonials" name="testimonials" chosen={chosen} link='/testimonials' />
+            <NavListItem iconClass="bi bi-bell" label="Announcements" name="announcements" chosen={chosen} link='/admin-announcements' />
           </ul>
         </div>
 

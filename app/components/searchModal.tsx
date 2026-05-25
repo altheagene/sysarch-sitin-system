@@ -154,8 +154,8 @@ export default function SearchModal({ show, close }: Props) {
                 className="bg-card border border-default rounded-[15px] p-[2rem] max-w-[500px] w-full"
                 onClick={(e) => e.stopPropagation()}
             >
-                <p className="text-xl font-semibold mb-2">Search Student</p>
-                <p className="text-sm opacity-70 mb-4">
+                <p className="text-xl font-semibold mb-2 text-primary">Search Student</p>
+                <p className="text-sm opacity-70 mb-4 text-primary">
                     Enter Student ID Number
                 </p>
 
@@ -189,7 +189,7 @@ export default function SearchModal({ show, close }: Props) {
                 {/* RESULT */}
                 {result && (
                     <div className="border-t border-[#E5E7EB] pt-4">
-                        <p className="text-sm font-semibold mb-3 text-gray-500">
+                        <p className="text-sm font-semibold mb-3 TEXT-PRIMARY">
                             Student Information
                         </p>
 
@@ -197,7 +197,7 @@ export default function SearchModal({ show, close }: Props) {
 
                             {/* INFO */}
                             <div className="flex items-center gap-4">
-                                <div className="h-[60px] w-[60px] rounded-full overflow-hidden bg-[#2D1B69]">
+                                <div className="h-[60px] w-[60px] rounded-full overflow-hidden bg-[#2D1B69] text-primary">
                                     {result.photo_path ? (
                                         <img
                                             src={`http://127.0.0.1:5000/static/${result.photo_path}`}
@@ -210,7 +210,7 @@ export default function SearchModal({ show, close }: Props) {
                                     )}
                                 </div>
 
-                                <div>
+                                <div className='text-primary'>
                                     <p className="font-semibold text-lg">
                                         {result.first_name} {result.last_name}
                                     </p>

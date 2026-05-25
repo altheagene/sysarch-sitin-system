@@ -13,6 +13,8 @@ export default function UserUI() {
   const [showAllRules, setShowAllRules] = useState(false);
   const [testimonial, setTestimonial] = useState("");
   const [submittingTestimonial, setSubmittingTestimonial] = useState(false);
+  const [showRedeem, setShowRedeem] = useState(false);
+  const [redeeming, setRedeeming] = useState(false);
 
   async function submitTestimonial() {
     if (!testimonial.trim()) return;
@@ -171,6 +173,8 @@ export default function UserUI() {
                       {userInfo?.sessions ?? "—"} sessions left
                     </span>
                   </div>
+                      
+                  
                 </div>
 
                 {/* Name */}
@@ -216,7 +220,27 @@ export default function UserUI() {
                     </div>
                   </div>
                 </div>
+                <div className="flex mt-6 items-center justify-between bg-surface border border-default rounded-xl px-3 py-2 mb-4">
+                    <div>
+                      <p className="text-[0.65rem] text-secondary uppercase font-semibold">
+                        Points Balance
+                      </p>
+                      <p className="text-sm font-bold text-primary">
+                        {userInfo?.points ?? 0}
+                      </p>
+                    </div>
+
+                    <span className="bi bi-stars text-[#6B46C1]" />
+                  </div>
+                    <button
+  onClick={() => setShowRedeem(true)}
+  className="w-full py-2 rounded-lg text-sm font-semibold
+  bg-[#6B46C1] text-white hover:bg-[#5B3BB3] transition"
+>
+  Convert / Redeem Points
+</button>
               </div>
+              
             </div>
 
             {/* Right column: Quick Actions + Announcements */}
@@ -375,7 +399,72 @@ export default function UserUI() {
 
         </div>
       </div>
+      {showRedeem && (
+  <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div className="bg-white w-[380px] rounded-2xl shadow-lg p-6 relative">
 
+      <button
+        onClick={() => setShowRedeem(false)}
+        className="absolute top-3 right-3 text-gray-500 hover:text-black"
+      >
+        ✕
+      </button>
+
+      <h2 className="text-lg font-semibold mb-1">Convert Points</h2>
+
+      <p className="text-sm text-gray-600 mb-4">
+        100 points = +1 session
+      </p>
+
+      <p className="text-sm mb-4">
+        Current Points:{" "}
+        <span className="font-bold">{userInfo?.points ?? 0}</span>
+      </p>
+
+      <button
+        disabled={redeeming || (userInfo?.points ?? 0) < 100}
+        onClick={async () => {
+          setRedeeming(true);
+
+          try {
+            const res = await fetch(
+              `${SERVER}/api/students/${userInfo.id_num}/redeem-points`,
+              {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ points: 100 }),
+              }
+            );
+
+            const data = await res.json();
+
+            if (data.success) {
+              alert("Converted successfully!");
+              setShowRedeem(false);
+
+              // update UI instantly
+              setUserInfo((prev: any) => ({
+                ...prev,
+                points: data.points,
+                sessions: data.sessions
+              }));
+            } else {
+              alert(data.message);
+            }
+          } catch (err) {
+            console.log(err);
+          }
+
+          setRedeeming(false);
+        }}
+        className="w-full py-2 rounded-lg bg-violet-600 text-white font-semibold hover:bg-violet-700 disabled:opacity-50"
+      >
+        Convert 100 Points
+      </button>
+    </div>
+  </div>
+)}
       {/* TESTIMONIAL MODAL */}
       {showTestimonialModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 ">
@@ -414,6 +503,7 @@ export default function UserUI() {
           </div>
         </div>
       )}
+      
     </div>
   );
 }

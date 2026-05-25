@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import AdminNavbar from "~/components/adminNavbar";
-import Header from "~/components/userHeader";
 import SERVER from "../../config";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SearchModal from "~/components/searchModal";
@@ -24,28 +23,38 @@ type Lab = {
 };
 
 const statusConfig: Record<string, { label: string; dot: string; badge: string; text: string }> = {
-    pending:  { label: "Pending",  dot: "bg-amber-400",  badge: "bg-amber-50 border-amber-200",  text: "text-amber-700" },
-    approved: { label: "Approved", dot: "bg-emerald-400", badge: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
-    rejected: { label: "Rejected", dot: "bg-red-400",    badge: "bg-red-50 border-red-200",    text: "text-red-700" },
+    pending:   { label: "Pending",   dot: "bg-amber-400",   badge: "bg-amber-50 border-amber-200",     text: "text-amber-700"   },
+    approved:  { label: "Approved",  dot: "bg-emerald-400", badge: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
+    rejected:  { label: "Rejected",  dot: "bg-red-400",     badge: "bg-red-50 border-red-200",         text: "text-red-700"     },
+    completed: { label: "Completed", dot: "bg-sky-400",     badge: "bg-sky-50 border-sky-200",         text: "text-sky-700"     },
 };
 
+const statusTabs = [
+    { value: "pending",   label: "Pending"   },
+    { value: "approved",  label: "Approved"  },
+    { value: "completed", label: "Completed" },
+    { value: "rejected",  label: "Rejected"  },
+    { value: "",          label: "All"       },
+];
+
 export default function AdminReservations() {
-     const [showModal, setShowModal] = useState(false);
-    const [reservations, setReservations] = useState<Reservation[]>([]);
-    const [labs, setLabs] = useState<Lab[]>([]);
-    const [selectedLab, setSelectedLab] = useState<string>("");
+    const [showModal, setShowModal]         = useState(false);
+    const [reservations, setReservations]   = useState<Reservation[]>([]);
+    const [labs, setLabs]                   = useState<Lab[]>([]);
+    const [selectedLab, setSelectedLab]     = useState<string>("");
     const [selectedStatus, setSelectedStatus] = useState("pending");
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading]             = useState(true);
     const [actionLoading, setActionLoading] = useState<number | null>(null);
 
-    console.log(reservations)
-
+    // ── fetch with filters sent to backend ──────────────────────────────
     async function fetchReservations() {
         setLoading(true);
         try {
-            let url = `${SERVER}/api/admin/reservations`;
-           
-            const res = await fetch(url, { credentials: "include" });
+            const params = new URLSearchParams();
+            if (selectedStatus) params.set("status", selectedStatus);
+            if (selectedLab)    params.set("lab_id", selectedLab);
+
+            const res  = await fetch(`${SERVER}/api/admin/reservations?${params}`, { credentials: "include" });
             const data = await res.json();
             if (data.success) setReservations(data.reservations);
         } finally {
@@ -54,7 +63,7 @@ export default function AdminReservations() {
     }
 
     async function fetchLabs() {
-        const res = await fetch(`${SERVER}/api/laboratories`);
+        const res  = await fetch(`${SERVER}/api/laboratories`);
         const data = await res.json();
         setLabs(data);
     }
@@ -62,9 +71,10 @@ export default function AdminReservations() {
     useEffect(() => { fetchLabs(); }, []);
     useEffect(() => { fetchReservations(); }, [selectedLab, selectedStatus]);
 
+    // ── actions ──────────────────────────────────────────────────────────
     async function handleApprove(id: number) {
         setActionLoading(id);
-        const res = await fetch(`${SERVER}/api/admin/reservations/${id}/approve`, { method: "POST", credentials: "include" });
+        const res  = await fetch(`${SERVER}/api/admin/reservations/${id}/approve`, { method: "POST", credentials: "include" });
         const data = await res.json();
         if (data.success) fetchReservations();
         setActionLoading(null);
@@ -72,39 +82,38 @@ export default function AdminReservations() {
 
     async function handleReject(id: number) {
         setActionLoading(id);
-        const res = await fetch(`${SERVER}/api/admin/reservations/${id}/reject`, { method: "POST", credentials: "include" });
+        const res  = await fetch(`${SERVER}/api/admin/reservations/${id}/reject`, { method: "POST", credentials: "include" });
         const data = await res.json();
         if (data.success) fetchReservations();
         setActionLoading(null);
     }
 
-    async function handleStartSession(id: number) {
+  async function handleStartSession(id: number) {
+    setActionLoading(id);
 
-        setActionLoading(id);
-
-        const res = await fetch(
-            `${SERVER}/api/admin/reservations/${id}/start-session`,
-            {
-                method: "POST",
-                credentials: "include"
-            }
-        );
-
-        const data = await res.json();
-
-        if (data.success) {
-            fetchReservations();
+    const res = await fetch(
+        `${SERVER}/api/admin/reservations/${id}/start-session`,
+        {
+            method: "POST",
+            credentials: "include"
         }
+    );
 
-        setActionLoading(null);
+    const data = await res.json();
+
+    if (data.success) {
+        // 🔥 force immediate UI update (no waiting for filter reload bugs)
+        setReservations(prev =>
+            prev.map(r =>
+                r.reservation_id === id
+                    ? { ...r, status: "completed" }
+                    : r
+            )
+        );
+    }
+
+    setActionLoading(null);
 }
-
-    const statusTabs = [
-        { value: "pending", label: "Pending" },
-        { value: "approved", label: "Approved" },
-        { value: "rejected", label: "Rejected" },
-        { value: "", label: "All" },
-    ];
 
     const pendingCount = reservations.filter(r => r.status === "pending").length;
 
@@ -112,13 +121,13 @@ export default function AdminReservations() {
         <div className="main-div flex min-h-screen bg-slate-50 dm-font">
             <AdminNavbar chosen="reservations" />
             {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
-            
+
             <div className="main-div flex flex-col overflow-hidden">
                 <AdminSearchBar openModal={() => setShowModal(true)} />
 
                 <main className="bg-page flex-1 p-6 overflow-auto">
 
-                    {/* Page title row */}
+                    {/* Page title */}
                     <div className="flex items-center justify-between mb-6">
                         <div>
                             <h1 className="text-xl font-bold text-primary tracking-tight">Reservations</h1>
@@ -132,19 +141,19 @@ export default function AdminReservations() {
                         )}
                     </div>
 
-                    {/* Filter card */}
+                    {/* Filters */}
                     <div className="bg-card border border-default rounded-2xl p-4 mb-5 shadow-sm">
                         <div className="flex flex-wrap gap-4 items-center justify-between">
 
                             {/* Status tabs */}
-                            <div className="flex gap-1 bg-card border border-default p-1 rounded-xl">
+                            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
                                 {statusTabs.map(tab => (
                                     <button
                                         key={tab.value}
                                         onClick={() => setSelectedStatus(tab.value)}
                                         className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${
                                             selectedStatus === tab.value
-                                                ? "bg-surface text-primary shadow"
+                                                ? "bg-white dark:bg-slate-900 text-primary shadow"
                                                 : "text-slate-500 hover:text-primary"
                                         }`}
                                     >
@@ -156,10 +165,10 @@ export default function AdminReservations() {
                             {/* Lab filter */}
                             <div className="flex items-center gap-2">
                                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Lab</span>
-                                <div className="flex gap-1.5">
+                                <div className="flex gap-1.5 flex-wrap">
                                     <button
                                         onClick={() => setSelectedLab("")}
-                                        className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all duration-150 ${
+                                        className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${
                                             selectedLab === ""
                                                 ? "bg-slate-800 text-white border-slate-800"
                                                 : "bg-white text-secondary border-slate-200 hover:border-slate-300"
@@ -171,7 +180,7 @@ export default function AdminReservations() {
                                         <button
                                             key={lab.lab_id}
                                             onClick={() => setSelectedLab(String(lab.lab_id))}
-                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all duration-150 ${
+                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${
                                                 selectedLab === String(lab.lab_id)
                                                     ? "bg-violet-700 text-white border-violet-700"
                                                     : "bg-white text-secondary border-slate-200 hover:border-slate-300"
@@ -188,7 +197,6 @@ export default function AdminReservations() {
                     {/* Table */}
                     <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
 
-                        {/* Table header */}
                         <div className="grid grid-cols-12 px-6 py-3 bg-surface border-b border-default text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             <div className="col-span-2">Student</div>
                             <div className="col-span-1">Lab</div>
@@ -199,7 +207,6 @@ export default function AdminReservations() {
                             <div className="col-span-2 text-right">Actions</div>
                         </div>
 
-                        {/* States */}
                         {loading ? (
                             <div className="flex flex-col items-center justify-center py-20 gap-3">
                                 <div className="w-8 h-8 border-2 border-violet-600 border-t-transparent rounded-full animate-spin" />
@@ -213,27 +220,22 @@ export default function AdminReservations() {
                             </div>
                         ) : (
                             reservations.map((r, i) => {
-                                const sc = statusConfig[r.status] ?? statusConfig.pending;
+                                const sc     = statusConfig[r.status] ?? statusConfig.pending;
                                 const isLast = i === reservations.length - 1;
 
-                                if(r.status === selectedStatus || selectedStatus == ''){
-
-                                
                                 return (
                                     <div
                                         key={r.reservation_id}
                                         className={`grid grid-cols-12 px-6 py-4 items-center hover-surface transition-colors duration-100 ${!isLast ? "border-b border-default" : ""}`}
                                     >
                                         {/* Student */}
-                                        <div className="col-span-2">
-                                            <div className="flex items-center gap-2.5">
-                                                <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center shrink-0">
-                                                    {(r.student_name || `U${r.account_id}`).charAt(0).toUpperCase()}
-                                                </div>
-                                                <span className="text-sm font-medium text-primary truncate">
-                                                    {r.student_name || `User #${r.account_id}`}
-                                                </span>
+                                        <div className="col-span-2 flex items-center gap-2.5">
+                                            <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                                {(r.student_name || `U${r.account_id}`).charAt(0).toUpperCase()}
                                             </div>
+                                            <span className="text-sm font-medium text-primary truncate">
+                                                {r.student_name || `User #${r.account_id}`}
+                                            </span>
                                         </div>
 
                                         {/* Lab */}
@@ -265,59 +267,62 @@ export default function AdminReservations() {
                                         {/* Actions */}
                                         <div className="col-span-2 flex gap-2 justify-end">
 
-                                            {/* PENDING ACTIONS */}
                                             {r.status === "pending" && (
                                                 <>
                                                     <button
                                                         onClick={() => handleApprove(r.reservation_id)}
                                                         disabled={actionLoading === r.reservation_id}
-                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors duration-150"
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition"
                                                     >
-                                                        {actionLoading === r.reservation_id ? (
-                                                            <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
-                                                        ) : "✓"}
-
+                                                        {actionLoading === r.reservation_id
+                                                            ? <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
+                                                            : "✓"
+                                                        }
                                                         Approve
                                                     </button>
-
                                                     <button
                                                         onClick={() => handleReject(r.reservation_id)}
                                                         disabled={actionLoading === r.reservation_id}
-                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-red-50 border border-slate-200 hover:border-red-300 text-secondary hover:text-red-600 text-xs font-semibold rounded-lg transition-colors duration-150"
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-red-50 border border-slate-200 hover:border-red-300 text-secondary hover:text-red-600 text-xs font-semibold rounded-lg transition"
                                                     >
                                                         ✕ Reject
                                                     </button>
                                                 </>
                                             )}
 
-                                            {/* APPROVED ACTION */}
+                                            {/* Only approved (not completed) shows Start Session */}
                                             {r.status === "approved" && (
                                                 <button
                                                     onClick={() => handleStartSession(r.reservation_id)}
                                                     disabled={actionLoading === r.reservation_id}
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-sky-100 hover:bg-sky-200 disabled:opacity-50 text-sky-700 text-xs font-semibold rounded-lg transition-colors duration-150"                                                >
-                                                    {actionLoading === r.reservation_id ? (
-                                                        <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
-                                                    ) : "▶"}
-
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-sky-100 hover:bg-sky-200 disabled:opacity-50 text-sky-700 text-xs font-semibold rounded-lg transition"
+                                                >
+                                                    {actionLoading === r.reservation_id
+                                                        ? <span className="w-3 h-3 border border-sky-700 border-t-transparent rounded-full animate-spin" />
+                                                        : "▶"
+                                                    }
                                                     Start Session
                                                 </button>
+                                            )}
+
+                                            {/* Completed / Rejected — no actions */}
+                                            {(r.status === "completed" || r.status === "rejected") && (
+                                                <span className="text-xs text-slate-300 dark:text-slate-600 italic">—</span>
                                             )}
 
                                         </div>
                                     </div>
                                 );
-                            }
                             })
                         )}
                     </div>
 
-                    {/* Footer count */}
                     {!loading && reservations.length > 0 && (
                         <p className="text-xs text-slate-400 mt-3 text-right">
                             Showing {reservations.length} reservation{reservations.length !== 1 ? "s" : ""}
                         </p>
                     )}
+
                 </main>
             </div>
         </div>

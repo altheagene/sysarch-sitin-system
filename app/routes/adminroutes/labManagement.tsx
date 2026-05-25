@@ -344,7 +344,7 @@ export default function SoftwareManagement() {
                                                 : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                         }`}
                                     >
-                                        🖥️ PC Management
+                                         PC Management
                                     </button>
 
                                     <button
@@ -355,7 +355,7 @@ export default function SoftwareManagement() {
                                                 : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                         }`}
                                     >
-                                        📦 Software
+                                         Software
                                     </button>
                                 </div>
                             </div>
@@ -507,82 +507,166 @@ export default function SoftwareManagement() {
                             {/* ================= SOFTWARE TAB ================= */}
                             {activeTab === "software" && (
                                 <div className="p-5">
+                                    <div className="flex flex-col lg:flex-row gap-6">
 
-                                    {/* ADD SOFTWARE FORM */}
-                                    <div className="mb-6 space-y-3 max-w-md">
-                                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                                            Add Software
-                                        </p>
+                                        {/* LEFT — ADD SOFTWARE FORM */}
+                                        <div className="lg:w-72 shrink-0">
+                                            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4 sticky top-4">
 
-                                        <input
-                                            placeholder="Software name"
-                                            value={name}
-                                            onChange={e => setName(e.target.value)}
-                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-3 py-2 text-sm"
-                                        />
-
-                                        <input
-                                            placeholder="Version"
-                                            value={version}
-                                            onChange={e => setVersion(e.target.value)}
-                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-3 py-2 text-sm"
-                                        />
-
-                                        <input
-                                            placeholder="Publisher"
-                                            value={publisher}
-                                            onChange={e => setPublisher(e.target.value)}
-                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-3 py-2 text-sm"
-                                        />
-
-                                        <button
-                                            onClick={addSoftware}
-                                            disabled={adding}
-                                            className="w-full bg-violet-700 hover:bg-violet-800 text-white py-2 rounded-lg text-sm font-semibold transition"
-                                        >
-                                            {adding ? "Adding..." : "Add Software"}
-                                        </button>
-                                    </div>
-
-                                    {/* SOFTWARE LIST */}
-                                    <div className="border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
-                                        {softwareList.length === 0 ? (
-                                            <div className="flex flex-col items-center justify-center py-16 gap-2">
-                                                <div className="text-3xl">📦</div>
-                                                <p className="text-sm text-slate-500 dark:text-slate-400">
-                                                    No software added yet
-                                                </p>
-                                            </div>
-                                        ) : (
-                                            softwareList.map(s => (
-                                                <div
-                                                    key={s.software_id}
-                                                    className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
-                                                >
+                                                {/* Form header */}
+                                                <div className="flex items-center gap-2.5 pb-1">
+                                                    <div className="w-7 h-7 bg-violet-100 dark:bg-violet-900/40 rounded-lg flex items-center justify-center text-base">
+                                                        📦
+                                                    </div>
                                                     <div>
-                                                        <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                                                            {s.name}
+                                                        <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-none">
+                                                            Add Software
                                                         </p>
-
-                                                        <p className="text-xs text-slate-400 dark:text-slate-500">
-                                                            {s.version ? `v${s.version}` : "No version"}
-                                                            {s.publisher ? ` · ${s.publisher}` : ""}
+                                                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                                                            Install to {selectedLabName}
                                                         </p>
                                                     </div>
-
-                                                    <button
-                                                        onClick={() => deleteSoftware(s.software_id)}
-                                                        className="text-red-500 hover:text-red-700 text-sm font-medium"
-                                                    >
-                                                        Delete
-                                                    </button>
                                                 </div>
-                                            ))
-                                        )}
+
+                                                <div className="h-px bg-slate-200 dark:bg-slate-700" />
+
+                                                {/* Fields */}
+                                                <div className="space-y-3">
+                                                    <div className="space-y-1">
+                                                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                            Name <span className="text-violet-500">*</span>
+                                                        </label>
+                                                        <input
+                                                            placeholder="e.g. Visual Studio Code"
+                                                            value={name}
+                                                            onChange={e => setName(e.target.value)}
+                                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent placeholder:text-slate-300 dark:placeholder:text-slate-600 transition"
+                                                        />
+                                                    </div>
+
+                                                    <div className="space-y-1">
+                                                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                            Version
+                                                        </label>
+                                                        <input
+                                                            placeholder="e.g. 1.85.0"
+                                                            value={version}
+                                                            onChange={e => setVersion(e.target.value)}
+                                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent placeholder:text-slate-300 dark:placeholder:text-slate-600 transition"
+                                                        />
+                                                    </div>
+
+                                                    <div className="space-y-1">
+                                                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                            Publisher
+                                                        </label>
+                                                        <input
+                                                            placeholder="e.g. Microsoft"
+                                                            value={publisher}
+                                                            onChange={e => setPublisher(e.target.value)}
+                                                            className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent placeholder:text-slate-300 dark:placeholder:text-slate-600 transition"
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <button
+                                                    onClick={addSoftware}
+                                                    disabled={adding || !name.trim()}
+                                                    className="w-full bg-violet-700 hover:bg-violet-800 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"
+                                                >
+                                                    {adding ? (
+                                                        <>
+                                                            <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                                            Adding...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <span className="text-base leading-none">+</span>
+                                                            Add Software
+                                                        </>
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* RIGHT — SOFTWARE LIST */}
+                                        <div className="flex-1 min-w-0">
+
+                                            {/* List header */}
+                                            <div className="flex items-center justify-between mb-3">
+                                                <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                    Installed Software
+                                                </p>
+                                                {softwareList.length > 0 && (
+                                                    <span className="text-xs bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 font-semibold px-2.5 py-0.5 rounded-full">
+                                                        {softwareList.length} total
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            {softwareList.length === 0 ? (
+                                                <div className="flex flex-col items-center justify-center py-20 gap-3 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
+                                                    <div className="text-4xl">📦</div>
+                                                    <div className="text-center">
+                                                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                                                            No software yet
+                                                        </p>
+                                                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                                                            Add software using the form
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {softwareList.map((s, idx) => (
+                                                        <div
+                                                            key={s.software_id}
+                                                            className="group flex items-center justify-between px-4 py-3.5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl hover:border-violet-200 dark:hover:border-violet-800 hover:shadow-sm transition-all"
+                                                        >
+                                                            <div className="flex items-center gap-3 min-w-0">
+                                                                {/* Icon / index */}
+                                                                <div className="w-8 h-8 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center text-xs font-bold text-slate-400 dark:text-slate-500 group-hover:bg-violet-100 dark:group-hover:bg-violet-900/30 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition">
+                                                                    {String(idx + 1).padStart(2, "0")}
+                                                                </div>
+
+                                                                <div className="min-w-0">
+                                                                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                                                        {s.name}
+                                                                    </p>
+                                                                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                                                        {s.version && (
+                                                                            <span className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono">
+                                                                                v{s.version}
+                                                                            </span>
+                                                                        )}
+                                                                        {s.publisher && (
+                                                                            <span className="text-xs text-slate-400 dark:text-slate-500">
+                                                                                {s.publisher}
+                                                                            </span>
+                                                                        )}
+                                                                        {!s.version && !s.publisher && (
+                                                                            <span className="text-xs text-slate-300 dark:text-slate-600 italic">
+                                                                                No details
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <button
+                                                                onClick={() => deleteSoftware(s.software_id)}
+                                                                className="ml-3 shrink-0 px-3 py-1.5 text-xs font-semibold rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-200 dark:hover:border-red-800 opacity-0 group-hover:opacity-100 transition-all"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             )}
-
                         </div>
                     )}
 

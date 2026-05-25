@@ -103,7 +103,14 @@ export default function CurrentSitIn() {
                                 {activeCount} active session{activeCount !== 1 ? "s" : ""}
                             </div>
                         )}
-                    </div>
+                            <button
+                            onClick={() => setShowModal(true)}
+className="flex items-center gap-2 px-4 py-2.5 bg-violet-100 text-violet-700 hover:bg-violet-200 text-sm font-semibold rounded-xl transition"                  >
+                            
+                            <span className="bi bi-plus-lg" />
+                            Log Sit-In
+                            </button>
+                        </div>
 
                     {/* Search Bar */}
                     <div className="mb-5">
@@ -125,7 +132,7 @@ export default function CurrentSitIn() {
                     {/* Table Card */}
                     <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
                         {/* Table Header with Rows Per Page */}
-                        <div className="flex justify-between items-center px-6 py-3 bg-card border-b border-default">
+                        {/* <div className="flex justify-between items-center px-6 py-3 bg-card border-b border-default">
                             <p className="text-sm font-semibold text-secondary">Active Sessions</p>
                             <div className="flex items-center gap-2 text-sm ">
                                 <label className="text-slate-500">Rows per page:</label>
@@ -139,7 +146,7 @@ export default function CurrentSitIn() {
                                     <option value={50}>50</option>
                                 </select>
                             </div>
-                        </div>
+                        </div> */}
 
                         {/* Table */}
                         <div className="overflow-x-auto">

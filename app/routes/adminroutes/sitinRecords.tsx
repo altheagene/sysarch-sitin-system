@@ -9,6 +9,9 @@ export default function AllSitInRecords() {
     const [records, setRecords] = useState<any[]>([]);
     const [showModal , setShowModal] = useState(false);
     const [selectedFeedback, setSelectedFeedback] = useState<any>(null);
+    const [selectedStudent, setSelectedStudent] = useState<any>(null);
+    const [addingPoints, setAddingPoints] = useState(false);
+    const pointOptions = [5, 10, 15, 20, 50];
     useEffect(() => {
         fetch(`${SERVER}/api/getsitinrecords`,
             {
@@ -26,6 +29,63 @@ export default function AllSitInRecords() {
     }, []);
 
     console.log(selectedFeedback)
+
+    async function handleAddPoints(points: number) {
+        if (!selectedStudent) return;
+
+        setAddingPoints(true);
+
+        try {
+            const res = await fetch(
+                `${SERVER}/api/students/${selectedStudent.id_num}/add-points`,
+                {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({ points: points, sit_in_id: selectedStudent.sit_in_id }),
+                }
+            );
+
+            const data = await res.json();
+
+            if (data.success) {
+                alert(`+${points} points added to ${selectedStudent.first_name}`);
+                setSelectedStudent(null);
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            console.log(err);
+        }
+
+        setAddingPoints(false);
+    }
+
+    async function handleDeleteRecord(sit_in_id: number) {
+        const confirmDelete = window.confirm(
+            "⚠️ Are you sure you want to delete this sit-in record?\nThis action cannot be undone."
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            const res = await fetch(`${SERVER}/api/deletesitin/${sit_in_id}`, {
+                method: "DELETE",
+                credentials: "include",
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                setRecords(prev => prev.filter(r => r.sit_in_id !== sit_in_id));
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Failed to delete record");
+        }
+    }
 
     return (
         <div className="main-div dm-font">
@@ -75,7 +135,7 @@ export default function AllSitInRecords() {
                                     </td>
                                 </tr>
                                 ) : (
-                                records.map((rec) => (
+                                records.map((rec) =>  (
                                     <tr
                                     key={rec.sit_in_id}
                                     className="hover-surface transition border-b border-default"
@@ -136,6 +196,27 @@ export default function AllSitInRecords() {
                                         <span className="bi bi-eye" />
                                         View
                                         </button>
+                                            {rec.POINTS_GIVEN !== 1  && (
+                                                
+                                                <button
+                                                
+                                                
+                                                    onClick={() => setSelectedStudent(rec)}
+                                                    className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
+                                                    bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                                                >
+                                                    <span className="bi bi-plus-circle" />
+                                                    Add Points
+                                                </button>
+                                            )}
+                                        <button
+    onClick={() => handleDeleteRecord(rec.sit_in_id)}
+    className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
+    bg-red-50 text-red-700 hover:bg-red-100 transition"
+>
+    <span className="bi bi-trash" />
+    Delete
+</button>
                                     </td>
 
                                     </tr>
@@ -349,6 +430,46 @@ export default function AllSitInRecords() {
                     )}
                 </div>
             </div>
+            {selectedStudent && (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="bg-white w-[420px] rounded-2xl shadow-lg p-6 relative">
+
+            {/* close */}
+            <button
+                onClick={() => setSelectedStudent(null)}
+                className="absolute top-3 right-3 text-gray-500 hover:text-black"
+            >
+                ✕
+            </button>
+
+            <h2 className="text-lg font-semibold mb-1">Give Points</h2>
+            <p className="text-xs text-gray-500 mb-4">
+                {selectedStudent.first_name} {selectedStudent.last_name}
+            </p>
+
+            <div className="grid grid-cols-3 gap-2">
+                {pointOptions.map((p) => (
+                    <button
+                        key={p}
+                        onClick={() => handleAddPoints(p)}
+                        disabled={addingPoints}
+                        className="px-3 py-2 rounded-lg text-sm font-semibold
+                        bg-violet-50 text-violet-700 hover:bg-violet-100 transition disabled:opacity-50"
+                    >
+                        +{p}
+                    </button>
+                ))}
+            </div>
+
+            <button
+                onClick={() => setSelectedStudent(null)}
+                className="mt-4 w-full px-3 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50"
+            >
+                Cancel
+            </button>
+        </div>
+    </div>
+)}
         </div>
     );
 }

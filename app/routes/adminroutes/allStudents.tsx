@@ -14,6 +14,7 @@ type Student = {
   sessions?: number;
   email: string;
   password?: string;
+  points?: number;
 };
 
 const EMPTY_STUDENT: Student & { sessions: number } = {
@@ -22,12 +23,16 @@ const EMPTY_STUDENT: Student & { sessions: number } = {
   middle_name: "",
   last_name: "",
   course: "",
-  level: 1,
+  level: "",
   sessions: 0,
   email: "",
   password: "",
+  points: 0
 };
 
+const COURSES = ["BSIT", "BSCS"];
+
+const YEAR_LEVELS = [1, 2, 3, 4];
 // ================= MODAL BASE =================
 
 function Modal({
@@ -321,27 +326,36 @@ function AddStudentModal({
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Course">
-            <input
+            <select
               className={inputCls}
               value={form.course}
               onChange={(e) => set("course", e.target.value)}
-              placeholder="BSCS"
-            />
-          </Field>
-
-          <Field label="Year Level">
-            <select
-              className={inputCls}
-              value={form.level}
-              onChange={(e) => set("level", Number(e.target.value))}
             >
-              {[1, 2, 3, 4].map((y) => (
-                <option key={y} value={y}>
-                  Year {y}
+              <option value="">Select Course</option>
+
+              {COURSES.map((course) => (
+                <option key={course} value={course}>
+                  {course}
                 </option>
               ))}
             </select>
           </Field>
+
+         <Field label="Year Level">
+          <select
+            className={inputCls}
+            value={form.level}
+            onChange={(e) => set("level", Number(e.target.value))}
+          >
+            <option value="">Select Year</option>
+
+            {YEAR_LEVELS.map((y) => (
+              <option key={y} value={y}>
+                Year {y}
+              </option>
+            ))}
+          </select>
+        </Field>
         </div>
 
         <Field label="Sessions">
@@ -513,20 +527,25 @@ function EditStudentModal({
             {/* COURSE + YEAR */}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Course">
-                <input
+                <select
                   className={inputCls}
                   value={form.course}
                   onChange={(e) => set("course", e.target.value)}
-                />
+                >
+                  {COURSES.map((course) => (
+                    <option key={course} value={course}>
+                      {course}
+                    </option>
+                  ))}
+                </select>
               </Field>
-
               <Field label="Year Level">
                 <select
                   className={inputCls}
                   value={form.level}
                   onChange={(e) => set("level", Number(e.target.value))}
                 >
-                  {[1, 2, 3, 4].map((y) => (
+                  {YEAR_LEVELS.map((y) => (
                     <option key={y} value={y}>
                       Year {y}
                     </option>
@@ -689,6 +708,7 @@ export default function AllStudents() {
   const [editStudent, setEditStudent] = useState<Student | null>(null);
   const [deleteStudent, setDeleteStudent] = useState<Student | null>(null);
   const [viewStudent, setViewStudent] = useState<Student | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     fetch(`${SERVER}/api/getstudents`, { method: "GET", credentials: "include" })
@@ -706,6 +726,39 @@ export default function AllStudents() {
       s.email.toLowerCase().includes(q)
     );
   });
+
+  async function handleResetSessions() {
+    const confirmReset = window.confirm(
+      "Are you sure you want to reset ALL student sessions to 30?\nThis action cannot be undone."
+    );
+
+    if (!confirmReset) return;
+
+    setResetting(true);
+
+    try {
+      const res = await fetch(`${SERVER}/api/students/reset-sessions`, {
+        method: "PUT",
+        credentials: "include",
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        alert("All sessions reset to 30");
+        // refresh table
+        setStudents((prev) =>
+          prev ? prev.map((s) => ({ ...s, sessions: 30 })) : prev
+        );
+      } else {
+        alert(data.message);
+      }
+    } catch (err) {
+      console.log(err);
+    }
+
+    setResetting(false);
+  }
 
   function handleAdd(s: Student) {
     setStudents((prev) => (prev ? [...prev, s] : [s]))
@@ -747,13 +800,22 @@ export default function AllStudents() {
                 {students ? `${students.length} total students` : "Loading..."}
               </p>
             </div>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold rounded-xl transition"
-            >
-              <span className="bi bi-plus-lg" />
-              Add Student
-            </button>
+            <div className="flex items-center gap-3">
+               <button
+                  onClick={() => setShowAddModal(true)}
+className="flex items-center gap-2 px-4 py-2.5 bg-violet-100 text-violet-700 hover:bg-violet-200 text-sm font-semibold rounded-xl transition"                  >
+                    <span className="bi bi-plus-lg" />
+                    Add Student
+                  </button>
+                  <button
+                  onClick={handleResetSessions}
+                  disabled={resetting}
+className="flex items-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 hover:bg-red-100 text-sm font-semibold rounded-xl transition disabled:opacity-50"                >
+                  <span className="bi bi-arrow-counterclockwise" />
+                  {resetting ? "Resetting..." : "Reset Sessions"}
+                </button>
+            </div>
+           
           </div>
 
           {/* Search bar */}
@@ -794,6 +856,9 @@ export default function AllStudents() {
                   </th>
                   <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Sessions
+                  </th>
+                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
+                    Points
                   </th>
                   <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
                     Email
@@ -857,7 +922,15 @@ export default function AllStudents() {
                           <span className="text-sm text-primary">{stud.sessions ?? 0}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-sm text-tertiary">{stud.email}</td>
+                      <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`w-2 h-2 rounded-full ${(stud.points ?? 0) > 50 ? "bg-green-400" : "bg-amber-400"}`} />
+                        <span className="text-sm text-primary">
+                          {stud.points ?? 0}
+                        </span>
+                      </div>
+                    </td>
+                      <td className="px-5 py-3.5 text-sm text-secondary">{stud.email}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-1 justify-end">
                             <button
