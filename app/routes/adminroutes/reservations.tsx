@@ -45,6 +45,7 @@ export default function AdminReservations() {
     const [selectedStatus, setSelectedStatus] = useState("pending");
     const [loading, setLoading]             = useState(true);
     const [actionLoading, setActionLoading] = useState<number | null>(null);
+    const [search, setSearch] = useState("");
 
     // ── fetch with filters sent to backend ──────────────────────────────
     async function fetchReservations() {
@@ -67,6 +68,18 @@ export default function AdminReservations() {
         const data = await res.json();
         setLabs(data);
     }
+
+    const filteredReservations = reservations.filter(r => {
+        const keyword = search.toLowerCase();
+
+        return (
+            r.student_name?.toLowerCase().includes(keyword) ||
+            String(r.account_id).includes(keyword) ||
+            r.lab_room?.toLowerCase().includes(keyword) ||
+            String(r.pc_num).includes(keyword) ||
+            r.reason.toLowerCase().includes(keyword)
+        );
+    });
 
     useEffect(() => { fetchLabs(); }, []);
     useEffect(() => { fetchReservations(); }, [selectedLab, selectedStatus]);
@@ -139,6 +152,14 @@ export default function AdminReservations() {
                                 {pendingCount} awaiting review
                             </div>
                         )}
+                    </div>
+                    <div className="mb-4 flex items-center justify-between">
+                        <input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search student, lab, PC, reason..."
+                            className="w-full max-w-md px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                        />
                     </div>
 
                     {/* Filters */}
@@ -214,12 +235,12 @@ export default function AdminReservations() {
                             </div>
                         ) : reservations.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-20 gap-2">
-                                <div className="text-4xl">📭</div>
+                                <div className="text-4xl"></div>
                                 <p className="text-sm font-medium text-secondary">No reservations found</p>
                                 <p className="text-xs text-slate-400">Try adjusting the filters above</p>
                             </div>
                         ) : (
-                            reservations.map((r, i) => {
+                            filteredReservations.map((r, i) => {
                                 const sc     = statusConfig[r.status] ?? statusConfig.pending;
                                 const isLast = i === reservations.length - 1;
 

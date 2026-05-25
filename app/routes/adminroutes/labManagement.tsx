@@ -360,82 +360,59 @@ export default function SoftwareManagement() {
                                 </div>
                             </div>
 
-                            {/* ================= PC MANAGEMENT TAB ================= */}
+                           {/* ================= PC MANAGEMENT TAB ================= */}
                             {activeTab === "pcs" && (
                                 <div className="p-5">
 
                                     {/* BULK ACTIONS */}
-                                    <div className="mb-5 space-y-3">
+                                    <div className="mb-5 flex items-center justify-between flex-wrap gap-3">
 
-                                        {/* ROW 1 */}
+                                        {/* LEFT */}
                                         <div className="flex items-center gap-2">
                                             <button
                                                 onClick={toggleSelectAll}
                                                 className="px-3 py-2 text-xs rounded-lg border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
                                             >
-                                                {selectedPCs.length === pcs.length
-                                                    ? "Unselect All"
-                                                    : "Select All"}
+                                                {selectedPCs.length === pcs.length ? "Unselect All" : "Select All"}
                                             </button>
 
                                             {selectedPCs.length > 0 && (
-                                                <>
-                                                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                                                        {selectedPCs.length} selected
-                                                    </span>
-
-                                                    <select
-                                                        disabled={bulkUpdating}
-                                                        defaultValue=""
-                                                        onChange={e => {
-                                                            if (e.target.value) {
-                                                                bulkUpdatePCs(e.target.value);
-                                                                e.target.value = "";
-                                                            }
-                                                        }}
-                                                        className="px-3 py-2 text-xs rounded-lg border bg-violet-700 text-white disabled:opacity-50 cursor-pointer"
-                                                    >
-                                                        <option value="" disabled>
-                                                            Mark selected as...
-                                                        </option>
-                                                        <option value="available">Available</option>
-                                                        <option value="unavailable">Unavailable</option>
-                                                        <option value="under maintenance">Maintenance</option>
-                                                    </select>
-                                                </>
+                                                <span className="text-xs text-slate-400 dark:text-slate-500">
+                                                    {selectedPCs.length} selected
+                                                </span>
                                             )}
                                         </div>
 
-                                        {/* ROW 2 */}
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs text-slate-400 dark:text-slate-500 mr-1">
-                                                Make all:
-                                            </span>
+                                        {/* RIGHT - ACTION BUTTONS */}
+                                        {selectedPCs.length > 0 && (
+                                            <div className="flex items-center gap-2">
 
-                                            <button
-                                                disabled={bulkUpdating}
-                                                onClick={() => updateAllPCs("available")}
-                                                className="px-3 py-1.5 text-xs rounded-lg border border-green-300 bg-green-50 text-green-700 hover:bg-green-100 disabled:opacity-50"
-                                            >
-                                                Available
-                                            </button>
+                                                <button
+                                                    disabled={bulkUpdating}
+                                                    onClick={() => bulkUpdatePCs("available")}
+                                                    className="px-3 py-2 text-xs rounded-xl bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+                                                >
+                                                    Available
+                                                </button>
 
-                                            <button
-                                                disabled={bulkUpdating}
-                                                onClick={() => updateAllPCs("unavailable")}
-                                                className="px-3 py-1.5 text-xs rounded-lg border border-red-300 bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                                            >
-                                                Unavailable
-                                            </button>
+                                                <button
+                                                    disabled={bulkUpdating}
+                                                    onClick={() => bulkUpdatePCs("unavailable")}
+                                                    className="px-3 py-2 text-xs rounded-xl bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+                                                >
+                                                    Unavailable
+                                                </button>
 
-                                            <button
-                                                disabled={bulkUpdating}
-                                                onClick={() => updateAllPCs("under maintenance")}
-                                                className="px-3 py-1.5 text-xs rounded-lg border border-yellow-300 bg-yellow-50 text-yellow-700 hover:bg-yellow-100 disabled:opacity-50"
-                                            >
-                                                Maintenance
-                                            </button>
-                                        </div>
+                                                <button
+                                                    disabled={bulkUpdating}
+                                                    onClick={() => bulkUpdatePCs("under maintenance")}
+                                                    className="px-3 py-2 text-xs rounded-xl bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-50"
+                                                >
+                                                    Maintenance
+                                                </button>
+
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* PC CARDS */}
@@ -454,7 +431,8 @@ export default function SoftwareManagement() {
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                                        <div className="grid grid-cols-[repeat(10,minmax(0,1fr))] gap-3">
+
                                             {pcs.map(pc => {
                                                 const selected = selectedPCs.includes(pc.pc_id);
 
@@ -462,7 +440,7 @@ export default function SoftwareManagement() {
                                                     <div
                                                         key={pc.pc_id}
                                                         onClick={() => togglePC(pc.pc_id)}
-                                                        className={`rounded-xl p-3 border cursor-pointer transition-all ${
+                                                        className={`rounded-xl p-3 border cursor-pointer transition-all relative ${
                                                             selected ? "ring-2 ring-violet-500" : ""
                                                         } ${
                                                             pc.status === "available"
@@ -472,30 +450,20 @@ export default function SoftwareManagement() {
                                                                 : "bg-yellow-100 border-yellow-300 text-yellow-800 dark:bg-yellow-900/30 dark:border-yellow-700 dark:text-yellow-300"
                                                         }`}
                                                     >
+
                                                         <div className="flex items-center justify-between mb-2">
                                                             <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
                                                                 PC {pc.pc_num}
                                                             </p>
 
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={selected}
-                                                                onChange={() => togglePC(pc.pc_id)}
+                                                            {/* NEW: simple selection dot instead of checkbox */}
+                                                            <div
+                                                                className={`w-2.5 h-2.5 rounded-full ${
+                                                                    selected ? "bg-violet-600" : "bg-slate-300"
+                                                                }`}
                                                             />
                                                         </div>
 
-                                                        <select
-                                                            value={pc.status}
-                                                            onClick={e => e.stopPropagation()}
-                                                            onChange={e =>
-                                                                updatePcStatus(pc.pc_id, e.target.value)
-                                                            }
-                                                            className="w-full border border-white/60 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-violet-400"
-                                                        >
-                                                            <option value="available">Available</option>
-                                                            <option value="unavailable">Unavailable</option>
-                                                            <option value="under maintenance">Maintenance</option>
-                                                        </select>
                                                     </div>
                                                 );
                                             })}
@@ -516,7 +484,7 @@ export default function SoftwareManagement() {
                                                 {/* Form header */}
                                                 <div className="flex items-center gap-2.5 pb-1">
                                                     <div className="w-7 h-7 bg-violet-100 dark:bg-violet-900/40 rounded-lg flex items-center justify-center text-base">
-                                                        📦
+                                                        <span className="bi bi-plus text-primary"></span>
                                                     </div>
                                                     <div>
                                                         <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-none">
@@ -572,7 +540,7 @@ export default function SoftwareManagement() {
                                                 <button
                                                     onClick={addSoftware}
                                                     disabled={adding || !name.trim()}
-                                                    className="w-full bg-violet-700 hover:bg-violet-800 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"
+                                                    className="w-full bg-violet-500 hover:bg-violet-600 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"
                                                 >
                                                     {adding ? (
                                                         <>
@@ -606,7 +574,7 @@ export default function SoftwareManagement() {
 
                                             {softwareList.length === 0 ? (
                                                 <div className="flex flex-col items-center justify-center py-20 gap-3 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
-                                                    <div className="text-4xl">📦</div>
+                                                    <div className="text-4xl"></div>
                                                     <div className="text-center">
                                                         <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                                                             No software yet

@@ -60,11 +60,13 @@ body {
     border: 1px solid var(--borderColor);
   }
 
-  input, textarea, select {
-    background-color: var(--surface);
-    color: var(--foreground);
-    border: 1px solid var(--borderColor);
-  }
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  background-color: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--borderColor);
+}
   .bg-page {
     background-color: var(--background);
   }

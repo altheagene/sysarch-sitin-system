@@ -143,9 +143,9 @@ export default function Announcements() {
 
                         <button
                             onClick={openCreate}
-                            className="px-4 py-2 bg-violet-700 hover:bg-violet-800 text-white rounded-xl text-sm font-semibold"
-                        >
-                            + New
+className="flex items-center gap-2 px-4 py-2.5 bg-violet-100 text-violet-700 hover:bg-violet-200 text-sm font-semibold rounded-xl transition"                  >
+                        
+                            + New Announcement
                         </button>
                     </div>
 

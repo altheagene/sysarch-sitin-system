@@ -189,7 +189,7 @@ export default function SearchModal({ show, close }: Props) {
                 {/* RESULT */}
                 {result && (
                     <div className="border-t border-[#E5E7EB] pt-4">
-                        <p className="text-sm font-semibold mb-3 TEXT-PRIMARY">
+                        <p className="text-sm font-semibold mb-3 text-primary">
                             Student Information
                         </p>
 
@@ -231,11 +231,13 @@ export default function SearchModal({ show, close }: Props) {
                                         value={selectedPurpose}
                                         onChange={e => setSelectedPurpose(e.target.value)}
                                     >
-                                        <option value="">Select Purpose</option>
+                                        <option value="">Select Reason</option>
+
                                         <option value="C Programming">C Programming</option>
                                         <option value="Java Programming">Java Programming</option>
                                         <option value="Python Programming">Python Programming</option>
                                         <option value="C# Programming">C# Programming</option>
+
                                     </select>
                                 </div>
 
@@ -280,9 +282,9 @@ export default function SearchModal({ show, close }: Props) {
                             {/* SESSIONS + ACTION */}
                             <div className="flex justify-between items-center mt-2">
 
-                                <p className="text-sm">
+                                <p className="text-sm text-secondary">
                                     Remaining Sessions:
-                                    <span className="font-semibold ml-1">
+                                    <span className="font-semibold ml-1 text-primary">
                                         {result.sessions || 0}
                                     </span>
                                 </p>

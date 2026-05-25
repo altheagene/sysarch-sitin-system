@@ -161,6 +161,30 @@ export default function Reservations() {
         setReason("");
     }
 
+    async function handleCancel(reservation_id: number) {
+        const confirmCancel = confirm("Cancel this reservation?");
+        if (!confirmCancel) return;
+
+        const res = await fetch(`${SERVER}/api/reservations/${reservation_id}/cancel`, {
+            method: "POST",
+            credentials: "include",
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+            setMyReservations(prev =>
+                prev.map(r =>
+                    r.reservation_id === reservation_id
+                        ? { ...r, status: "cancelled" }
+                        : r
+                )
+            );
+        } else {
+            alert(data.message || "Failed to cancel reservation");
+        }
+    }
+
     const availableCount = pcs.filter(pc => !isPCBlocked(pc)).length;
     const totalCount = pcs.length;
 
@@ -373,7 +397,7 @@ export default function Reservations() {
 
                         {myReservations.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-24 gap-3 text-slate-400 bg-white border border-slate-200 rounded-2xl">
-                                <div className="text-5xl">📋</div>
+                                <div className="text-5xl"></div>
                                 <p className="text-sm font-medium">No reservations yet</p>
                                 <p className="text-xs text-slate-400">Your reservation history will appear here</p>
                             </div>
@@ -402,9 +426,20 @@ export default function Reservations() {
                                         </div>
 
                                         {/* Status Badge */}
-                                        <span className={`text-xs font-semibold px-3 py-1 rounded-full capitalize shrink-0 ${STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-500"}`}>
-                                            {r.status}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`text-xs font-semibold px-3 py-1 rounded-full capitalize shrink-0 ${STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-500"}`}>
+                                                {r.status}
+                                            </span>
+
+                                            {(r.status === "pending" || r.status === "approved") && (
+                                                <button
+                                                    onClick={() => handleCancel(r.reservation_id)}
+                                                    className="text-xs px-3 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -508,19 +543,18 @@ export default function Reservations() {
                         <span className="text-red-400">*</span>
                     </label>
 
-                    <textarea
-                        rows={3}
+                    <select
+                        className="log-reg-input w-full"
                         value={reason}
                         onChange={e => setReason(e.target.value)}
-                        placeholder="e.g. Thesis work, research, project requirements..."
-                        className="
-                            w-full bg-surface border border-default
-                            rounded-xl px-3 py-2.5
-                            text-sm text-primary placeholder:text-secondary
-                            focus:outline-none focus:ring-2 focus:ring-violet-500
-                            resize-none transition
-                        "
-                    />
+                    >
+                        <option value="">Select Reason</option>
+
+                        <option value="C Programming">C Programming</option>
+                        <option value="Java Programming">Java Programming</option>
+                        <option value="Python Programming">Python Programming</option>
+                        <option value="C# Programming">C# Programming</option>
+                    </select>
                 </div>
             </div>
 
