@@ -211,3 +211,25 @@ button:active{
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+/* Auth forms: stop the browser's autofill tint from turning filled fields grey/blue. */
+.auth-field:-webkit-autofill,
+.auth-field:-webkit-autofill:hover {
+  -webkit-text-fill-color: #160D38;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  caret-color: #160D38;
+  transition: background-color 9999s ease-out 0s;
+}
+.auth-field:-webkit-autofill:focus {
+  -webkit-text-fill-color: #160D38;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset, 0 0 0 4px rgba(85, 35, 181, 0.12);
+}
+.dark .auth-field:-webkit-autofill,
+.dark .auth-field:-webkit-autofill:hover {
+  -webkit-text-fill-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #18142A inset;
+  caret-color: #ffffff;
+}
+.dark .auth-field:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #18142A inset, 0 0 0 4px rgba(85, 35, 181, 0.25);
+}
