@@ -135,7 +135,7 @@ export function Pill({ to, children }: { to: string; children: ReactNode }) {
 
 /* ───────────── form controls ───────────── */
 export const inputCls =
-  "w-full h-[38px] rounded-lg !bg-card !border !border-default px-2.5 text-[13px] !text-primary placeholder:text-[var(--tertiary)] focus:outline-none focus:!border-[var(--accent)] transition-colors";
+  "w-full h-[38px] rounded-lg !bg-card !border !border-default px-2.5 text-[13px] font-normal !text-primary placeholder:text-[var(--tertiary)] focus:outline-none focus:!border-[var(--accent)] transition-colors";
 export const textareaCls = inputCls.replace("h-[38px]", "min-h-[110px] py-2 resize-y");
 export const selectCls = `${inputCls} pr-8 appearance-none cursor-pointer`;
 
