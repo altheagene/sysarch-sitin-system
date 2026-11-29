@@ -233,3 +233,45 @@ button:active{
   -webkit-text-fill-color: #ffffff;
   -webkit-box-shadow: 0 0 0 1000px #18142A inset, 0 0 0 4px rgba(85, 35, 181, 0.25);
 }
+
+/* Admin console (modelled on the HolyApp super-admin): light grey page, white panels with hairline
+   borders, compact 14px type. CCS purple replaces HolyApp's green; gold stays the accent. */
+.admin-theme {
+  --background: #F6F6F9;
+  --foreground: #1D1A2B;
+  --card: #ffffff;
+  --surface: #F4F3F8;
+  --surfaceHover: #EFEAFB;
+  --secondary: #5E5B70;
+  --tertiary: #8C899C;
+  --borderColor: #E7E6EE;
+  --borderStrong: #D3D1DE;
+  --soft: #EFEAFB;
+  --accent: #5523B5;
+  --accentDeep: #2A1660;
+  --accentPale: #EFEAFB;
+  --gold: #F5C424;
+  --goldPale: #FDF3D6;
+  --goldInk: #8A5F00;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.dark .admin-theme {
+  --background: #0F0B1F;
+  --foreground: #F1EFF8;
+  --card: #17122C;
+  --surface: #1D1736;
+  --surfaceHover: #261E46;
+  --secondary: #A6A2BA;
+  --tertiary: #75718C;
+  --borderColor: #2A2446;
+  --borderStrong: #3A3360;
+  --soft: #261E46;
+  --accent: #8E6BE8;
+  --accentDeep: #D9CCFA;
+  --accentPale: #261E46;
+  --gold: #F5C424;
+  --goldPale: rgba(245, 196, 36, 0.12);
+  --goldInk: #F5D46A;
+}
+.admin-theme .admin-scroll { scrollbar-width: thin; scrollbar-color: var(--borderStrong) transparent; }

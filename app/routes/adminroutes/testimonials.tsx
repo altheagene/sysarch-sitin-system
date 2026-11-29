@@ -1,103 +1,77 @@
 import { useEffect, useState } from "react";
-import SearchModal from "~/components/searchModal";
-import AdminSearchBar from "~/components/adminSearchbar";
+import { AdminPage, Card, CardHeader, Empty, Loading, SearchField, fmtDate } from "~/components/admin/ui";
 import SERVER from "../../config";
+
+export function meta() {
+  return [{ title: "Testimonials | CCS Sit-In Admin" }];
+}
 
 type Testimonial = {
   id?: number;
   student_id: string;
   message: string;
   created_at?: string;
+  first_name?: string;
+  last_name?: string;
+  id_num?: string | number;
 };
 
 export default function AdminTestimonials() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
-    fetch(`${SERVER}/api/testimonials`, {
-      method: "GET",
-      credentials: "include",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setTestimonials(data.testimonials || []);
-      })
+    fetch(`${SERVER}/api/testimonials`, { credentials: "include" })
+      .then(res => res.json())
+      .then(data => setTestimonials(data.testimonials || []))
+      .catch(() => setTestimonials([]))
       .finally(() => setLoading(false));
   }, []);
 
+  const q = query.trim().toLowerCase();
+  const shown = testimonials.filter(t =>
+    !q || `${t.first_name ?? ""} ${t.last_name ?? ""} ${t.id_num ?? ""} ${t.message}`.toLowerCase().includes(q),
+  );
+
   return (
-    <div className="main-div dm-font min-h-screen bg-page flex">
-
-      {/* MODAL */}
-      <SearchModal show={showModal} close={() => setShowModal(false)} />
-
-      <div className="w-full overflow-auto">
-
-        {/* SEARCH BAR */}
-        <AdminSearchBar openModal={() => setShowModal(true)} />
-
-        <div className="p-6">
-
-          {/* HEADER */}
-          <div className="mb-5">
-            <h1 className="text-xl font-bold text-primary">
-              Testimonials
-            </h1>
-
-            <p className="text-sm text-secondary">
-              {loading
-                ? "Loading..."
-                : `${testimonials.length} total testimonials`}
-            </p>
-          </div>
-
-          {/* LIST */}
-          <div className="grid gap-4">
-
-            {loading ? (
-              <div className="text-sm text-tertiary">
-                Loading testimonials...
-              </div>
-            ) : testimonials.length === 0 ? (
-              <div className="text-sm text-tertiary">
-                No testimonials found
-              </div>
-            ) : (
-              testimonials.map((t, index) => (
-                <div
-                  key={index}
-                  className="
-                    bg-card
-                    border border-default
-                    rounded-xl p-5 shadow-sm
-                  "
-                >
-                  {/* TOP ROW */}
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs text-tertiary">
-                      Student ID: {t.student_id}
-                    </p>
-
-                    {t.created_at && (
-                      <p className="text-xs text-tertiary">
-                        {new Date(t.created_at).toLocaleString()}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* MESSAGE */}
-                  <p className="text-sm text-primary leading-relaxed">
-                    "{t.message}"
-                  </p>
-                </div>
-              ))
-            )}
-
-          </div>
+    <AdminPage title="Testimonials" subtitle="What students say about the CCS labs. Shown on the landing page.">
+      <Card padded={false}>
+        <div className="px-[18px] py-4">
+          <CardHeader
+            title="All testimonials"
+            subtitle={loading ? "Loading…" : `${testimonials.length} testimonial${testimonials.length === 1 ? "" : "s"}`}
+            action={<SearchField value={query} onChange={setQuery} placeholder="Search by name or message" className="w-full sm:w-[280px]" />}
+          />
         </div>
-      </div>
-    </div>
+
+        {loading ? <Loading text="Loading testimonials…" /> : shown.length === 0 ? (
+          <Empty icon="bi-chat-quote" title={q ? "No matching testimonials" : "No testimonials yet"} text={q ? "Try a different name or word." : "Students can leave one from their dashboard."} />
+        ) : (
+          <ul className="list-none m-0 p-5 pt-1 grid md:grid-cols-2 gap-4">
+            {shown.map((t, i) => {
+              const name = `${t.first_name ?? ""} ${t.last_name ?? ""}`.trim() || "Student";
+              return (
+                <li key={t.id ?? i} className="rounded-xl bg-[var(--surface)] p-5 flex flex-col gap-4">
+                  <p className="m-0 text-[13.5px] leading-relaxed">
+                    <i className="bi bi-quote text-[#5523B5] dark:text-[#C9B6F7] text-[1.3rem] align-[-0.2em] mr-1" aria-hidden />
+                    {t.message}
+                  </p>
+                  <div className="flex items-center gap-3 mt-auto">
+                    <span className="w-9 h-9 rounded-full bg-card text-[0.8rem] font-bold text-[#5523B5] dark:text-[#C9B6F7] flex items-center justify-center shrink-0">
+                      {name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <span className="block font-semibold text-[13px] truncate">{name}</span>
+                      <span className="block text-[0.8rem] text-secondary">{t.id_num ?? t.student_id} · {fmtDate(t.created_at)}</span>
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+    </AdminPage>
   );
 }

@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
-import SearchModal from "~/components/searchModal";
-import AdminSearchBar from "~/components/adminSearchbar";
+import {
+  AdminPage, Badge, Button, Card, CardHeader, Empty, FormField, IconAction, Loading, Modal, Pagination,
+  SearchField, SelectField, StatCard, inputCls, selectCls, table, usePagination, Notice,
+} from "~/components/admin/ui";
 import SERVER from "../../config";
+
+export function meta() {
+  return [{ title: "Students | CCS Sit-In Admin" }];
+}
 
 type Student = {
   id_num: string | number;
@@ -12,966 +18,375 @@ type Student = {
   level: number | string;
   sessions?: number;
   email: string;
-  password?: string;
   points?: number;
 };
 
-const EMPTY_STUDENT: Student & { sessions: number } = {
-  id_num: "",
-  first_name: "",
-  middle_name: "",
-  last_name: "",
-  course: "",
-  level: "",
-  sessions: 0,
-  email: "",
-  password: "",
-  points: 0
+type StudentForm = {
+  id_num: string;
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  email: string;
+  course: string;
+  level: string;
+  sessions: number;
+  password: string;
+  confirm: string;
 };
 
-const COURSES = ["BSIT", "BSCS"];
+const COURSES = ["BSIT", "BSCS", "ACT"];
+const YEAR_LEVELS = ["1", "2", "3", "4"];
+const DEFAULT_SESSIONS = 30;
 
-const YEAR_LEVELS = [1, 2, 3, 4];
-// ================= MODAL BASE =================
+const fullName = (s: Pick<Student, "first_name" | "middle_name" | "last_name">) =>
+  [s.first_name, s.middle_name ? `${s.middle_name.charAt(0)}.` : "", s.last_name].filter(Boolean).join(" ");
 
-function Modal({
-  show,
-  onClose,
-  children,
-}: {
-  show: boolean;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  if (!show) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function ModalHeader({
-  title,
-  subtitle,
-  onClose,
-}: {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-}) {
-  return (
-    <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between">
-      <div>
-        <p className="text-base font-bold text-primary">{title}</p>
-        {subtitle && (
-          <p className="text-xs text-tertiary mt-0.5">{subtitle}</p>
-        )}
-      </div>
-
-      <button
-        onClick={onClose}
-        className="text-tertiary hover:text-primary text-lg leading-none mt-0.5"
-      >
-        <span className="bi bi-x-lg" />
-      </button>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label className="text-xs font-semibold text-secondary uppercase tracking-wide">
-        {label}
-      </label>
-
-      {children}
-    </div>
-  );
-}
-
-const inputCls =
-  "border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 transition";
-
-// ================= VIEW MODAL =================
-
-function ViewStudentModal({
-  student,
-  onClose,
-}: {
+/* ───────── add / edit form ───────── */
+function StudentModal({ mode, student, onClose, onSaved }: {
+  mode: "add" | "edit" | null;
   student: Student | null;
   onClose: () => void;
+  onSaved: (s: Student) => void;
 }) {
-  return (
-    <Modal show={!!student} onClose={onClose}>
-      <ModalHeader
-        title="Student Information"
-        subtitle="Student details overview"
-        onClose={onClose}
-      />
-
-      {student && (
-        <>
-          <div className="p-6 flex flex-col gap-5">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-violet-100 flex items-center justify-center">
-                <span className="text-xl font-bold text-violet-700">
-                  {student.first_name?.[0]}
-                  {student.last_name?.[0]}
-                </span>
-              </div>
-
-              <div>
-                <p className="text-lg font-bold text-primary">
-                  {student.first_name} {student.middle_name}{" "}
-                  {student.last_name}
-                </p>
-
-                <p className="text-sm text-tertiary">
-                  ID: {student.id_num}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                <p className="text-xs uppercase font-bold text-tertiary mb-1">
-                  Course
-                </p>
-
-                <p className="text-sm font-semibold text-slate-700">
-                  {student.course}
-                </p>
-              </div>
-
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                <p className="text-xs uppercase font-bold text-tertiary mb-1">
-                  Year Level
-                </p>
-
-                <p className="text-sm font-semibold text-slate-700">
-                  Year {student.level}
-                </p>
-              </div>
-
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 col-span-2">
-                <p className="text-xs uppercase font-bold text-tertiary mb-1">
-                  Email
-                </p>
-
-                <p className="text-sm font-semibold text-slate-700 break-all">
-                  {student.email}
-                </p>
-              </div>
-
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 col-span-2">
-                <p className="text-xs uppercase font-bold text-tertiary mb-1">
-                  Remaining Sessions
-                </p>
-
-                <p className="text-sm font-semibold text-slate-700">
-                  {student.sessions ?? 0}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="px-6 py-4 border-t border-slate-100 flex justify-end">
-            <button
-              onClick={onClose}
-              className="px-5 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold"
-            >
-              Close
-            </button>
-          </div>
-        </>
-      )}
-    </Modal>
-  );
-}
-
-// ================= ADD MODAL =================
-
-function AddStudentModal({
-  show,
-  onClose,
-  onAdd,
-}: {
-  show: boolean;
-  onClose: () => void;
-  onAdd: (s: Student) => void;
-}) {
-  const [form, setForm] = useState({ ...EMPTY_STUDENT });
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  function set(key: string, val: string | number) {
-    setForm((p) => ({ ...p, [key]: val }));
-  }
-
-  async function handleSubmit() {
-  if (!form) return;
-
-  // if user is trying to change password
-  if (form.password && form.password.trim() !== "") {
-    if (form.password !== confirmPassword) {
-      alert("Passwords do not match");
-      return;
-    }
-  }
-
-  setSaving(true);
-
-  try {
-    // IMPORTANT: remove password if empty so it won't overwrite existing one
-    const payload = { ...form };
-
-    if (!payload.password || payload.password.trim() === "") {
-      delete payload.password;
-    }
-
-    const res = await fetch(`${SERVER}/api/students/${form.id_num}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(payload),
-    });
-
-    const data = await res.json();
-
-    if (data.success) {
-      onAdd(form);
-      onClose();
-    }
-  } catch (err) {
-    console.log(err);
-  }
-
-  setSaving(false);
-  }
-
-  return (
-    <Modal show={show} onClose={onClose}>
-      <ModalHeader
-        title="Add Student"
-        subtitle="Fill in the student's details"
-        onClose={onClose}
-      />
-
-      <div className="p-6 flex flex-col gap-4">
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="First Name">
-            <input
-              className={inputCls}
-              value={form.first_name}
-              onChange={(e) => set("first_name", e.target.value)}
-              placeholder="Juan"
-            />
-          </Field>
-
-          <Field label="Middle Name">
-            <input
-              className={inputCls}
-              value={form.middle_name}
-              onChange={(e) => set("middle_name", e.target.value)}
-              placeholder="Santos"
-            />
-          </Field>
-
-          <Field label="Last Name">
-            <input
-              className={inputCls}
-              value={form.last_name}
-              onChange={(e) => set("last_name", e.target.value)}
-              placeholder="Dela Cruz"
-            />
-          </Field>
-        </div>
-
-        <Field label="ID Number">
-          <input
-            className={inputCls}
-            value={form.id_num}
-            onChange={(e) => set("id_num", e.target.value)}
-            placeholder="2024-00001"
-          />
-        </Field>
-
-        <Field label="Email">
-          <input
-            className={inputCls}
-            type="email"
-            value={form.email}
-            onChange={(e) => set("email", e.target.value)}
-            placeholder="juan@email.com"
-          />
-        </Field>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Course">
-            <select
-              className={inputCls}
-              value={form.course}
-              onChange={(e) => set("course", e.target.value)}
-            >
-              <option value="">Select Course</option>
-
-              {COURSES.map((course) => (
-                <option key={course} value={course}>
-                  {course}
-                </option>
-              ))}
-            </select>
-          </Field>
-
-         <Field label="Year Level">
-          <select
-            className={inputCls}
-            value={form.level}
-            onChange={(e) => set("level", Number(e.target.value))}
-          >
-            <option value="">Select Year</option>
-
-            {YEAR_LEVELS.map((y) => (
-              <option key={y} value={y}>
-                Year {y}
-              </option>
-            ))}
-          </select>
-        </Field>
-        </div>
-
-        <Field label="Sessions">
-          <input
-            className={inputCls}
-            type="number"
-            min={0}
-            value={form.sessions}
-            onChange={(e) => set("sessions", Number(e.target.value))}
-          />
-        </Field>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Password">
-            <input
-              type="password"
-              className={inputCls}
-              value={form.password}
-              onChange={(e) => set("password", e.target.value)}
-            />
-          </Field>
-
-          <Field label="Confirm Password">
-            <input
-              type="password"
-              className={inputCls}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </Field>
-        </div>
-      </div>
-
-      <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-2">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 text-sm rounded-xl border border-slate-200 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-
-        <button
-          onClick={handleSubmit}
-          disabled={saving}
-          className="px-5 py-2 text-sm rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-semibold disabled:opacity-50"
-        >
-          {saving ? "Adding..." : "Add Student"}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-function EditStudentModal({
-  student,
-  onClose,
-  onSave,
-}: {
-  student: Student | null;
-  onClose: () => void;
-  onSave: (s: Student) => void;
-}) {
-  const [form, setForm] = useState<Student | null>(null);
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [form, setForm] = useState<StudentForm | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (student) {
-        setForm({
-        ...student,
-        password: "", // always empty
-        });
-        setConfirmPassword("");
-    }
-    }, [student]);
+    if (!mode) return;
+    setError(null);
+    setForm({
+      id_num: student ? String(student.id_num) : "",
+      first_name: student?.first_name ?? "",
+      middle_name: student?.middle_name ?? "",
+      last_name: student?.last_name ?? "",
+      email: student?.email ?? "",
+      course: student?.course ?? "",
+      level: student ? String(student.level) : "",
+      sessions: student?.sessions ?? DEFAULT_SESSIONS,
+      password: "",
+      confirm: "",
+    });
+  }, [mode, student]);
 
-  function set(key: string, val: string | number) {
-    setForm((p) => (p ? { ...p, [key]: val } : p));
-  }
+  if (!mode || !form) return null;
+  const set = (patch: Partial<StudentForm>) => setForm({ ...form, ...patch });
 
-  async function handleSubmit() {
+  async function submit() {
     if (!form) return;
-
-    if (form.password && form.password !== confirmPassword) {
-      alert("Passwords do not match");
+    const missing = !form.first_name.trim() || !form.last_name.trim() || !form.email.trim() || !form.course || !form.level || (mode === "add" && (!form.id_num.trim() || !form.password));
+    if (missing) {
+      setError(mode === "add" ? "Fill in every field except middle name." : "Name, email, course and year are required.");
       return;
     }
-
+    if (form.password && form.password !== form.confirm) {
+      setError("The passwords don't match.");
+      return;
+    }
     setSaving(true);
-
+    setError(null);
     try {
-      const res = await fetch(
-        `${SERVER}/api/students/${form.id_num}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(form),
-        }
-      );
-
-      const data = await res.json();
-
-      if (data.success) {
-        onSave(form);
-        onClose();
-      }
+      // new accounts go through the same endpoint as student sign-up; edits use the admin update endpoint
+      const res = mode === "add"
+        ? await fetch(`${SERVER}/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              idNum: form.id_num.trim(), firstName: form.first_name.trim(), middleName: form.middle_name.trim(),
+              lastName: form.last_name.trim(), email: form.email.trim(), address: "", course: form.course,
+              level: form.level, password: form.password,
+            }),
+          })
+        : await fetch(`${SERVER}/api/students/${form.id_num}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({
+              first_name: form.first_name.trim(), middle_name: form.middle_name.trim(), last_name: form.last_name.trim(),
+              email: form.email.trim(), course: form.course, level: Number(form.level), sessions: form.sessions,
+              ...(form.password ? { password: form.password } : {}),
+            }),
+          });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) throw new Error(data.message);
+      onSaved({
+        id_num: form.id_num.trim(), first_name: form.first_name.trim(), middle_name: form.middle_name.trim(),
+        last_name: form.last_name.trim(), email: form.email.trim(), course: form.course, level: form.level,
+        sessions: mode === "add" ? DEFAULT_SESSIONS : form.sessions, points: student?.points ?? 0,
+      });
+      onClose();
     } catch (err) {
-      console.log(err);
+      setError((err as Error).message || "Couldn't save. Try again.");
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
   }
 
   return (
-    <Modal show={!!student} onClose={onClose}>
-      <ModalHeader
-        title="Edit Student"
-        subtitle="Update student details"
-        onClose={onClose}
-      />
-
-      {form && (
-        <>
-          <div className="p-6 flex flex-col gap-4">
-
-            {/* NAME */}
-            <div className="grid grid-cols-3 gap-3">
-              <Field label="First Name">
-                <input
-                  className={inputCls}
-                  value={form.first_name}
-                  onChange={(e) => set("first_name", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Middle Name">
-                <input
-                  className={inputCls}
-                  value={form.middle_name ?? ""}
-                  onChange={(e) => set("middle_name", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Last Name">
-                <input
-                  className={inputCls}
-                  value={form.last_name}
-                  onChange={(e) => set("last_name", e.target.value)}
-                />
-              </Field>
-            </div>
-
-            {/* ID */}
-            <Field label="ID Number">
-              <input className={inputCls} value={form.id_num} disabled />
-            </Field>
-
-            {/* EMAIL */}
-            <Field label="Email">
-              <input
-                className={inputCls}
-                type="email"
-                value={form.email}
-                onChange={(e) => set("email", e.target.value)}
-              />
-            </Field>
-
-            {/* COURSE + YEAR */}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Course">
-                <select
-                  className={inputCls}
-                  value={form.course}
-                  onChange={(e) => set("course", e.target.value)}
-                >
-                  {COURSES.map((course) => (
-                    <option key={course} value={course}>
-                      {course}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Year Level">
-                <select
-                  className={inputCls}
-                  value={form.level}
-                  onChange={(e) => set("level", Number(e.target.value))}
-                >
-                  {YEAR_LEVELS.map((y) => (
-                    <option key={y} value={y}>
-                      Year {y}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-
-            {/* SESSIONS */}
-            <Field label="Sessions">
-              <input
-                type="number"
-                className={inputCls}
-                value={form.sessions ?? 0}
-                onChange={(e) => set("sessions", Number(e.target.value))}
-              />
-            </Field>
-
-            {/* PASSWORD */}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="New Password">
-                <input
-                  type="password"
-                  className={inputCls}
-                  value={form.password ?? ""}
-                  onChange={(e) => set("password", e.target.value)}
-                  placeholder="Leave blank if unchanged"
-                />
-              </Field>
-
-              <Field label="Confirm Password">
-                <input
-                  type="password"
-                  className={inputCls}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                />
-              </Field>
-            </div>
-
-          </div>
-
-          <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-2">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-sm rounded-xl border border-slate-200 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-
-            <button
-              onClick={handleSubmit}
-              disabled={saving}
-              className="px-5 py-2 text-sm rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-semibold disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        </>
-      )}
+    <Modal
+      open
+      title={mode === "add" ? "Add student" : "Edit student"}
+      subtitle={mode === "add" ? `New accounts start with ${DEFAULT_SESSIONS} sessions.` : `ID ${form.id_num}`}
+      onClose={onClose}
+      width="max-w-[580px]"
+      footer={<>
+        <Button variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button variant="primary" onClick={submit} disabled={saving}>{saving ? "Saving…" : mode === "add" ? "Add student" : "Save changes"}</Button>
+      </>}
+    >
+      <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); submit(); }}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <FormField label="First name"><input className={inputCls} value={form.first_name} onChange={e => set({ first_name: e.target.value })} autoFocus /></FormField>
+          <FormField label="Middle name" hint="Optional"><input className={inputCls} value={form.middle_name} onChange={e => set({ middle_name: e.target.value })} /></FormField>
+          <FormField label="Last name"><input className={inputCls} value={form.last_name} onChange={e => set({ last_name: e.target.value })} /></FormField>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField label="ID number">
+            <input className={`${inputCls} disabled:opacity-60`} value={form.id_num} disabled={mode === "edit"} onChange={e => set({ id_num: e.target.value })} inputMode="numeric" />
+          </FormField>
+          <FormField label="Email"><input className={inputCls} type="email" value={form.email} onChange={e => set({ email: e.target.value })} /></FormField>
+        </div>
+        <div className={`grid grid-cols-1 gap-3 ${mode === "edit" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+          <FormField label="Course">
+            <span className="relative block">
+              <select className={selectCls} value={form.course} onChange={e => set({ course: e.target.value })}>
+                <option value="">Select course</option>
+                {COURSES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <i className="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none text-[0.7rem]" />
+            </span>
+          </FormField>
+          <FormField label="Year level">
+            <span className="relative block">
+              <select className={selectCls} value={form.level} onChange={e => set({ level: e.target.value })}>
+                <option value="">Select year</option>
+                {YEAR_LEVELS.map(y => <option key={y} value={y}>Year {y}</option>)}
+              </select>
+              <i className="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none text-[0.7rem]" />
+            </span>
+          </FormField>
+          {mode === "edit" && (
+            <FormField label="Sessions left">
+              <input className={inputCls} type="number" min={0} value={form.sessions} onChange={e => set({ sessions: Number(e.target.value) })} />
+            </FormField>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField label={mode === "add" ? "Password" : "New password"} hint={mode === "edit" ? "Leave blank to keep the current one" : undefined}>
+            <input className={inputCls} type="password" autoComplete="new-password" value={form.password} onChange={e => set({ password: e.target.value })} />
+          </FormField>
+          <FormField label="Confirm password">
+            <input className={inputCls} type="password" autoComplete="new-password" value={form.confirm} onChange={e => set({ confirm: e.target.value })} />
+          </FormField>
+        </div>
+        {error && <p role="alert" className="m-0 text-[0.84rem] text-red-600 dark:text-red-400">{error}</p>}
+        <button type="submit" hidden />
+      </form>
     </Modal>
   );
 }
 
-function DeleteStudentModal({
-  student,
-  onClose,
-  onDelete,
-}: {
-  student: Student | null;
-  onClose: () => void;
-  onDelete: (id: string) => void;
-}) {
-  const [deleting, setDeleting] = useState(false);
-
-  async function handleDelete() {
-    if (!student) return;
-
-    setDeleting(true);
-
-    try {
-      const res = await fetch(
-        `${SERVER}/api/students/${student.id_num}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        }
-      );
-
-      const data = await res.json();
-
-      if (data.success) {
-        onDelete(student.id_num);
-        onClose();
-      }
-    } catch (err) {
-      console.log(err);
-    }
-
-    setDeleting(false);
-  }
-
-  return (
-    <Modal show={!!student} onClose={onClose}>
-      <ModalHeader
-        title="Delete Student"
-        subtitle="This action cannot be undone"
-        onClose={onClose}
-      />
-
-      <div className="p-6">
-        <div className="flex items-center gap-4 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center flex-shrink-0">
-            <span className="bi bi-trash text-red-500 text-xl" />
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold text-primary">
-              Delete {student?.first_name} {student?.middle_name ?? ""} {student?.last_name}?
-            </p>
-            <p className="text-xs text-tertiary mt-0.5">
-              ID: {student?.id_num}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-          <p className="text-xs text-red-500 leading-relaxed">
-            All records, sessions, and data linked to this student will be permanently removed.
-          </p>
-        </div>
-      </div>
-
-      <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-2">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 text-sm rounded-xl border border-slate-200 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-
-        <button
-          onClick={handleDelete}
-          disabled={deleting}
-          className="px-5 py-2 text-sm rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50"
-        >
-          {deleting ? "Deleting..." : "Delete"}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-// ================= MAIN PAGE =================
-
+/* ───────── page ───────── */
 export default function AllStudents() {
   const [students, setStudents] = useState<Student[] | null>(null);
   const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [editStudent, setEditStudent] = useState<Student | null>(null);
-  const [deleteStudent, setDeleteStudent] = useState<Student | null>(null);
-  const [viewStudent, setViewStudent] = useState<Student | null>(null);
+  const [course, setCourse] = useState("");
+  const [level, setLevel] = useState("");
+
+  const [formMode, setFormMode] = useState<"add" | "edit" | null>(null);
+  const [editing, setEditing] = useState<Student | null>(null);
+  const [viewing, setViewing] = useState<Student | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    fetch(`${SERVER}/api/getstudents`, { method: "GET", credentials: "include" })
-      .then((res) => res.json())
-      .then((data) => setStudents(data.students));
+    fetch(`${SERVER}/api/getstudents`, { credentials: "include" })
+      .then(res => res.json())
+      .then(data => setStudents(Array.isArray(data.students) ? data.students : []))
+      .catch(() => setStudents([]));
   }, []);
 
-  const filtered = students?.filter((s) => {
-    const q = search?.toLowerCase();
-    return (
-      s.id_num.toString().toLowerCase().includes(q) ||
-      s.first_name.toLowerCase().includes(q) ||
-      s.last_name.toLowerCase().includes(q) ||
-      s.course.toLowerCase().includes(q) ||
-      s.email.toLowerCase().includes(q)
-    );
-  });
+  const q = search.trim().toLowerCase();
+  const filtered = (students ?? []).filter(s =>
+    (!course || s.course === course) &&
+    (!level || String(s.level) === level) &&
+    (!q || `${s.id_num} ${s.first_name} ${s.last_name} ${s.email}`.toLowerCase().includes(q)),
+  );
+  const pager = usePagination(filtered, 10);
 
   async function handleResetSessions() {
-    const confirmReset = window.confirm(
-      "Are you sure you want to reset ALL student sessions to 30?\nThis action cannot be undone."
-    );
-
-    if (!confirmReset) return;
-
     setResetting(true);
-
     try {
-      const res = await fetch(`${SERVER}/api/students/reset-sessions`, {
-        method: "PUT",
-        credentials: "include",
-      });
-
+      const res = await fetch(`${SERVER}/api/students/reset-sessions`, { method: "PUT", credentials: "include" });
       const data = await res.json();
-
       if (data.success) {
-        alert("All sessions reset to 30");
-        // refresh table
-        setStudents((prev) =>
-          prev ? prev.map((s) => ({ ...s, sessions: 30 })) : prev
-        );
+        setStudents(prev => (prev ? prev.map(s => ({ ...s, sessions: DEFAULT_SESSIONS })) : prev));
+        setNotice({ tone: "ok", text: `Every student now has ${DEFAULT_SESSIONS} sessions.` });
       } else {
-        alert(data.message);
+        setNotice({ tone: "error", text: data.message || "Couldn't reset sessions." });
       }
-    } catch (err) {
-      console.log(err);
+    } catch {
+      setNotice({ tone: "error", text: "Couldn't reach the server. Try again." });
+    } finally {
+      setResetting(false);
+      setConfirmReset(false);
     }
-
-    setResetting(false);
   }
 
-  function handleAdd(s: Student) {
-    setStudents((prev) => (prev ? [...prev, s] : [s]))
+  function handleSaved(s: Student) {
+    setStudents(prev => {
+      if (!prev) return [s];
+      const exists = prev.some(x => String(x.id_num) === String(s.id_num));
+      return exists ? prev.map(x => (String(x.id_num) === String(s.id_num) ? { ...x, ...s } : x)) : [...prev, s];
+    });
+    setNotice({ tone: "ok", text: `${formMode === "add" ? "Added" : "Saved"} ${s.first_name} ${s.last_name}.` });
   }
 
-  function handleSave(s: Student) {
-    setStudents((prev) =>
-      prev ? prev.map((x) => (x.id_num === s.id_num ? s : x)) : prev
-    );
-  }
-
-  function handleDelete(id: string) {
-    setStudents((prev) => prev ? prev.filter((x) => x.id_num !== id) : prev);
-  }
+  const all = students ?? [];
+  const noSessions = all.filter(s => (s.sessions ?? 0) === 0).length;
+  const lowSessions = all.filter(s => (s.sessions ?? 0) > 0 && (s.sessions ?? 0) <= 5).length;
+  const v = (n: number) => (students ? n.toLocaleString() : "—");
+  const filtering = !!(q || course || level);
 
   return (
-    <div className="main-div bg-page dm-font">
-      <SearchModal show={showModal} close={() => setShowModal(false)} />
+    <AdminPage
+      title="Students"
+      subtitle="Registered student accounts, their sessions and points."
+      actions={<>
+        <Button icon="bi-arrow-counterclockwise" onClick={() => setConfirmReset(true)}>Reset sessions</Button>
+        <Button variant="primary" icon="bi-plus-lg" onClick={() => { setEditing(null); setFormMode("add"); }}>Add student</Button>
+      </>}
+    >
+      {notice && (
+        <Notice tone={notice.tone}>{notice.text}</Notice>
+      )}
 
-      <AddStudentModal show={showAddModal} onClose={() => setShowAddModal(false)} onAdd={handleAdd} />
-      <EditStudentModal student={editStudent} onClose={() => setEditStudent(null)} onSave={handleSave} />
-      <DeleteStudentModal student={deleteStudent} onClose={() => setDeleteStudent(null)} onDelete={handleDelete} />
-        <ViewStudentModal
-            student={viewStudent}
-            onClose={() => setViewStudent(null)}
-            />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <StatCard tone="blue" icon="bi-people" label="Students" value={v(all.length)} />
+        <StatCard tone="violet" icon="bi-mortarboard" label="BSIT · BSCS · ACT" value={students ? COURSES.map(c => all.filter(s => s.course === c).length).join(" · ") : "—"} />
+        <StatCard tone="gold" icon="bi-hourglass-split" label="5 or fewer sessions left" value={v(lowSessions)} />
+        <StatCard tone="rose" icon="bi-slash-circle" label="No sessions left" value={v(noSessions)} />
+      </div>
 
-      <div className="w-full bg-page overflow-auto">
-        <AdminSearchBar openModal={() => setShowModal(true)} />
+      <Card padded={false}>
+        <div className="px-[18px] py-4">
+          <CardHeader
+            title="All students"
+            subtitle={!students ? "Loading…" : filtering ? `${filtered.length} of ${all.length} match` : `${all.length} students`}
+            action={<>
+              <SelectField label="Filter by course" value={course} onChange={setCourse} className="w-[140px]">
+                <option value="">All courses</option>
+                {COURSES.map(c => <option key={c} value={c}>{c}</option>)}
+              </SelectField>
+              <SelectField label="Filter by year" value={level} onChange={setLevel} className="w-[130px]">
+                <option value="">All years</option>
+                {YEAR_LEVELS.map(y => <option key={y} value={y}>Year {y}</option>)}
+              </SelectField>
+              <SearchField value={search} onChange={setSearch} placeholder="Search ID, name or email" className="w-full sm:w-[260px]" />
+            </>}
+          />
+        </div>
 
-        <div className="bg-page min-h-[calc(100vh-60px)] p-6">
-
-          {/* Header */}
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h1 className="text-xl font-bold text-primary tracking-tight">Students</h1>
-              <p className="text-sm text-secondary mt-0.5">
-                {students ? `${students.length} total students` : "Loading..."}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-               <button
-                  onClick={() => setShowAddModal(true)}
-className="flex items-center gap-2 px-4 py-2.5 bg-violet-100 text-violet-700 hover:bg-violet-200 text-sm font-semibold rounded-xl transition"                  >
-                    <span className="bi bi-plus-lg" />
-                    Add Student
-                  </button>
-                  <button
-                  onClick={handleResetSessions}
-                  disabled={resetting}
-className="flex items-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 hover:bg-red-100 text-sm font-semibold rounded-xl transition disabled:opacity-50"                >
-                  <span className="bi bi-arrow-counterclockwise" />
-                  {resetting ? "Resetting..." : "Reset Sessions"}
-                </button>
-            </div>
-           
-          </div>
-
-          {/* Search bar */}
-          <div className="relative mb-4">
-            <span className="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-tertiary text-sm" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, ID, course, or email..."
-              className="w-full pl-9 pr-4 py-2.5 text-sm border border-default rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-tertiary hover:text-primary"
-              >
-                <span className="bi bi-x-lg text-xs" />
-              </button>
-            )}
-          </div>
-
-          {/* Table */}
-          <div className="bg-card rounded-2xl border border-default shadow-sm overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-default bg-surface">
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    ID Number
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    Name
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    Course
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    Year
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    Sessions
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    Points
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">
-                    Email
-                  </th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {!students ? (
-                  <tr>
-                    <td colSpan={7} className="px-5 py-16 text-center">
-                      <div className="flex flex-col items-center gap-2 text-tertiary">
-                        <span className="w-6 h-6 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
-                        <p className="text-sm">Loading students...</p>
-                      </div>
-                    </td>
+        {!students ? <Loading text="Loading students…" /> : filtered.length === 0 ? (
+          <Empty icon="bi-people" title={filtering ? "No matching students" : "No students yet"} text={filtering ? "Try another name, course or year." : "Students appear here once they register."} />
+        ) : (
+          <>
+            <div className={table.wrap}>
+              <table className={`${table.table} min-w-[820px]`}>
+                <thead>
+                  <tr className={table.headRow}>
+                    <th className={table.th}>Student</th>
+                    <th className={table.th}>ID number</th>
+                    <th className={table.th}>Course</th>
+                    <th className={table.th}>Year</th>
+                    <th className={table.th}>Sessions left</th>
+                    <th className={table.th}>Points</th>
+                    <th className={`${table.th} text-right`}>Action</th>
                   </tr>
-                ) : filtered?.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-5 py-16 text-center">
-                      <div className="flex flex-col items-center gap-2">
-                        <span className="bi bi-people text-4xl text-slate-200" />
-                        <p className="text-sm text-tertiary">No students found</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filtered?.map((stud) => (
-                    <tr
-                      key={stud.email}
-                      className="border-t border-default hover:bg-surfaceHover transition-colors"
-                    >
-                      <td className="px-5 py-3.5 text-sm text-secondary font-mono">
-                        {stud.id_num}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-violet-100 flex items-center justify-center flex-shrink-0">
-                            <span className="text-xs font-bold text-violet-700">
-                              {stud.first_name?.[0]}{stud.last_name?.[0]}
+                </thead>
+                <tbody>
+                  {pager.rows.map(s => {
+                    const sessions = s.sessions ?? 0;
+                    return (
+                      <tr key={String(s.id_num)} className={table.row}>
+                        <td className={table.td}>
+                          <div className="flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-full bg-[#F3EFFD] dark:bg-[#5523B5]/20 text-[#5523B5] dark:text-[#C6B4F5] text-[0.74rem] font-bold flex items-center justify-center shrink-0">
+                              {s.first_name?.[0]}{s.last_name?.[0]}
+                            </span>
+                            <span className="leading-tight min-w-0">
+                              <span className="block font-medium whitespace-nowrap">{fullName(s)}</span>
+                              <span className="block text-[0.78rem] text-secondary truncate max-w-[220px]">{s.email}</span>
                             </span>
                           </div>
-                          <p className="text-sm font-semibold text-primary">
-                            {stud.first_name} {stud.last_name}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="px-2.5 py-1 rounded-full bg-[#EDE9FB] text-[#4A2C8F] text-xs font-semibold">
-                          {stud.course}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-100">
-                          Year {stud.level}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${(stud.sessions ?? 0) > 0 ? "bg-green-400" : "bg-red-300"}`} />
-                          <span className="text-sm text-primary">{stud.sessions ?? 0}</span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full ${(stud.points ?? 0) > 50 ? "bg-green-400" : "bg-amber-400"}`} />
-                        <span className="text-sm text-primary">
-                          {stud.points ?? 0}
-                        </span>
-                      </div>
-                    </td>
-                      <td className="px-5 py-3.5 text-sm text-secondary">{stud.email}</td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1 justify-end">
-                            <button
-                                onClick={() => setViewStudent(stud)}
-                                className="p-1.5 rounded-lg hover:bg-blue-50 text-tertiary hover:text-blue-600 transition-colors"
-                                title="View"
-                                >
-                                <span className="bi bi-eye text-sm" />
-                            </button>
-                          <button
-                            onClick={() => setEditStudent(stud)}
-                            className="p-1.5 rounded-lg hover:bg-violet-50 text-tertiary hover:text-violet-700 transition-colors"
-                            title="Edit"
-                          >
-                            <span className="bi bi-pencil text-sm" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteStudent(stud)}
-                            className="p-1.5 rounded-lg hover:bg-red-50 text-tertiary hover:text-red-500 transition-colors"
-                            title="Delete"
-                          >
-                            <span className="bi bi-trash text-sm" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                        </td>
+                        <td className={`${table.td} tabular-nums`}>{s.id_num}</td>
+                        <td className={table.td}>{s.course}</td>
+                        <td className={table.td}>Year {s.level}</td>
+                        <td className={table.td}>
+                          <Badge tone={sessions === 0 ? "red" : sessions <= 5 ? "amber" : "gray"} dot={sessions <= 5}>{sessions} left</Badge>
+                        </td>
+                        <td className={`${table.td} tabular-nums`}>{s.points ?? 0}</td>
+                        <td className={`${table.td} text-right whitespace-nowrap`}>
+                          <IconAction icon="bi-eye" label={`View ${s.first_name} ${s.last_name}`} onClick={() => setViewing(s)} />
+                          <IconAction icon="bi-pencil-square" label={`Edit ${s.first_name} ${s.last_name}`} onClick={() => { setEditing(s); setFormMode("edit"); }} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Pagination {...pager} />
+          </>
+        )}
+      </Card>
 
-            {/* Footer count */}
-            {filtered && filtered.length > 0 && (
-              <div className="px-5 py-3 border-t border-default bg-surface">
-                <p className="text-xs text-tertiary">
-                  Showing {filtered.length} of {students?.length} students
-                  {search && ` · filtered by "${search}"`}
-                </p>
+      <StudentModal mode={formMode} student={editing} onClose={() => setFormMode(null)} onSaved={handleSaved} />
+
+      <Modal
+        open={!!viewing}
+        title={viewing ? fullName(viewing) : ""}
+        subtitle={viewing ? `ID ${viewing.id_num}` : undefined}
+        onClose={() => setViewing(null)}
+        footer={<>
+          <Button variant="ghost" onClick={() => setViewing(null)}>Close</Button>
+          <Button icon="bi-pencil-square" onClick={() => { setEditing(viewing); setViewing(null); setFormMode("edit"); }}>Edit</Button>
+        </>}
+      >
+        {viewing && (
+          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 text-[0.88rem]">
+            {[
+              ["Course", viewing.course],
+              ["Year level", `Year ${viewing.level}`],
+              ["Sessions left", viewing.sessions ?? 0],
+              ["Points", viewing.points ?? 0],
+            ].map(([k, val]) => (
+              <div key={k as string}>
+                <dt className="text-[0.78rem] text-secondary">{k}</dt>
+                <dd className="m-0 font-medium">{val}</dd>
               </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+            ))}
+            <div className="col-span-2">
+              <dt className="text-[0.78rem] text-secondary">Email</dt>
+              <dd className="m-0 font-medium break-all">{viewing.email}</dd>
+            </div>
+          </dl>
+        )}
+      </Modal>
+
+      <Modal
+        open={confirmReset}
+        title="Reset everyone's sessions?"
+        subtitle={`All ${all.length} students will go back to ${DEFAULT_SESSIONS} sessions. This can't be undone.`}
+        onClose={() => setConfirmReset(false)}
+        width="max-w-[440px]"
+        footer={<>
+          <Button variant="ghost" onClick={() => setConfirmReset(false)}>Cancel</Button>
+          <Button variant="primary" disabled={resetting} onClick={handleResetSessions}>{resetting ? "Resetting…" : `Reset to ${DEFAULT_SESSIONS}`}</Button>
+        </>}
+      />
+    </AdminPage>
   );
 }

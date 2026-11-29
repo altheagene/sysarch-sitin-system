@@ -1,473 +1,248 @@
 import { useEffect, useState } from "react";
-import SearchModal from "~/components/searchModal";
-import AdminSearchBar from "~/components/adminSearchbar";
+import { AdminPage, Badge, Button, Card, CardHeader, Empty, IconAction, Loading, Modal, Pagination, SearchField, Tabs, fmtDate, fmtTime, table, usePagination, Notice } from "~/components/admin/ui";
 import SERVER from "../../config";
 
+export function meta() {
+  return [{ title: "Sit-In Records | CCS Sit-In Admin" }];
+}
+
+type SitInRecord = {
+  sit_in_id: number;
+  id_num: string | number;
+  first_name: string;
+  last_name: string;
+  purpose: string;
+  lab_room: string;
+  pc_num?: number;
+  points_given?: number;
+  status: string;
+  created_at: string;
+  ended_at?: string | null;
+  feedback?: string | null;
+  sessions?: number;
+};
+
+type StatusFilter = "all" | "Active" | "Ended";
+const POINT_OPTIONS = [5, 10, 15, 20, 50];
+
+const recordTone = (status: string) => (status === "Active" ? "green" : status === "Ended" ? "gray" : "red");
+
 export default function AllSitInRecords() {
-    const server = import.meta.env.REACT_APP_SERVER;
-    const [records, setRecords] = useState<any[]>([]);
-    const [showModal , setShowModal] = useState(false);
-    const [selectedFeedback, setSelectedFeedback] = useState<any>(null);
-    const [selectedStudent, setSelectedStudent] = useState<any>(null);
-    const [addingPoints, setAddingPoints] = useState(false);
-    const pointOptions = [5, 10, 15, 20, 50];
-    useEffect(() => {
-        fetch(`${SERVER}/api/getsitinrecords`,
-            {
-                credentials: 'include'
-            }
-        )
-            .then(res => res.json())
-            .then(data => {
-                setRecords(Array.isArray(data.records) ? data.records : []);
-            })
-            .catch(err => {
-                console.error(err);
-                setRecords([]);
-            });
-    }, []);
+  const [records, setRecords] = useState<SitInRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
 
-    console.log(selectedFeedback)
+  const [viewing, setViewing] = useState<SitInRecord | null>(null);
+  const [rewarding, setRewarding] = useState<SitInRecord | null>(null);
+  const [deleting, setDeleting] = useState<SitInRecord | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
-    async function handleAddPoints(points: number) {
-        if (!selectedStudent) return;
+  useEffect(() => {
+    fetch(`${SERVER}/api/getsitinrecords`, { credentials: "include" })
+      .then(res => res.json())
+      .then(data => setRecords(Array.isArray(data.records) ? data.records : []))
+      .catch(() => setRecords([]))
+      .finally(() => setLoading(false));
+  }, []);
 
-        setAddingPoints(true);
-
-        try {
-            const res = await fetch(
-                `${SERVER}/api/students/${selectedStudent.id_num}/add-points`,
-                {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "include",
-                    body: JSON.stringify({ points: points, sit_in_id: selectedStudent.sit_in_id }),
-                }
-            );
-
-            const data = await res.json();
-
-            if (data.success) {
-                alert(`+${points} points added to ${selectedStudent.first_name}`);
-                setSelectedStudent(null);
-            } else {
-                alert(data.message);
-            }
-        } catch (err) {
-            console.log(err);
-        }
-
-        setAddingPoints(false);
+  async function handleAddPoints(points: number) {
+    if (!rewarding) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${SERVER}/api/students/${rewarding.id_num}/add-points`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ points, sit_in_id: rewarding.sit_in_id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setRecords(prev => prev.map(r => (r.sit_in_id === rewarding.sit_in_id ? { ...r, points_given: 1 } : r)));
+        setNotice({ tone: "ok", text: `Gave ${points} points to ${rewarding.first_name} ${rewarding.last_name}.` });
+      } else {
+        setNotice({ tone: "error", text: data.message || "Couldn't add points." });
+      }
+    } catch {
+      setNotice({ tone: "error", text: "Couldn't reach the server. Try again." });
+    } finally {
+      setBusy(false);
+      setRewarding(null);
     }
+  }
 
-    async function handleDeleteRecord(sit_in_id: number) {
-        const confirmDelete = window.confirm(
-            "⚠️ Are you sure you want to delete this sit-in record?\nThis action cannot be undone."
-        );
-
-        if (!confirmDelete) return;
-
-        try {
-            const res = await fetch(`${SERVER}/api/deletesitin/${sit_in_id}`, {
-                method: "DELETE",
-                credentials: "include",
-            });
-
-            const data = await res.json();
-
-            if (data.success) {
-                setRecords(prev => prev.filter(r => r.sit_in_id !== sit_in_id));
-            } else {
-                alert(data.message);
-            }
-        } catch (err) {
-            console.error(err);
-            alert("Failed to delete record");
-        }
+  async function handleDelete() {
+    if (!deleting) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${SERVER}/api/deletesitin/${deleting.sit_in_id}`, { method: "DELETE", credentials: "include" });
+      const data = await res.json();
+      if (data.success) {
+        setRecords(prev => prev.filter(r => r.sit_in_id !== deleting.sit_in_id));
+        setNotice({ tone: "ok", text: `Deleted sit-in #${deleting.sit_in_id}.` });
+      } else {
+        setNotice({ tone: "error", text: data.message || "Couldn't delete the record." });
+      }
+    } catch {
+      setNotice({ tone: "error", text: "Couldn't reach the server. Try again." });
+    } finally {
+      setBusy(false);
+      setDeleting(null);
     }
+  }
 
-    return (
-        <div className="main-div dm-font">
-            {showModal && <SearchModal show={showModal} close={() => setShowModal(false)}/>}
-            <div className="w-full">
-                <AdminSearchBar openModal={() => setShowModal(true)} />
-                <div className="bg-page h-[calc(100vh-60px)] p-[2rem]">
-                    <div className="mb-6">
-                        <h1 className="text-xl font-bold text-primary tracking-tight">Sit-In Records</h1>
-                        <p className="text-sm text-secondary mt-0.5">View Sit-In records </p>
-                    </div>
+  const q = query.trim().toLowerCase();
+  const filtered = records.filter(r =>
+    (status === "all" || r.status === status) &&
+    (!q || `${r.first_name} ${r.last_name} ${r.id_num} ${r.lab_room} ${r.purpose}`.toLowerCase().includes(q)),
+  );
+  const pager = usePagination(filtered, 10);
+  const count = (s: StatusFilter) => (s === "all" ? records.length : records.filter(r => r.status === s).length);
 
-                   <div className="bg-card rounded-2xl border border-default shadow-sm overflow-hidden">
-                        {/* HEADER */}
-                        {/* <div className="px-6 py-4 border-b border-[#F3F4F6] flex items-center justify-between">
-                            <div>
-                                
-                                <p className="text-xs text-gray-400">
-                                    {records.length} total records
-                                </p>
-                            </div>
-                        </div> */}
+  return (
+    <AdminPage title="Sit-In Records" subtitle="Every lab session, past and present.">
+      {notice && (
+        <Notice tone={notice.tone}>{notice.text}</Notice>
+      )}
 
-                        {/* TABLE */}
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+      <Card padded={false}>
+        <div className="px-[18px] py-4 flex flex-col gap-3">
+          <CardHeader
+            title="All records"
+            subtitle={loading ? "Loading…" : `${filtered.length} of ${records.length} shown`}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs
+              label="Filter by status"
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: "all", label: "All", count: count("all") },
+                { value: "Active", label: "Active", count: count("Active") },
+                { value: "Ended", label: "Ended", count: count("Ended") },
+              ]}
+            />
+            <SearchField value={query} onChange={setQuery} placeholder="Search name, ID, lab or purpose" className="w-full sm:w-[300px] ml-auto" />
+          </div>
+        </div>
 
-                            <thead className="bg-surface text-left">
-                                <tr className="text-xs text-gray-500 uppercase tracking-wider">
-                                <th className="px-6 py-3 font-semibold">Sit-In ID</th>
-                                <th className="px-6 py-3 font-semibold">Student</th>
-                                <th className="px-6 py-3 font-semibold">Lab</th>
-                                <th className="px-6 py-3 font-semibold">PC</th>
-                                <th className="px-6 py-3 font-semibold">Status</th>
-                                <th className="px-6 py-3 font-semibold">Date</th>
-                                <th className="px-6 py-3 font-semibold text-right">Action</th>
-                                </tr>
-                            </thead>
-
-                            <tbody className="divide-y divide-[#F3F4F6]">
-
-                                {records.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="text-center py-14 text-gray-400">
-                                    No sit-in records found
-                                    </td>
-                                </tr>
-                                ) : (
-                                records.map((rec) =>  (
-                                    <tr
-                                    key={rec.sit_in_id}
-                                    className="hover-surface transition border-b border-default"
-                                    >
-
-                                    {/* ID */}
-                                    <td className="px-6 py-4 font-mono text-xs text-gray-500">
-                                        #{rec.sit_in_id}
-                                    </td>
-
-                                    {/* STUDENT */}
-                                    <td className="px-6 py-4">
-                                        <div>
-                                        <p className="font-medium text-primary">
-                                            {rec.first_name} {rec.last_name}
-                                        </p>
-                                        <p className="text-xs text-secondary">{rec.id_num}</p>
-                                        </div>
-                                    </td>
-
-                                    {/* LAB */}
-                                    <td className="px-6 py-4">
-                                        <span className="px-3 py-1 rounded-full bg-[#EDE9FB] text-[#4A2C8F] text-xs font-semibold">
-                                        {rec.lab_room}
-                                        </span>
-                                    </td>
-
-                                    {/* PC */}
-                                    <td className="px-6 py-4 text-gray-600">
-                                        PC {rec.pc_num}
-                                    </td>
-
-                                    {/* STATUS */}
-                                    <td className="px-6 py-4">
-                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                                rec.status === "Active"
-                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
-                                                    : rec.status === "Ended"
-                                                    ? "bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300"
-                                                    : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                                            }`}>
-                                        {rec.status}
-                                        </span>
-                                    </td>
-
-                                    {/* DATE */}
-                                    <td className="px-6 py-4 text-gray-500 text-xs">
-                                        {new Date(rec.created_at).toLocaleString()}
-                                    </td>
-
-                                    {/* ACTION */}
-                                    <td className="px-6 py-4 text-right">
-                                        <button
-                                        onClick={() => setSelectedFeedback(rec)}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
-                                        bg-[#F5F3FF] text-[#4A2C8F] hover:bg-[#EDE9FB] transition"
-                                        >
-                                        <span className="bi bi-eye" />
-                                        View
-                                        </button>
-                                            {rec.POINTS_GIVEN !== 1  && (
-                                                
-                                                <button
-                                                
-                                                
-                                                    onClick={() => setSelectedStudent(rec)}
-                                                    className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
-                                                    bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
-                                                >
-                                                    <span className="bi bi-plus-circle" />
-                                                    Add Points
-                                                </button>
-                                            )}
-                                        <button
-    onClick={() => handleDeleteRecord(rec.sit_in_id)}
-    className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
-    bg-red-50 text-red-700 hover:bg-red-100 transition"
->
-    <span className="bi bi-trash" />
-    Delete
-</button>
-                                    </td>
-
-                                    </tr>
-                                ))
-                                )}
-
-                            </tbody>
-                            </table>
-                        </div>
-                        </div>
-                    {selectedFeedback && (
-                        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-
-                            <div className="bg-white w-[520px] rounded-[20px] shadow-lg p-[1.5rem] relative max-h-[80vh] overflow-auto">
-
-                                {/* CLOSE */}
-                                <button
-                                    onClick={() => setSelectedFeedback(null)}
-                                    className="absolute top-3 right-3 text-gray-500 hover:text-black"
-                                >
-                                    ✕
-                                </button>
-
-                                {/* HEADER */}
-                                <div className="flex items-center gap-[0.5rem] mb-[1rem]">
-                                    <span className="bi bi-chat-left-text text-[#4A2C8F] text-xl"></span>
-                                    <p className="text-lg font-semibold">Session Details</p>
-                                </div>
-
-                                {/* USER INFO */}
-                                <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
-                                    <p className="text-sm font-semibold text-[#2D1B69] mb-1">
-                                        Student Information
-                                    </p>
-                                    <p className="text-sm">
-                                        {selectedFeedback.first_name} {selectedFeedback.last_name}
-                                    </p>
-                                    <p className="text-xs text-gray-500">
-                                        ID: {selectedFeedback.id_num}
-                                    </p>
-                                </div>
-
-                                {/* SIT-IN INFO */}
-                                <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
-                                    <p className="text-sm font-semibold text-[#2D1B69] mb-2">
-                                        Sit-In Details
-                                    </p>
-
-                                    <div className="grid grid-cols-2 gap-2 text-sm">
-
-                                        <p>
-                                            <span className="text-gray-500">Purpose:</span>{" "}
-                                            {selectedFeedback.purpose}
-                                        </p>
-
-                                        <p>
-                                            <span className="text-gray-500">Lab Room:</span>{" "}
-                                            {selectedFeedback.lab_room}
-                                        </p>
-
-                                        <p>
-                                            <span className="text-gray-500">PC Number:</span>{" "}
-                                            PC {selectedFeedback.pc_num}
-                                        </p>
-                                        <p>
-                                            <span className="text-gray-500">Status:</span>{" "}
-                                            {selectedFeedback.status}
-                                        </p>
-
-                                        <p>
-                                            <span className="text-gray-500">Session:</span>{" "}
-                                            {selectedFeedback.sessions}
-                                        </p>
-
-                                    {/* DATE + TIME ROW */}
-                                        {selectedFeedback && (
-                                            <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-
-                                                <div className="bg-white w-[540px] rounded-[20px] shadow-lg p-[1.5rem] relative max-h-[80vh] overflow-auto">
-
-                                                    {/* CLOSE */}
-                                                    <button
-                                                        onClick={() => setSelectedFeedback(null)}
-                                                        className="absolute top-3 right-3 text-gray-500 hover:text-black"
-                                                    >
-                                                        ✕
-                                                    </button>
-
-                                                    {/* HEADER */}
-                                                    <div className="flex items-center gap-[0.6rem] mb-[1.2rem]">
-                                                        <span className="bi bi-chat-left-text text-[#4A2C8F] text-xl"></span>
-                                                        <p className="text-lg font-semibold">Session Details</p>
-                                                    </div>
-
-                                                    {/* USER INFO */}
-                                                    <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
-                                                        <p className="text-sm font-semibold text-[#2D1B69] mb-2">
-                                                            Student Information
-                                                        </p>
-
-                                                        <p className="text-sm font-medium">
-                                                            {selectedFeedback.first_name} {selectedFeedback.last_name}
-                                                        </p>
-
-                                                        <p className="text-xs text-gray-500 mt-1">
-                                                            ID: {selectedFeedback.id_num}
-                                                        </p>
-                                                    </div>
-
-                                                    {/* SESSION INFO */}
-                                                    <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-[1rem] mb-[1rem]">
-
-                                                        <p className="text-sm font-semibold text-[#2D1B69] mb-3">
-                                                            Sit-In Details
-                                                        </p>
-
-                                                        {/* BASIC INFO GRID */}
-                                                        <div className="grid grid-cols-2 gap-3 text-sm mb-3">
-
-                                                            <p><span className="text-gray-500">Purpose:</span> {selectedFeedback.purpose}</p>
-
-                                                            <p><span className="text-gray-500">Lab Room:</span> {selectedFeedback.lab_room}</p>
-
-                                                            <p><span className="text-gray-500">Status:</span> {selectedFeedback.status}</p>
-
-                                                            <p><span className="text-gray-500">Session:</span> {selectedFeedback.sessions}</p>
-                                                        </div>
-
-                                                        {/* TIME ROW (CLEANER LAYOUT) */}
-                                                        <div className="grid grid-cols-3 gap-3 text-sm border-t border-[#E5E7EB] pt-3">
-
-                                                            <p>
-                                                                <span className="text-gray-500 block text-xs">Date</span>
-                                                                {selectedFeedback.created_at
-                                                                    ? new Date(selectedFeedback.created_at + "Z").toLocaleDateString("en-PH", {
-                                                                        timeZone: "Asia/Manila"
-                                                                    })
-                                                                    : "—"}
-                                                            </p>
-
-                                                            <p>
-                                                                <span className="text-gray-500 block text-xs">Start Time</span>
-                                                                {selectedFeedback.created_at
-                                                                    ? new Date(selectedFeedback.created_at + "Z").toLocaleTimeString("en-PH", {
-                                                                        timeZone: "Asia/Manila",
-                                                                        hour: "2-digit",
-                                                                        minute: "2-digit",
-                                                                        hour12: true
-                                                                    })
-                                                                    : "—"}
-                                                            </p>
-
-                                                            <p>
-                                                                <span className="text-gray-500 block text-xs">End Time</span>
-                                                                {selectedFeedback.ended_at
-                                                                    ? new Date(selectedFeedback.ended_at + "Z").toLocaleTimeString("en-PH", {
-                                                                        timeZone: "Asia/Manila",
-                                                                        hour: "2-digit",
-                                                                        minute: "2-digit",
-                                                                        hour12: true
-                                                                    })
-                                                                    : "—"}
-                                                            </p>
-
-                                                        </div>
-                                                    </div>
-
-                                                    {/* FEEDBACK */}
-                                                    <div className="bg-white border border-[#E5E7EB] rounded-[12px] p-[1rem]">
-
-                                                        <p className="text-sm font-semibold text-[#2D1B69] mb-2">
-                                                            Feedback
-                                                        </p>
-
-                                                        {selectedFeedback.feedback ? (
-                                                            <p className="text-sm text-gray-700 leading-relaxed">
-                                                                {selectedFeedback.feedback}
-                                                            </p>
-                                                        ) : (
-                                                            <p className="text-sm text-gray-400 italic">
-                                                                No feedback provided yet.
-                                                            </p>
-                                                        )}
-                                                    </div>
-
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* FEEDBACK */}
-                                <div className="bg-white border border-[#E5E7EB] rounded-[12px] p-[1rem]">
-                                    <p className="text-sm font-semibold text-[#2D1B69] mb-2">
-                                        Feedback
-                                    </p>
-
-                                    {selectedFeedback.feedback ? (
-                                        <p className="text-sm text-gray-700 leading-relaxed">
-                                            {selectedFeedback.feedback}
-                                        </p>
-                                    ) : (
-                                        <p className="text-sm text-gray-400 italic">
-                                            No feedback provided yet.
-                                        </p>
-                                    )}
-                                </div>
-
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
-            {selectedStudent && (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-        <div className="bg-white w-[420px] rounded-2xl shadow-lg p-6 relative">
-
-            {/* close */}
-            <button
-                onClick={() => setSelectedStudent(null)}
-                className="absolute top-3 right-3 text-gray-500 hover:text-black"
-            >
-                ✕
-            </button>
-
-            <h2 className="text-lg font-semibold mb-1">Give Points</h2>
-            <p className="text-xs text-gray-500 mb-4">
-                {selectedStudent.first_name} {selectedStudent.last_name}
-            </p>
-
-            <div className="grid grid-cols-3 gap-2">
-                {pointOptions.map((p) => (
-                    <button
-                        key={p}
-                        onClick={() => handleAddPoints(p)}
-                        disabled={addingPoints}
-                        className="px-3 py-2 rounded-lg text-sm font-semibold
-                        bg-violet-50 text-violet-700 hover:bg-violet-100 transition disabled:opacity-50"
-                    >
-                        +{p}
-                    </button>
+        {loading ? <Loading text="Loading records…" /> : filtered.length === 0 ? (
+          <Empty icon="bi-archive" title={q || status !== "all" ? "No matching records" : "No sit-in records yet"} text={q || status !== "all" ? "Try a different search or status." : undefined} />
+        ) : (
+          <div className={table.wrap}>
+            <table className={table.table}>
+              <thead>
+                <tr className={table.headRow}>
+                  <th className={table.th}>Student</th>
+                  <th className={table.th}>Purpose</th>
+                  <th className={table.th}>Lab · PC</th>
+                  <th className={table.th}>Date</th>
+                  <th className={table.th}>Time</th>
+                  <th className={table.th}>Status</th>
+                  <th className={`${table.th} text-right`}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pager.rows.map(rec => (
+                  <tr key={rec.sit_in_id} className={table.row}>
+                    <td className={table.td}>
+                      <span className="block font-semibold whitespace-nowrap">{rec.first_name} {rec.last_name}</span>
+                      <span className="block text-[0.8rem] text-secondary tabular-nums">{rec.id_num}</span>
+                    </td>
+                    <td className={`${table.td} text-secondary max-w-[200px] truncate`}>{rec.purpose}</td>
+                    <td className={`${table.td} whitespace-nowrap`}>{rec.lab_room}{rec.pc_num ? <span className="text-secondary"> · PC {rec.pc_num}</span> : null}</td>
+                    <td className={`${table.td} whitespace-nowrap`}>{fmtDate(rec.created_at)}</td>
+                    <td className={`${table.td} text-secondary whitespace-nowrap tabular-nums`}>
+                      {fmtTime(rec.created_at)}{rec.ended_at ? ` – ${fmtTime(rec.ended_at)}` : ""}
+                    </td>
+                    <td className={table.td}><Badge tone={recordTone(rec.status)} dot>{rec.status}</Badge></td>
+                    <td className={`${table.td} text-right whitespace-nowrap`}>
+                      <IconAction icon="bi-eye" label={`View sit-in #${rec.sit_in_id}`} onClick={() => setViewing(rec)} />
+                      {rec.points_given !== 1 && (
+                        <IconAction icon="bi-star" label={`Give points to ${rec.first_name} ${rec.last_name}`} onClick={() => setRewarding(rec)} />
+                      )}
+                      <IconAction icon="bi-trash3" tone="danger" label={`Delete sit-in #${rec.sit_in_id}`} onClick={() => setDeleting(rec)} />
+                    </td>
+                  </tr>
                 ))}
-            </div>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!loading && filtered.length > 0 && <Pagination {...pager} />}
+      </Card>
 
-            <button
-                onClick={() => setSelectedStudent(null)}
-                className="mt-4 w-full px-3 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50"
-            >
-                Cancel
-            </button>
+      {/* session details */}
+      <Modal
+        open={!!viewing}
+        title="Session details"
+        subtitle={viewing ? `Sit-in #${viewing.sit_in_id}` : undefined}
+        onClose={() => setViewing(null)}
+        footer={<Button onClick={() => setViewing(null)}>Close</Button>}
+      >
+        {viewing && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--surface)] p-4">
+              <div className="min-w-0">
+                <p className="m-0 font-semibold">{viewing.first_name} {viewing.last_name}</p>
+                <p className="m-0 text-[0.84rem] text-secondary">{viewing.id_num}</p>
+              </div>
+              <Badge tone={recordTone(viewing.status)} dot>{viewing.status}</Badge>
+            </div>
+            <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
+              {[
+                ["Purpose", viewing.purpose],
+                ["Lab", viewing.lab_room],
+                ["PC", viewing.pc_num ? `PC ${viewing.pc_num}` : "—"],
+                ["Sessions left", viewing.sessions ?? "—"],
+                ["Date", fmtDate(viewing.created_at)],
+                ["Time", `${fmtTime(viewing.created_at)} – ${viewing.ended_at ? fmtTime(viewing.ended_at) : "now"}`],
+              ].map(([k, v]) => (
+                <div key={k as string}>
+                  <dt className="text-[0.8rem] text-secondary">{k}</dt>
+                  <dd className="m-0 font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div>
+              <p className="m-0 mb-1.5 text-[0.8rem] text-secondary">Feedback</p>
+              {viewing.feedback
+                ? <p className="m-0 rounded-xl bg-[var(--surface)] p-4 text-[13px] leading-relaxed">{viewing.feedback}</p>
+                : <p className="m-0 text-[13px] text-secondary">No feedback yet.</p>}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* give points */}
+      <Modal
+        open={!!rewarding}
+        title="Give points"
+        subtitle={rewarding ? `For ${rewarding.first_name} ${rewarding.last_name}'s sit-in on ${fmtDate(rewarding.created_at)}. Points can be given once per sit-in.` : undefined}
+        onClose={() => setRewarding(null)}
+        width="max-w-[440px]"
+        footer={<Button variant="ghost" onClick={() => setRewarding(null)}>Cancel</Button>}
+      >
+        <div className="grid grid-cols-5 gap-2">
+          {POINT_OPTIONS.map(p => (
+            <Button key={p} variant="soft" disabled={busy} onClick={() => handleAddPoints(p)} className="!px-0 tabular-nums">+{p}</Button>
+          ))}
         </div>
-    </div>
-)}
-        </div>
-    );
+      </Modal>
+
+      {/* delete */}
+      <Modal
+        open={!!deleting}
+        title="Delete this record?"
+        subtitle={deleting ? `Sit-in #${deleting.sit_in_id} for ${deleting.first_name} ${deleting.last_name} will be removed. This can't be undone.` : undefined}
+        onClose={() => setDeleting(null)}
+        width="max-w-[440px]"
+        footer={<>
+          <Button variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button>
+          <Button variant="danger" icon="bi-trash" disabled={busy} onClick={handleDelete}>Delete record</Button>
+        </>}
+       />
+    </AdminPage>
+  );
 }

@@ -14,7 +14,7 @@ export const isDarkTheme = () =>
 
 /* Upper-right profile button for admin pages. Opens a small menu with the
    account, the dark-mode switch and log out. */
-export default function AdminProfileMenu({ compact = false }: { compact?: boolean }) {
+export default function AdminProfileMenu() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [isDark, setIsDark] = useState(false);
@@ -66,9 +66,8 @@ export default function AdminProfileMenu({ compact = false }: { compact?: boolea
     }
   }
 
-  const first = name.split(/\s+/)[0];
   const initials = name ? name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() : "A";
-  const item = "w-full flex items-center gap-3 h-10 px-3 rounded-lg !bg-transparent border-0 text-left text-[0.9rem] font-medium hover:!scale-100 transition-colors focus-visible:outline-none";
+  const item = "w-full flex items-center gap-2.5 h-9 px-2.5 rounded-lg !bg-transparent border-0 text-left text-[13px] font-medium hover:!scale-100 transition-colors focus-visible:outline-none";
 
   return (
     <div ref={wrapRef} className="relative">
@@ -79,29 +78,29 @@ export default function AdminProfileMenu({ compact = false }: { compact?: boolea
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className={`flex items-center gap-3 rounded-xl !bg-transparent border-0 !text-[#160D38] dark:!text-white hover:!bg-black/[0.04] dark:hover:!bg-white/[0.06] hover:!scale-100 transition-colors ${compact ? "h-11 pl-1 pr-2" : "h-12 pl-1.5 pr-2.5"}`}
+        className="flex items-center gap-2 h-10 pl-1 pr-2 rounded-lg !bg-transparent border-0 !text-primary hover:!bg-[var(--surface)] hover:!scale-100 transition-colors"
       >
-        <span className={`rounded-full bg-[#EDE7FB] dark:bg-[#5523B5]/30 text-[#5523B5] dark:text-[#C9B6F7] font-bold flex items-center justify-center shrink-0 ${compact ? "w-9 h-9 text-[0.8rem]" : "w-11 h-11"}`}>
+        <span className="w-8 h-8 rounded-full bg-[var(--accentPale)] text-[var(--accentDeep)] text-xs font-bold flex items-center justify-center shrink-0">
           {initials}
         </span>
         <span className="hidden sm:block text-left leading-tight">
-          <span className={`block font-semibold ${compact ? "text-[0.88rem]" : ""}`}>{first ? `Hi, ${first}` : "Administrator"}</span>
-          <span className={`block text-gray-500 dark:text-gray-400 ${compact ? "text-[0.74rem]" : "text-[0.8rem]"}`}>Lab administrator</span>
+          <span className="block text-[12.5px] font-semibold">{name || "Administrator"}</span>
+          <span className="block text-[10.5px] text-tertiary">Administrator</span>
         </span>
-        <i className={`bi bi-chevron-down text-[0.75rem] text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <i className={`bi bi-chevron-down text-[0.65rem] text-tertiary transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-[260px] rounded-2xl bg-white dark:bg-[#1A1338] border border-gray-100 dark:border-white/10 shadow-[0_16px_40px_rgba(22,13,56,0.16)] p-2"
+          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[240px] rounded-xl bg-card border border-default shadow-[0_12px_32px_rgba(20,15,40,0.14)] p-1.5"
         >
-          <div className="flex items-center gap-3 px-3 py-3 mb-1 border-b border-gray-100 dark:border-white/10">
-            <span className="w-10 h-10 rounded-full bg-[#EDE7FB] dark:bg-[#5523B5]/30 text-[#5523B5] dark:text-[#C9B6F7] font-bold text-[0.85rem] flex items-center justify-center shrink-0">{initials}</span>
+          <div className="flex items-center gap-2.5 px-2.5 py-2.5 mb-1 border-b border-default">
+            <span className="w-8 h-8 rounded-full bg-[var(--accentPale)] text-[var(--accentDeep)] font-bold text-xs flex items-center justify-center shrink-0">{initials}</span>
             <span className="min-w-0 leading-tight">
-              <span className="block text-[0.92rem] font-semibold text-[#160D38] dark:text-white truncate">{name || "Administrator"}</span>
-              <span className="block text-[0.78rem] text-gray-500 dark:text-gray-400">Administrator</span>
+              <span className="block text-[13px] font-semibold text-primary truncate">{name || "Administrator"}</span>
+              <span className="block text-[11px] text-tertiary">Administrator</span>
             </span>
           </div>
 
@@ -110,9 +109,9 @@ export default function AdminProfileMenu({ compact = false }: { compact?: boolea
             to="/admin-settings"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className={`${item} no-underline !text-gray-700 dark:!text-gray-200 hover:!bg-gray-100 dark:hover:!bg-white/[0.06] focus-visible:!bg-gray-100 dark:focus-visible:!bg-white/[0.06]`}
+            className={`${item} no-underline !text-primary hover:!bg-[var(--surface)] focus-visible:!bg-[var(--surface)]`}
           >
-            <i className="bi bi-gear text-[1rem]" />
+            <i className="bi bi-gear text-[0.95rem] text-secondary" />
             Settings
           </Link>
 
@@ -120,9 +119,9 @@ export default function AdminProfileMenu({ compact = false }: { compact?: boolea
             role="menuitemcheckbox"
             aria-checked={isDark}
             onClick={toggleTheme}
-            className={`${item} !text-gray-700 dark:!text-gray-200 hover:!bg-gray-100 dark:hover:!bg-white/[0.06] focus-visible:!bg-gray-100 dark:focus-visible:!bg-white/[0.06]`}
+            className={`${item} !text-primary hover:!bg-[var(--surface)] focus-visible:!bg-[var(--surface)]`}
           >
-            <i className={`bi ${isDark ? "bi-moon-fill" : "bi-moon"} text-[1rem]`} />
+            <i className={`bi ${isDark ? "bi-moon-fill" : "bi-moon"} text-[0.95rem] text-secondary`} />
             <span className="flex-1">Dark mode</span>
             {/* switch */}
             <span className={`w-9 h-5 rounded-full p-0.5 transition-colors ${isDark ? "bg-[#5523B5]" : "bg-gray-300"}`}>
@@ -130,14 +129,14 @@ export default function AdminProfileMenu({ compact = false }: { compact?: boolea
             </span>
           </button>
 
-          <div className="h-px bg-gray-100 dark:bg-white/10 my-1.5 mx-1" role="separator" />
+          <div className="h-px bg-[var(--borderColor)] my-1 mx-1" role="separator" />
 
           <button
             role="menuitem"
             onClick={logout}
             className={`${item} !text-red-600 dark:!text-red-400 hover:!bg-red-50 dark:hover:!bg-red-500/10 focus-visible:!bg-red-50 dark:focus-visible:!bg-red-500/10`}
           >
-            <i className="bi bi-box-arrow-right text-[1rem]" />
+            <i className="bi bi-box-arrow-right text-[0.95rem]" />
             Log out
           </button>
         </div>

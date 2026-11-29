@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
-import AdminNavbar from "~/components/adminNavbar";
+import AdminNavbar, { AdminTopbar } from "~/components/adminNavbar";
 import { adminLoader } from "~/loaders/adminLoader";
 
 /* Wraps every admin page: checks the session and the admin role once (in the browser,
@@ -26,21 +26,35 @@ const ACTIVE: Record<string, string> = {
   "/sitinrecords": "records",
   "/sitinreports": "reports",
   "/feedbackreports": "feedbacks",
+  "/admin-settings": "",
 };
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
-  // apply the saved theme (the switch lives in the profile menu)
+  // apply the saved theme (the switch lives in the profile menu) and sidebar state
   useEffect(() => {
     if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
+    setCollapsed(localStorage.getItem("adminSidebar") === "collapsed");
   }, []);
 
+  function toggleSidebar() {
+    setCollapsed(c => {
+      localStorage.setItem("adminSidebar", c ? "expanded" : "collapsed");
+      return !c;
+    });
+  }
+
+  // `admin-theme` maps the shared colour tokens (bg-page, bg-card, …) to the dashboard palette
   return (
-    <div className="flex h-dvh w-full">
-      <AdminNavbar chosen={ACTIVE[pathname.toLowerCase()] ?? ""} />
-      <div className="flex-1 min-w-0">
-        <Outlet />
+    <div className="admin-theme flex flex-col h-dvh w-full bg-page text-primary font-['DM_Sans',sans-serif]">
+      <AdminTopbar collapsed={collapsed} onToggle={toggleSidebar} />
+      <div className="flex flex-1 min-h-0">
+        <AdminNavbar chosen={ACTIVE[pathname.toLowerCase()] ?? ""} collapsed={collapsed} />
+        <div className="flex-1 min-w-0">
+          <Outlet />
+        </div>
       </div>
     </div>
   );
