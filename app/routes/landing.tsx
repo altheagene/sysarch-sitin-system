@@ -1,273 +1,440 @@
 import { Link } from "react-router";
-import {useState, useEffect} from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import SERVER from "../config";
 
+/* ───────────────────────── types ───────────────────────── */
+type Lab = { lab_id: number; lab_room: string; software: string | null; total: number; available: number };
+type Leader = { id_num: number; first_name: string; last_name: string; course: string; sit_in_count: number };
+type Testimonial = { testimonial_id: number; first_name: string; last_name: string; message: string };
+
+/* ───────────────────────── design tokens ─────────────────────────
+   deep   #21104F  – primary violet (hero overlay, bands, footer)
+   ink    #160D38  – headings
+   violet #5523B5  – secondary buttons, accents
+   gold   #F5C424  – primary call-to-action
+   lav    #F5F2FC  – soft section background                         */
+const heading = "font-['Plus_Jakarta_Sans',sans-serif] tracking-[-0.01em]";
+const container = "max-w-6xl mx-auto px-5 md:px-8";
+const goldBtn = "inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#F5C424] hover:bg-[#FFD43F] text-[#160D38] font-semibold no-underline shadow-[0_8px_20px_rgba(245,196,36,0.3)] transition-colors";
+
+const NAV_LINKS = [
+  { href: "#labs", label: "Laboratories" },
+  { href: "#how", label: "How it works" },
+  { href: "#stories", label: "Student stories" },
+];
+
+const STEPS = [
+  { icon: "bi-person-vcard", title: "Register with your ID", body: "Create an account using your UC ID number, course and year level." },
+  { icon: "bi-calendar2-check", title: "Reserve a workstation", body: "Pick a laboratory, an available PC and a time slot, then submit your request." },
+  { icon: "bi-door-open", title: "Check in and learn", body: "Once approved, the lab admin starts your sit-in session when you arrive." },
+];
+
+/* ───────────────────────── helpers ───────────────────────── */
+function SectionHeader({ eyebrow, title, sub, light = false }: { eyebrow: string; title: ReactNode; sub?: string; light?: boolean }) {
+  return (
+    <div className="text-center max-w-2xl mx-auto mb-12">
+      <p className={`text-[0.75rem] font-bold tracking-[0.18em] uppercase mb-3 ${light ? "text-[#F5C424]" : "text-[#5523B5] dark:text-[#B79CF5]"}`}>{eyebrow}</p>
+      <h2 className={`${heading} text-[1.9rem] md:text-[2.4rem] font-extrabold leading-tight m-0 ${light ? "text-white" : "text-[#160D38] dark:text-white"}`}>{title}</h2>
+      {sub && <p className={`mt-3 mb-0 text-[1rem] ${light ? "text-white/70" : "text-gray-500 dark:text-gray-400"}`}>{sub}</p>}
+    </div>
+  );
+}
+
+/* Logos live in /public/logos (Devicon, MIT · Simple Icons, CC0). Order matters: VS Code before Visual Studio. */
+const LOGOS: [RegExp, string][] = [
+  [/visual\s*studio\s*code|vs\s*code/i, "/logos/vscode.svg"],
+  [/visual\s*studio/i, "/logos/visualstudio.svg"],
+  [/chrome/i, "/logos/chrome.svg"],
+  [/mysql/i, "/logos/mysql.svg"],
+  [/sublime/i, "/logos/sublimetext.svg"],
+  [/x+amp+/i, "/logos/xampp.svg"],
+  [/cisco|packet\s*tracer/i, "/logos/cisco.svg"],
+];
+const logoFor = (name: string) => LOGOS.find(([re]) => re.test(name))?.[1];
+
+function SoftwareLogo({ name, size }: { name: string; size: string }) {
+  const src = logoFor(name);
+  return src
+    ? <img src={src} alt="" aria-hidden className={`${size} object-contain shrink-0 dark:bg-white dark:rounded-[4px] dark:p-[2px]`} />
+    : <i className={`bi bi-window-stack text-[#5523B5] dark:text-[#B79CF5] shrink-0`} />;
+}
+
+function useTheme() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
+  const toggle = () => {
+    const isDark = document.documentElement.classList.toggle("dark");
+    setDark(isDark);
+    try { localStorage.setItem("theme", isDark ? "dark" : "light"); } catch {}
+  };
+  return { dark, toggle };
+}
+
+/* ───────────────────────── page ───────────────────────── */
 export default function Landing() {
-  const avatars = ["JS", "MR", "AL", "+"];
-  const [testimonials, setTestimonials] = useState<any[]>([]);
-  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [labs, setLabs] = useState<Lab[]>([]);
+  const [labsLoaded, setLabsLoaded] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<Leader[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [story, setStory] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { dark, toggle } = useTheme();
 
   useEffect(() => {
-    fetch(`${SERVER}/api/leaderboard`, {
-      credentials: "include",
-    })
-      .then(res => res.json())
-      .then(data => setLeaderboard(data.leaderboard || []))
-      .catch(() => setLeaderboard([]));
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    fetch(`${SERVER}/api/testimonials`)
-      .then(res => res.json())
-      .then(data => setTestimonials(data.testimonials || []))
-      .catch(() => setTestimonials([]));
+    const getJson = (path: string) => fetch(`${SERVER}${path}`, { credentials: "include" }).then(r => r.json());
 
+    getJson("/api/laboratories")
+      .then(async (rows: Omit<Lab, "total" | "available">[]) => {
+        const withPcs = await Promise.all(rows.map(async lab => {
+          try {
+            const { pcs = [] } = await getJson(`/api/pcs/${lab.lab_id}`);
+            const active = pcs.filter((p: any) => p.is_active !== 0);
+            return { ...lab, total: active.length, available: active.filter((p: any) => p.status === "available").length };
+          } catch {
+            return { ...lab, total: 0, available: 0 };
+          }
+        }));
+        setLabs(withPcs.sort((a, b) => a.lab_room.localeCompare(b.lab_room, undefined, { numeric: true })));
+      })
+      .catch(() => setLabs([]))
+      .finally(() => setLabsLoaded(true));
+
+    getJson("/api/leaderboard").then(d => setLeaderboard(d.leaderboard || [])).catch(() => {});
+    getJson("/api/testimonials").then(d => setTestimonials(d.testimonials || [])).catch(() => {});
   }, []);
 
+  const totalPcs = labs.reduce((n, l) => n + l.total, 0);
+  const availablePcs = labs.reduce((n, l) => n + l.available, 0);
+  const softwareList = useMemo(() => {
+    const seen = new Map<string, string>();
+    labs.forEach(l => (l.software || "").split(",").map(s => s.trim()).filter(Boolean)
+      .forEach(s => { if (!seen.has(s.toLowerCase())) seen.set(s.toLowerCase(), s); }));
+    return [...seen.values()].sort();
+  }, [labs]);
+  const stories = testimonials.slice(0, 5);
+  const current = stories[story];
 
   return (
-    <div className="font-['DM_Sans',sans-serif] bg-white min-h-screen overflow-x-hidden">
-      <nav className="fixed top-0 left-0 right-0 z-50 h-[68px] flex items-center justify-between px-6 bg-white/95 backdrop-blur-md border-b border-gray-200">
+    <div className="font-['DM_Sans',sans-serif] bg-white dark:bg-[#0E0A1F] text-[#160D38] dark:text-gray-100 min-h-screen overflow-x-hidden">
 
-        <Link to="/" className="flex items-center gap-2.5 no-underline">
-          <div className="w-9 h-9 rounded-[9px] flex items-center justify-center flex-shrink-0">
-            <img src="/images/ccs_logo.png" alt="CCS logo" className="h-[40px] w-auto" />
+      {/* ═════════ NAV (transparent over hero, solid on scroll) ═════════ */}
+      <nav className={`fixed top-0 inset-x-0 z-50 border-0 transition-all duration-300 ${scrolled || menuOpen ? "bg-[#21104F]/95 backdrop-blur-md shadow-[0_6px_24px_rgba(20,10,60,0.25)]" : "bg-transparent"}`}>
+        <div className={`${container} h-[72px] flex items-center justify-between gap-6`}>
+          <Link to="/" className="flex items-center gap-3 no-underline shrink-0">
+            <img src="/images/ccs_logo.png" alt="CCS logo" className="h-10 w-auto" />
+            <span className="leading-tight">
+              <span className={`${heading} block text-[1.05rem] font-extrabold text-white`}>CCS SIT-IN</span>
+              <span className="block text-[0.66rem] tracking-[0.16em] uppercase text-white/70 font-semibold">Monitoring System</span>
+            </span>
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-7">
+            {NAV_LINKS.map(l => (
+              <a key={l.href} href={l.href} className="text-[0.88rem] font-medium text-white/80 no-underline hover:text-white transition-colors">{l.label}</a>
+            ))}
           </div>
-          <span className=" text-[1.25rem] font-bold text-[#1A1033]">
-            CCS<span className="text-[#6B46C1] ml-[0.5rem]">Sit-In Monitoring System</span>
-          </span>
-        </Link>
 
-        <div className="flex items-center gap-3">
-          <Link
-            to="/login"
-            className="px-5 py-[7px] border-[1.5px] border-[#2D1B69] rounded-lg text-[0.875rem] font-semibold text-[#2D1B69] no-underline transition-all duration-200 hover:bg-[#2D1B69] hover:text-white"
-          >
-            Sign In
-          </Link>
-          <Link
-            to="/register"
-            className="px-5 py-[7px] bg-[#2D1B69] text-white rounded-lg text-[0.875rem] font-semibold no-underline shadow-[0_2px_10px_rgba(45,27,105,0.3)] transition-all duration-200 hover:bg-[#4A2C8F]"
-          >
-            Register
-          </Link>
+          <div className="flex items-center gap-2">
+            <button onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10">
+              <i className={`bi ${dark ? "bi-sun" : "bi-moon"}`} />
+            </button>
+            <Link to="/login" className="hidden sm:inline-flex px-4 py-2 rounded-lg text-[0.85rem] font-semibold text-white no-underline hover:bg-white/10 transition-colors">Sign In</Link>
+            <Link to="/register" className="hidden sm:inline-flex px-4 py-2 rounded-lg text-[0.85rem] font-semibold no-underline bg-[#F5C424] text-[#160D38] hover:bg-[#FFD43F] transition-colors">Register</Link>
+            <button onClick={() => setMenuOpen(o => !o)} aria-label="Toggle menu" aria-expanded={menuOpen}
+              className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-white hover:bg-white/10">
+              <i className={`bi ${menuOpen ? "bi-x-lg" : "bi-list"} text-xl`} />
+            </button>
+          </div>
         </div>
+
+        {menuOpen && (
+          <div className="lg:hidden border-t border-white/10">
+            <div className={`${container} py-3 flex flex-col`}>
+              {NAV_LINKS.map(l => (
+                <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="py-2.5 text-[0.95rem] font-medium text-white/90 no-underline">{l.label}</a>
+              ))}
+              <div className="flex gap-2 pt-3 pb-1 sm:hidden">
+                <Link to="/login" className="flex-1 text-center py-2.5 rounded-lg font-semibold text-white border border-white/30 no-underline">Sign In</Link>
+                <Link to="/register" className="flex-1 text-center py-2.5 rounded-lg font-semibold text-[#160D38] bg-[#F5C424] no-underline">Register</Link>
+              </div>
+            </div>
+          </div>
+        )}
       </nav>
 
+      {/* ═════════ HERO ═════════ */}
+      <header className="relative min-h-[640px] md:min-h-[700px] flex items-center overflow-hidden">
+        <img src="/images/comp_lab.jpg" alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#140A38]/95 via-[#21104F]/90 to-[#21104F]/70" />
 
-      <section className="min-h-screen bg-[#EEEAF8] flex items-center pt-[68px]">
-
-        <div className="w-full px-6 md:px-14 py-20 flex-1">
-
-          {/* Eyebrow pill */}
-          <div className="inline-flex items-center gap-2 bg-white border border-gray-200 rounded-full py-[5px] pl-[7px] pr-4 mb-8 shadow-[0_2px_8px_rgba(45,27,105,0.08)]">
-            <div className="w-[22px] h-[22px] bg-[#2D1B69] rounded-full flex items-center justify-center flex-shrink-0">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#F5C518" strokeWidth={2.5} className="w-[11px] h-[11px]">
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
+        <div className={`${container} relative w-full pt-32 pb-36 md:pb-40`}>
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-2 text-[0.8rem] font-semibold text-white/85 mb-5">
+              <span className="w-7 h-[2px] bg-[#F5C424]" />
+              University of Cebu · College of Computer Studies
+            </p>
+            <h1 className={`${heading} text-white text-[2.4rem] sm:text-[3rem] md:text-[3.6rem] font-extrabold leading-[1.08] mb-5`}>
+              Your Seat in the <span className="text-[#F5C424]">CCS Labs</span> Starts Here
+            </h1>
+            <p className="text-white/80 text-[1.05rem] md:text-[1.1rem] leading-[1.7] max-w-xl mb-9">
+              Reserve a workstation, check what's available, and keep track of every sit-in session —
+              the official laboratory portal for CCS students.
+            </p>
+            <div className="flex flex-wrap gap-3 mb-12">
+              <Link to="/login" className={goldBtn}>Reserve a Seat <i className="bi bi-arrow-right" /></Link>
+              <a href="#labs" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-white/40 text-white font-semibold no-underline hover:bg-white/10 transition-colors">
+                Explore Laboratories
+              </a>
             </div>
-            <span className="text-[0.7rem] font-semibold text-[#6B46C1] tracking-[0.13em] uppercase">
-              Academic Laboratory Management
-            </span>
-          </div>
 
-          {/* Heading */}
-          <h1 className=" font-bold text-[#1A1033] leading-[1.12] mb-8">
-            <span className="block text-[3rem] md:text-[3.5rem]">Seamless</span>
-            <span className="block text-[3rem] md:text-[3.5rem] text-[#6B46C1] italic">Sit-In Access</span>
-            <span className="block text-[3rem] md:text-[3.5rem]">
-              for{" "}
-              <span className="relative inline-block">
-                Everyone
-                <span className="absolute left-0 -bottom-[3px] w-full h-[5px] bg-[#F5C518] rounded-[2px]" />
-              </span>
-            </span>
-          </h1>
-
-          {/* Description */}
-          <p className="text-[1.05rem] text-gray-500 font-light leading-[1.75] max-w-[520px] mb-12">
-           Streamlines how students, faculty, and administrators
-            request, approve, and monitor laboratory sit-in sessions — all in
-            one place.
-          </p>
-
-          {/* Buttons */}
-          <div className="flex items-center gap-6 flex-wrap mb-14">
-            <Link
-              to="/register"
-              className="group relative inline-flex items-center gap-2.5 px-7 py-[13px] bg-[#2D1B69] text-white rounded-xl no-underline font-semibold text-[0.95rem] shadow-[0_4px_20px_rgba(45,27,105,0.35)] overflow-hidden transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_28px_rgba(45,27,105,0.45)]"
-            >
-              <span className="absolute inset-0 bg-gradient-to-br from-[rgba(245,197,24,0.18)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
-              <span className="relative z-10 w-2 h-2 rounded-full bg-[#F5C518] flex-shrink-0" />
-              <span className="relative z-10">Get Started</span>
-            </Link>
-           
-          </div>
-
-          {/* Trust row */}
-          <div className="flex items-center gap-3">
-            <div className="flex">
-              {avatars.map((label, i) => (
-                <div
-                  key={label}
-                  className={`w-8 h-8 rounded-full border-2 border-[#EEEAF8] bg-[#EDE9FB] flex items-center justify-center text-[0.68rem] font-bold text-[#2D1B69] flex-shrink-0 ${i > 0 ? "-ml-2" : ""}`}
-                >
-                  {label}
+            <div className="grid grid-cols-3 gap-4 sm:gap-10 max-w-lg">
+              {[
+                { v: labsLoaded ? labs.length : "—", l: "CCS laboratories" },
+                { v: labsLoaded ? totalPcs : "—", l: "Workstations" },
+                { v: labsLoaded ? availablePcs : "—", l: "Available right now" },
+              ].map(s => (
+                <div key={s.l}>
+                  <p className={`${heading} text-white text-[1.7rem] sm:text-[2rem] font-extrabold m-0 leading-none`}>{s.v}</p>
+                  <p className="text-white/65 text-[0.78rem] sm:text-[0.85rem] mt-1.5 mb-0">{s.l}</p>
                 </div>
               ))}
             </div>
-            <p className="text-[0.82rem] text-gray-500 m-0">
-              <strong className="text-[#1A1033] font-semibold">340+ users</strong>{" "}
-              already enrolled this semester
-            </p>
           </div>
         </div>
+      </header>
 
-        {/* Right: image panel */}
-        <div className="hidden md:flex flex-1 items-center justify-center pr-10 py-16 self-stretch">
-          <div className="relative w-full max-w-[540px] rounded-[24px] overflow-hidden shadow-[0_24px_64px_rgba(45,27,105,0.22)] rotate-1 hover:rotate-0 transition-transform duration-500">
-
-         
-            <div className="absolute inset-0 bg-[#2D1B69]/20 mix-blend-multiply z-10 pointer-events-none rounded-[24px]" />
-
-        
-            <div className="absolute top-0 left-0 right-0 h-[5px] bg-gradient-to-r from-[#2D1B69] via-[#6B46C1] to-[#F5C518] z-20" />
-
-            <img
-              src="/images/comp_lab.jpg"
-              alt="Computer laboratory"
-              className="w-full h-full object-cover block max-h-[480px]"
-            />
-
-            <div className="absolute bottom-4 left-4 right-4 z-20 bg-white/80 backdrop-blur-md rounded-[14px] px-4 py-3 flex items-center gap-3 shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
-              <div className="w-8 h-8 rounded-full bg-[#2D1B69] flex items-center justify-center flex-shrink-0">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#F5C518" strokeWidth={2.2} className="w-[14px] h-[14px]">
-                  <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                  <path d="M2 17l10 5 10-5" />
-                  <path d="M2 12l10 5 10-5" />
-                </svg>
-              </div>
-              <div>
-                <p className="text-[0.72rem] font-semibold text-[#1A1033] m-0 leading-none mb-[3px]">CCS Computer Laboratory</p>
-                <p className="text-[0.65rem] text-gray-400 m-0 leading-none">Real-time seat monitoring enabled</p>
-              </div>
-            
+      {/* ═════════ SOFTWARE STRIP (overlaps hero) ═════════ */}
+      <section className="relative z-10 -mt-20">
+        <div className={container}>
+          <div className="rounded-2xl bg-white dark:bg-[#1A1338] border border-gray-100 dark:border-white/10 shadow-[0_20px_60px_rgba(30,15,80,0.15)] px-6 md:px-10 py-7 text-center">
+            <p className={`${heading} text-[1rem] md:text-[1.1rem] font-bold text-[#160D38] dark:text-white mb-5`}>
+              Industry tools installed across our {labsLoaded ? labs.length : ""} laboratories
+            </p>
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
+              {softwareList.length ? softwareList.map(s => (
+                <span key={s} className="inline-flex items-center gap-2 text-[0.95rem] font-bold text-gray-500 dark:text-gray-300">
+                  <SoftwareLogo name={s} size="w-6 h-6" />{s}
+                </span>
+              )) : <span className="text-gray-400">{labsLoaded ? "No software listed yet." : "Loading…"}</span>}
             </div>
           </div>
         </div>
       </section>
-      
-      {/* TESTIMONIALS */}
-      <section className="bg-white py-20 px-6 md:px-14">
-        <div className="max-w-6xl mx-auto">
 
-          <h2 className="text-2xl md:text-3xl font-bold text-[#1A1033] mb-10">
-            What Students Say
-          </h2>
+      {/* ═════════ LABORATORIES ═════════ */}
+      <section id="labs" className="pt-24 pb-20 md:pb-24 scroll-mt-16">
+        <div className={container}>
+          <SectionHeader eyebrow="Our laboratories" title="Find an Open Workstation" sub="Live availability for every CCS laboratory, updated by the lab office." />
 
-          <div className="grid md:grid-cols-3 gap-6">
+          {labsLoaded && labs.length === 0 && <p className="text-center text-gray-500">Laboratory information is unavailable right now.</p>}
 
-            {(testimonials.slice(0, 3)).map((t, i) => (
-              <div
-                key={i}
-                className="border border-gray-200 rounded-2xl p-5 bg-[#FAFAFF] hover:shadow-md transition"
-              >
-                <p className="text-sm text-gray-600 leading-relaxed mb-4">
-                  “{t.message}”
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-[#EDE9FB] flex items-center justify-center text-xs font-bold text-[#4A2C8F]">
-                    {t.student_name?.[0] ?? "S"}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {labs.map(lab => {
+              const pct = lab.total ? Math.round((lab.available / lab.total) * 100) : 0;
+              const software = (lab.software || "").split(",").map(s => s.trim()).filter(Boolean);
+              return (
+                <article key={lab.lab_id} className="group rounded-2xl overflow-hidden bg-white dark:bg-[#17112F] border border-gray-100 dark:border-white/10 shadow-[0_10px_30px_rgba(30,15,80,0.08)] hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(30,15,80,0.15)] transition-all duration-300 flex flex-col">
+                  <div className="relative h-36 bg-gradient-to-br from-[#21104F] to-[#5523B5] overflow-hidden">
+                    <i className="bi bi-pc-display absolute -right-3 -bottom-6 text-[7rem] text-white/10" />
+                    <div className="relative p-5 flex items-start justify-between h-full">
+                      <div>
+                        <p className="text-white/70 text-[0.7rem] font-bold tracking-[0.16em] uppercase m-0">Room</p>
+                        <p className={`${heading} text-white text-[2.4rem] font-extrabold m-0 leading-none mt-1`}>{lab.lab_room}</p>
+                      </div>
+                      <span className={`text-[0.72rem] font-bold px-2.5 py-1 rounded-full ${lab.available > 0 ? "bg-[#F5C424] text-[#160D38]" : "bg-white/20 text-white"}`}>
+                        {lab.available > 0 ? `${lab.available} open` : "Full"}
+                      </span>
+                    </div>
                   </div>
 
-                  <div>
-                    <p className="text-sm font-semibold text-[#1A1033]">
-                      {t.student_name ?? "Student"}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      Lab User
-                    </p>
+                  <div className="p-5 flex flex-col flex-1">
+                    <p className="text-[0.72rem] font-bold tracking-[0.12em] uppercase text-[#5523B5] dark:text-[#B79CF5] mb-2">Installed software</p>
+                    <div className="flex flex-wrap gap-1.5 mb-5">
+                      {software.slice(0, 4).map(s => (
+                        <span key={s} className="inline-flex items-center gap-1.5 text-[0.75rem] px-2 py-1 rounded-md bg-[#F5F2FC] text-[#3E1F8A] dark:bg-white/10 dark:text-[#D6C8FA]">
+                          <SoftwareLogo name={s} size="w-3.5 h-3.5" />{s}
+                        </span>
+                      ))}
+                      {software.length > 4 && <span className="text-[0.75rem] px-2 py-1 rounded-md text-gray-500">+{software.length - 4} more</span>}
+                      {!software.length && <span className="text-[0.8rem] text-gray-400">None listed</span>}
+                    </div>
+
+                    <div className="mt-auto">
+                      <div className="h-1.5 rounded-full bg-[#EDE8FA] dark:bg-white/10 overflow-hidden mb-4">
+                        <div className="h-full rounded-full bg-[#5523B5]" style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <p className="m-0 text-[0.85rem] text-gray-600 dark:text-gray-300">
+                          <span className="font-bold text-[#160D38] dark:text-white">{lab.available}</span> / {lab.total} PCs free
+                        </p>
+                        <Link to="/login" className="px-4 py-2 rounded-lg bg-[#F5C424] hover:bg-[#FFD43F] text-[#160D38] text-[0.82rem] font-bold no-underline transition-colors">Reserve</Link>
+                      </div>
+                    </div>
                   </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ═════════ HOW IT WORKS ═════════ */}
+      <section id="how" className="py-20 md:py-24 bg-[#F5F2FC] dark:bg-[#140E2B] scroll-mt-16">
+        <div className={container}>
+          <SectionHeader eyebrow="How it works" title="Three Steps to Your Sit-In" sub="From sign-up to your first session in minutes." />
+          <div className="grid md:grid-cols-3 gap-6 relative">
+            <div className="hidden md:block absolute top-9 left-[16%] right-[16%] border-t-2 border-dashed border-[#5523B5]/25" />
+            {STEPS.map((s, i) => (
+              <div key={s.title} className="relative text-center px-4">
+                <div className="relative mx-auto w-[72px] h-[72px] rounded-full bg-white dark:bg-[#1A1338] shadow-[0_10px_30px_rgba(30,15,80,0.12)] flex items-center justify-center text-[1.6rem] text-[#5523B5] dark:text-[#B79CF5] mb-5">
+                  <i className={`bi ${s.icon}`} />
+                  <span className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-[#F5C424] text-[#160D38] text-[0.8rem] font-extrabold flex items-center justify-center">{i + 1}</span>
                 </div>
+                <h3 className={`${heading} text-[1.1rem] font-bold mb-2`}>{s.title}</h3>
+                <p className="text-[0.93rem] leading-relaxed text-gray-600 dark:text-gray-400 m-0 max-w-[280px] mx-auto">{s.body}</p>
               </div>
             ))}
-
-            {testimonials.length === 0 && (
-              <p className="text-gray-400 text-sm">
-                No testimonials yet.
-              </p>
-            )}
-
           </div>
         </div>
       </section>
 
-      {/* LEADERBOARD */}
-<section className="bg-[#F4F3FF] py-20 px-6 md:px-14">
-  <div className="max-w-6xl mx-auto">
+      {/* ═════════ STUDENT STORIES ═════════ */}
+      <section id="stories" className="py-20 md:py-24 scroll-mt-16">
+        <div className={container}>
+          <SectionHeader eyebrow="Student success stories" title="Built by Students, for Students" sub="Hear from CCS students and meet this term's most active lab users." />
 
-    <h2 className="text-2xl md:text-3xl font-bold text-[#1A1033] mb-10">
-      Top Sit-In Students
-    </h2>
-
-    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-
-      {leaderboard.slice(0, 5).map((s, i) => (
-        <div
-          key={s.id_num}
-          className="flex items-center justify-between px-6 py-4 border-b last:border-b-0 hover:bg-[#FAFAFF] transition"
-        >
-
-          {/* LEFT SIDE */}
-          <div className="flex items-center gap-4">
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm
-              ${
-                i === 0
-                  ? "bg-yellow-100 text-yellow-700"
-                  : i === 1
-                  ? "bg-gray-200 text-gray-700"
-                  : i === 2
-                  ? "bg-orange-100 text-orange-700"
-                  : "bg-[#EDE9FB] text-[#4A2C8F]"
-              }`}
-            >
-              #{i + 1}
+          <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-6 items-stretch">
+            {/* leaderboard */}
+            <div className="rounded-2xl bg-white dark:bg-[#17112F] border border-gray-100 dark:border-white/10 shadow-[0_10px_30px_rgba(30,15,80,0.08)] p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="w-10 h-10 rounded-xl bg-[#F5C424]/20 text-[#B8860B] dark:text-[#F5C424] flex items-center justify-center"><i className="bi bi-trophy" /></span>
+                <h3 className={`${heading} text-[1.1rem] font-bold m-0`}>Top sit-in students</h3>
+              </div>
+              {leaderboard.length === 0 && <p className="text-gray-500 m-0">No sit-ins recorded yet.</p>}
+              <ol className="m-0 p-0 list-none">
+                {leaderboard.slice(0, 5).map((s, i) => (
+                  <li key={s.id_num} className="flex items-center gap-4 py-3 border-b last:border-b-0 border-gray-100 dark:border-white/5">
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center text-[0.85rem] font-extrabold shrink-0 ${i === 0 ? "bg-[#F5C424] text-[#160D38]" : "bg-[#F5F2FC] dark:bg-white/10 text-[#5523B5] dark:text-[#D6C8FA]"}`}>{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 font-semibold truncate">{s.first_name} {s.last_name}</p>
+                      <p className="m-0 text-[0.78rem] text-gray-500 dark:text-gray-400">{s.course}</p>
+                    </div>
+                    <p className="m-0 text-[0.85rem] text-gray-500 dark:text-gray-400 shrink-0"><span className="font-bold text-[#160D38] dark:text-white">{s.sit_in_count}</span> sit-ins</p>
+                  </li>
+                ))}
+              </ol>
             </div>
 
-            <div>
-              <p className="font-semibold text-[#1A1033]">
-                {s.first_name} {s.last_name}
-              </p>
-              <p className="text-xs text-gray-400">
-                {s.course}
-              </p>
+            {/* testimonial card */}
+            <div className="relative rounded-2xl bg-[#21104F] text-white p-8 md:p-10 overflow-hidden flex flex-col">
+              <i className="bi bi-quote absolute -top-6 right-4 text-[9rem] text-white/[0.07] leading-none" />
+              <p className="text-[0.75rem] font-bold tracking-[0.16em] uppercase text-[#F5C424] mb-5">What students say</p>
+              {current ? (
+                <>
+                  <div className="flex-1 flex items-center">
+                    <blockquote className={`${heading} m-0 text-[1.3rem] md:text-[1.6rem] font-semibold leading-relaxed`}>
+                      “{current.message}”
+                    </blockquote>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 mt-8">
+                    <div className="flex items-center gap-3">
+                      <span className="w-11 h-11 rounded-full bg-[#F5C424] text-[#160D38] font-extrabold flex items-center justify-center">
+                        {current.first_name?.[0]}{current.last_name?.[0]}
+                      </span>
+                      <div>
+                        <p className="m-0 font-semibold">{current.first_name} {current.last_name}</p>
+                        <p className="m-0 text-[0.8rem] text-white/60">CCS student</p>
+                      </div>
+                    </div>
+                    {stories.length > 1 && (
+                      <div className="flex gap-2">
+                        <button aria-label="Previous story" onClick={() => setStory(i => (i - 1 + stories.length) % stories.length)}
+                          className="w-10 h-10 rounded-full border border-white/25 text-white hover:bg-white/10 flex items-center justify-center"><i className="bi bi-chevron-left" /></button>
+                        <button aria-label="Next story" onClick={() => setStory(i => (i + 1) % stories.length)}
+                          className="w-10 h-10 rounded-full bg-[#5523B5] text-white hover:bg-[#6430C7] flex items-center justify-center"><i className="bi bi-chevron-right" /></button>
+                      </div>
+                    )}
+                  </div>
+                  {stories.length > 1 && (
+                    <div className="flex gap-1.5 mt-6">
+                      {stories.map((_, i) => (
+                        <span key={i} className={`h-1.5 rounded-full transition-all ${i === story ? "w-6 bg-[#F5C424]" : "w-1.5 bg-white/30"}`} />
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-white/70 m-0">No testimonials yet. Be the first to share your experience.</p>
+              )}
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* RIGHT SIDE */}
-          <div className="text-right">
-            <p className="font-bold text-[#4A2C8F] text-lg">
-              {s.sit_in_count}
+      {/* ═════════ CTA ═════════ */}
+      <section className="pb-20 md:pb-24">
+        <div className={container}>
+          <div className="relative overflow-hidden rounded-3xl bg-[#21104F] px-6 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div className="absolute -right-16 -top-20 w-72 h-72 rounded-full bg-[#5523B5]/40 blur-2xl pointer-events-none" />
+            <div className="absolute right-40 -bottom-24 w-56 h-56 rounded-full border-[30px] border-white/[0.05] pointer-events-none" />
+            <div className="relative max-w-xl">
+              <h2 className={`${heading} text-white text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight m-0`}>
+                Ready to Start Your Next <span className="text-[#F5C424]">Lab Session?</span>
+              </h2>
+              <p className="text-white/70 mt-3 mb-0">Sign in to reserve a workstation, or create an account with your UC ID.</p>
+            </div>
+            <div className="relative flex flex-wrap gap-3">
+              <Link to="/register" className={goldBtn}>Create Account <i className="bi bi-arrow-right" /></Link>
+              <Link to="/login" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-white/40 text-white font-semibold no-underline hover:bg-white/10 transition-colors">Sign In</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═════════ FOOTER ═════════ */}
+      <footer className="bg-[#140A38] text-white/70">
+        <div className={`${container} py-14 grid sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr] gap-10`}>
+          <div>
+            <div className="inline-flex items-center gap-3 mb-5 bg-white rounded-xl px-3 py-2">
+              <img src="/images/uc_logo.png" alt="University of Cebu logo" className="h-9 w-auto" />
+              <img src="/images/ccs_logo.png" alt="CCS logo" className="h-9 w-auto" />
+            </div>
+            <p className={`${heading} text-white font-bold m-0`}>College of Computer Studies</p>
+            <p className="text-[0.9rem] m-0">University of Cebu</p>
+            <p className="text-[0.88rem] mt-4 mb-0 max-w-xs leading-relaxed">
+              The official sit-in monitoring and laboratory reservation system of the CCS laboratories.
             </p>
-            <p className="text-xs text-gray-400">sit-ins</p>
           </div>
-
+          <div>
+            <p className="text-white text-[0.75rem] tracking-[0.14em] uppercase font-bold mb-4">Explore</p>
+            <ul className="m-0 p-0 list-none grid gap-2 text-[0.9rem]">
+              {NAV_LINKS.map(l => <li key={l.href}><a href={l.href} className="text-white/70 no-underline hover:text-[#F5C424]">{l.label}</a></li>)}
+            </ul>
+          </div>
+          <div>
+            <p className="text-white text-[0.75rem] tracking-[0.14em] uppercase font-bold mb-4">Account</p>
+            <ul className="m-0 p-0 list-none grid gap-2 text-[0.9rem]">
+              <li><Link to="/login" className="text-white/70 no-underline hover:text-[#F5C424]">Sign in</Link></li>
+              <li><Link to="/register" className="text-white/70 no-underline hover:text-[#F5C424]">Register</Link></li>
+            </ul>
+          </div>
         </div>
-      ))}
-
-      {leaderboard.length === 0 && (
-        <div className="p-6 text-sm text-gray-400">
-          No leaderboard data yet.
+        <div className="border-t border-white/10">
+          <div className={`${container} py-5 text-[0.8rem] flex flex-wrap justify-between gap-2`}>
+            <span>© {new Date().getFullYear()} College of Computer Studies, University of Cebu</span>
+            <span>CCS Sit-In Monitoring System</span>
+          </div>
         </div>
-      )}
-
-    </div>
-  </div>
-</section>
+      </footer>
     </div>
   );
 }
