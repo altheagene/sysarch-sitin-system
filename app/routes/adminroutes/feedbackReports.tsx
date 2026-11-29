@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AdminPage, Card, CardHeader, Empty, Loading, StatCard, fmtDate, table, Notice } from "~/components/admin/ui";
+import { AdminPage, Card, CardHeader, Empty, Loading, StatCard, fmtDate, table, Notice, labName } from "~/components/admin/ui";
 import { ExportButtons, ReportFilters, downloadFile, filterQuery, useLabs, type ReportFilterValues } from "~/components/admin/reportFilters";
 import SERVER from "../../config";
 
@@ -202,7 +202,7 @@ export default function FeedbackReports() {
                       <span className="block font-semibold whitespace-nowrap">{fb.first_name} {fb.last_name}</span>
                       {fb.id_num && <span className="block text-[0.8rem] text-secondary tabular-nums">{fb.id_num}</span>}
                     </td>
-                    <td className={`${table.td} whitespace-nowrap`}>{fb.lab_room ?? "—"}{fb.pc_num ? <span className="text-secondary"> · PC {fb.pc_num}</span> : null}</td>
+                    <td className={`${table.td} whitespace-nowrap`}>{labName(fb.lab_room)}{fb.pc_num ? <span className="text-secondary"> · PC {fb.pc_num}</span> : null}</td>
                     <td className={table.td}>{fb.rating ? <Stars rating={fb.rating} /> : <span className="text-secondary">Not rated</span>}</td>
                     <td className={`${table.td} max-w-[360px]`}>
                       {fb.feedback ? <span className="line-clamp-2">{fb.feedback}</span> : <span className="text-secondary">No comment</span>}

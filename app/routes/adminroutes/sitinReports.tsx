@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AdminPage, Badge, Card, CardHeader, Empty, Loading, StatCard, fmtDate, table, Notice } from "~/components/admin/ui";
+import { AdminPage, Badge, Card, CardHeader, Empty, Loading, StatCard, fmtDate, table, Notice, labName } from "~/components/admin/ui";
 import { ExportButtons, ReportFilters, downloadFile, filterQuery, useLabs, type ReportFilterValues } from "~/components/admin/reportFilters";
 import SERVER from "../../config";
 
@@ -21,8 +21,8 @@ type Summary = {
 };
 
 /* one calm series colour per status; labs share the brand violet */
-const STATUS_COLORS: Record<string, string> = { Active: "#10B981", Ended: "#5523B5" };
-const FALLBACK = ["#3B82F6", "#F5C424", "#94A3B8", "#EC4899"];
+const STATUS_COLORS: Record<string, string> = { Active: "#3F9473", Ended: "#4B2E83" };
+const FALLBACK = ["#5F7FAE", "#C4A13A", "#94A3B8", "#A96C88"];
 
 function Donut({ data, label }: { data: { label: string; value: number }[]; label: string }) {
   const total = data.reduce((s, d) => s + d.value, 0);
@@ -79,7 +79,7 @@ function LabBars({ data }: { data: { label: string; value: number }[] }) {
             <span className="font-semibold tabular-nums">{d.value}</span>
           </div>
           <div className="h-2.5 rounded-full bg-[var(--surface)] overflow-hidden">
-            <div className="h-full rounded-full bg-[#5523B5] dark:bg-[#8B6BE0]" style={{ width: `${(d.value / max) * 100}%` }} />
+            <div className="h-full rounded-full bg-[#4B2E83] dark:bg-[#9D88CC]" style={{ width: `${(d.value / max) * 100}%` }} />
           </div>
         </li>
       ))}
@@ -125,7 +125,7 @@ export default function Reports() {
 
   useEffect(() => { fetchReports(); }, []);
 
-  const labData = useMemo(() => (stats?.lab_usage ?? []).map(l => ({ label: l.lab_room, value: l.total })), [stats]);
+  const labData = useMemo(() => (stats?.lab_usage ?? []).map(l => ({ label: labName(l.lab_room), value: l.total })), [stats]);
   const statusData = useMemo(() => (stats?.status_distribution ?? []).map(s => ({ label: s.status, value: s.total })), [stats]);
   const recent = stats?.recent_records ?? [];
   const n = (v?: number) => (loading ? "—" : (v ?? 0).toLocaleString());
@@ -172,7 +172,7 @@ export default function Reports() {
                 {recent.map(r => (
                   <tr key={r.sit_in_id} className={table.row}>
                     <td className={`${table.td} font-semibold whitespace-nowrap`}>{r.first_name} {r.last_name}</td>
-                    <td className={`${table.td} whitespace-nowrap`}>{r.lab_room}{r.pc_num ? <span className="text-secondary"> · PC {r.pc_num}</span> : null}</td>
+                    <td className={`${table.td} whitespace-nowrap`}>{labName(r.lab_room)}{r.pc_num ? <span className="text-secondary"> · PC {r.pc_num}</span> : null}</td>
                     <td className={`${table.td} text-secondary max-w-[240px] truncate`}>{r.purpose}</td>
                     <td className={table.td}><Badge tone={r.status === "Active" ? "green" : "gray"} dot>{r.status}</Badge></td>
                     <td className={`${table.td} text-secondary whitespace-nowrap`}>{fmtDate(r.created_at)}</td>

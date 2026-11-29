@@ -1,306 +1,180 @@
-import { useState, useRef, useEffect } from "react";
+/* "Start a sit-in": find a student by ID, then assign a purpose, lab and free PC.
+   Same endpoints as before (/api/searchstudent, /api/createsitin); styled with the admin kit. */
+import { useEffect, useRef, useState } from "react";
+import { Button, FormField, Modal, Notice, inputCls, labName, selectCls } from "~/components/admin/ui";
 import SERVER from "../config";
 
-interface Props {
-    show: boolean;
-    close: () => void;
+type Student = { id_num: string | number; first_name: string; last_name: string; course?: string; level?: number | string; sessions?: number; photo_path?: string };
+type Lab = { lab_id: number; lab_room: string };
+type PC = { pc_id: number; pc_num: number; status: string };
+
+const PURPOSES = ["C Programming", "Java Programming", "Python Programming", "C# Programming"];
+
+function Select({ value, onChange, disabled, children, label }: { value: string; onChange: (v: string) => void; disabled?: boolean; children: React.ReactNode; label: string }) {
+  return (
+    <FormField label={label}>
+      <span className="relative block">
+        <select className={`${selectCls} disabled:opacity-50`} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>{children}</select>
+        <i className="bi bi-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-tertiary pointer-events-none text-[0.65rem]" />
+      </span>
+    </FormField>
+  );
 }
 
-export default function SearchModal({ show, close }: Props) {
-    const [id, setId] = useState("");
-    const [result, setResult] = useState<any>(null);
-    const [error, setError] = useState("");
+export default function SearchModal({ show, close, onCreated }: { show: boolean; close: () => void; onCreated?: () => void }) {
+  const [id, setId] = useState("");
+  const [student, setStudent] = useState<Student | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState("");
 
-    const [selectedPurpose, setSelectedPurpose] = useState("");
-    const [selectedLabRoom, setSelectedLabRoom] = useState("");
-    const [selectedPC, setSelectedPC] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [lab, setLab] = useState("");
+  const [pc, setPc] = useState("");
+  const [labs, setLabs] = useState<Lab[]>([]);
+  const [pcs, setPcs] = useState<PC[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState("");
 
-    const [labs, setLabs] = useState<any[]>([]);
-    const [pcs, setPcs] = useState<any[]>([]);
-    const [selectedSession, setSelectedSession] = useState("Morning");
+  const inputRef = useRef<HTMLInputElement>(null);
 
-    const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    setTimeout(() => inputRef.current?.focus(), 50);
+    fetch(`${SERVER}/api/laboratories`)
+      .then(res => res.json())
+      .then(data => setLabs(Array.isArray(data) ? data : []))
+      .catch(() => setLabs([]));
+    return () => {
+      setId(""); setStudent(null); setError(""); setPurpose(""); setLab(""); setPc(""); setDone("");
+    };
+  }, [show]);
 
-    // focus input when modal opens
-    useEffect(() => {
-        if (show) {
-            setTimeout(() => inputRef.current?.focus(), 100);
-        }
-    }, [show]);
+  useEffect(() => {
+    setPc("");
+    setPcs([]);
+    if (!lab) return;
+    fetch(`${SERVER}/api/pcs/${lab}`)
+      .then(res => res.json())
+      .then(data => setPcs(data.pcs || []))
+      .catch(() => setPcs([]));
+  }, [lab]);
 
-    // reset modal when closed
-    useEffect(() => {
-        if (!show) {
-            setId("");
-            setResult(null);
-            setError("");
-            setSelectedPurpose("");
-            setSelectedLabRoom("");
-            setSelectedPC("");
-        }
-    }, [show]);
-
-    // SEARCH STUDENT
-    async function handleSearch() {
-        setError("");
-        setResult(null);
-
-        try {
-            const res = await fetch(`${SERVER}/api/searchstudent`, {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id_num: id })
-            });
-
-            const data = await res.json();
-
-            if (res.ok) {
-                setResult(data);
-            } else {
-                setError(data.message);
-            }
-        } catch {
-            setError("Error connecting to server");
-        }
+  async function search(e: React.FormEvent) {
+    e.preventDefault();
+    if (!id.trim()) return;
+    setSearching(true);
+    setError("");
+    setStudent(null);
+    setDone("");
+    try {
+      const res = await fetch(`${SERVER}/api/searchstudent`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_num: id.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) setStudent(data);
+      else setError(data.message === "Student not found" ? `No student with ID ${id.trim()}.` : data.message || "Search failed.");
+    } catch {
+      setError("Couldn't reach the server. Try again.");
+    } finally {
+      setSearching(false);
     }
+  }
 
-    // FETCH LABS
-    useEffect(() => {
-        async function fetchLabs() {
-            try {
-                const res = await fetch(`${SERVER}/api/laboratories`);
-                const data = await res.json();
-                setLabs(data);
-            } catch {
-                console.log("Failed to fetch labs");
-            }
-        }
+  const freePCs = pcs.filter(p => p.status === "available");
+  const noSessions = !!student && (student.sessions ?? 0) <= 0;
+  const ready = !!student && !!purpose && !!lab && !!pc && !noSessions;
 
-        fetchLabs();
-    }, []);
-
-    // FETCH PCS WHEN LAB CHANGES
-    useEffect(() => {
-        if (!selectedLabRoom) return;
-
-        async function fetchPCs() {
-            try {
-                const res = await fetch(`${SERVER}/api/pcs/${selectedLabRoom}`);
-                const data = await res.json();
-                setPcs(data.pcs || []);
-            } catch {
-                console.log("Failed to fetch PCs");
-            }
-        }
-
-        fetchPCs();
-        setSelectedPC(""); // reset PC when lab changes
-    }, [selectedLabRoom]);
-
-    // ONLY AVAILABLE PCS
-    const availablePCs = pcs.filter(pc =>
-        pc.status === "available"
-    );
-
-    // SIT-IN ACTION
-    async function handleSitIn() {
-        if (!result) return;
-
-        if (!selectedPurpose || !selectedLabRoom || !selectedPC) {
-            alert("Please select purpose, lab room, and PC");
-            return;
-        }
-
-        const sitInData = {
-            id_num: result.id_num,
-            purpose: selectedPurpose,
-            lab_id: Number(selectedLabRoom),
-            pc_id: Number(selectedPC),
-            session: selectedSession || "Morning",
-            status: "Active"
-        };
-
-        try {
-            const res = await fetch(`${SERVER}/api/createsitin`, {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(sitInData)
-            });
-
-            const data = await res.json();
-
-            if (res.ok) {
-                alert("Sit-in created successfully!");
-                close();
-            } else {
-                alert(data.message || "Failed to create sit-in");
-            }
-
-        } catch {
-            alert("Error connecting to server");
-        }
+  async function startSitIn() {
+    if (!student || !ready) return;
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch(`${SERVER}/api/createsitin`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_num: student.id_num, purpose, lab_id: Number(lab), pc_id: Number(pc), session: "Morning", status: "Active" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message);
+      const pcNum = pcs.find(p => String(p.pc_id) === pc)?.pc_num;
+      const room = labs.find(l => String(l.lab_id) === lab)?.lab_room ?? "";
+      setDone(`${student.first_name} ${student.last_name} is now in ${labName(room)}, PC ${pcNum}.`);
+      setStudent(null); setId(""); setPurpose(""); setLab(""); setPc("");
+      onCreated?.();
+      inputRef.current?.focus();
+    } catch (err) {
+      setError((err as Error).message || "Couldn't start the sit-in.");
+    } finally {
+      setSaving(false);
     }
+  }
 
-    if (!show) return null;
+  return (
+    <Modal
+      open={show}
+      title="Start a sit-in"
+      subtitle="Find the student by ID number, then assign a lab and PC."
+      onClose={close}
+      width="max-w-[500px]"
+      footer={<>
+        <Button variant="ghost" onClick={close}>{done ? "Done" : "Cancel"}</Button>
+        {student && <Button variant="primary" icon="bi-box-arrow-in-right" disabled={!ready || saving} onClick={startSitIn}>{saving ? "Starting…" : "Start sit-in"}</Button>}
+      </>}
+    >
+      <div className="flex flex-col gap-4">
+        {done && <Notice tone="ok">{done}</Notice>}
 
-    return (
-        <div
-            className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
-            onClick={close}
-        >
-            <div
-                className="bg-card border border-default rounded-[15px] p-[2rem] max-w-[500px] w-full"
-                onClick={(e) => e.stopPropagation()}
-            >
-                <p className="text-xl font-semibold mb-2 text-primary">Search Student</p>
-                <p className="text-sm opacity-70 mb-4 text-primary">
-                    Enter Student ID Number
-                </p>
+        <form onSubmit={search} className="flex gap-2">
+          <div className="relative flex-1">
+            <i className="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-tertiary text-[0.8rem] pointer-events-none" />
+            <input ref={inputRef} value={id} onChange={e => setId(e.target.value)} inputMode="numeric" aria-label="Student ID number" placeholder="Student ID number" className={`${inputCls} pl-8`} />
+          </div>
+          <Button type="submit" variant={student ? "secondary" : "primary"} disabled={searching || !id.trim()}>{searching ? "Searching…" : "Find"}</Button>
+        </form>
 
-                {/* SEARCH INPUT */}
-                <input
-                    ref={inputRef}
-                    value={id}
-                    onChange={(e) => setId(e.target.value)}
-                    className="log-reg-input w-full mb-4"
-                    placeholder="Enter ID Number"
-                />
+        {error && <Notice tone="error">{error}</Notice>}
 
-                <div className="flex justify-end gap-2 mb-4">
-                    <button onClick={close} className="px-4 py-2 border rounded-lg">
-                        Cancel
-                    </button>
-
-                    <button
-                        onClick={handleSearch}
-                        className="px-4 py-2 bg-[#2D1B69] text-white rounded-lg"
-                    >
-                        Search
-                    </button>
-                </div>
-
-                {/* ERROR */}
-                {error && (
-                    <p className="text-red-500 text-sm mb-3">{error}</p>
-                )}
-
-                {/* RESULT */}
-                {result && (
-                    <div className="border-t border-[#E5E7EB] pt-4">
-                        <p className="text-sm font-semibold mb-3 text-primary">
-                            Student Information
-                        </p>
-
-                        <div className="flex flex-col gap-4 bg-card border border-default p-4 rounded-[15px] border">
-
-                            {/* INFO */}
-                            <div className="flex items-center gap-4">
-                                <div className="h-[60px] w-[60px] rounded-full overflow-hidden bg-[#2D1B69] text-primary">
-                                    {result.photo_path ? (
-                                        <img
-                                            src={`http://127.0.0.1:5000/static/${result.photo_path}`}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        <div className="h-full w-full flex items-center justify-center text-white font-bold">
-                                            {result.first_name?.charAt(0)}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className='text-primary'>
-                                    <p className="font-semibold text-lg">
-                                        {result.first_name} {result.last_name}
-                                    </p>
-                                    <p className="text-sm opacity-70">
-                                        ID: {result.id_num}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* PURPOSE + LAB + PC */}
-                            <div className="flex flex-col gap-3">
-
-                                {/* PURPOSE */}
-                                <div>
-                                    <label className="text-sm">Purpose</label>
-                                    <select
-                                        className="log-reg-input w-full"
-                                        value={selectedPurpose}
-                                        onChange={e => setSelectedPurpose(e.target.value)}
-                                    >
-                                        <option value="">Select Reason</option>
-
-                                        <option value="C Programming">C Programming</option>
-                                        <option value="Java Programming">Java Programming</option>
-                                        <option value="Python Programming">Python Programming</option>
-                                        <option value="C# Programming">C# Programming</option>
-
-                                    </select>
-                                </div>
-
-                                {/* LAB */}
-                                <div>
-                                    <label className="text-sm">Lab Room</label>
-                                    <select
-                                        className="log-reg-input w-full"
-                                        value={selectedLabRoom}
-                                        onChange={e => setSelectedLabRoom(e.target.value)}
-                                    >
-                                        <option value="">Select Lab</option>
-
-                                        {labs.map(lab => (
-                                            <option key={lab.lab_id} value={lab.lab_id}>
-                                                Lab {lab.lab_room}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* PC */}
-                                <div>
-                                    <label className="text-sm">PC</label>
-                                    <select
-                                        className="log-reg-input w-full"
-                                        value={selectedPC}
-                                        onChange={e => setSelectedPC(e.target.value)}
-                                        disabled={!selectedLabRoom}
-                                    >
-                                        <option value="">Select PC</option>
-
-                                        {availablePCs.map(pc => (
-                                            <option key={pc.pc_id} value={pc.pc_id}>
-                                                PC {pc.pc_num}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            {/* SESSIONS + ACTION */}
-                            <div className="flex justify-between items-center mt-2">
-
-                                <p className="text-sm text-secondary">
-                                    Remaining Sessions:
-                                    <span className="font-semibold ml-1 text-primary">
-                                        {result.sessions || 0}
-                                    </span>
-                                </p>
-
-                                <button
-                                    onClick={handleSitIn}
-                                    className="bg-[#2D1B69] text-white px-4 py-2 rounded-lg text-sm"
-                                >
-                                    Sit In
-                                </button>
-                            </div>
-
-                        </div>
-                    </div>
-                )}
+        {student && (
+          <>
+            <div className="flex items-center gap-3 rounded-lg border border-default p-3">
+              {student.photo_path
+                ? <img src={`${SERVER}/static/${student.photo_path}`} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
+                : <span className="w-10 h-10 rounded-full bg-[var(--accentPale)] text-[var(--accentDeep)] text-xs font-bold flex items-center justify-center shrink-0">{student.first_name?.[0]}{student.last_name?.[0]}</span>}
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="m-0 text-[13.5px] font-bold truncate">{student.first_name} {student.last_name}</p>
+                <p className="m-0 mt-0.5 text-[11.5px] text-tertiary">{student.id_num}{student.course ? ` · ${student.course}` : ""}{student.level ? ` · Year ${student.level}` : ""}</p>
+              </div>
+              <div className="text-right leading-tight shrink-0">
+                <p className={`m-0 text-[15px] font-extrabold tabular-nums ${noSessions ? "text-[#C0392F]" : ""}`}>{student.sessions ?? 0}</p>
+                <p className="m-0 text-[10.5px] text-tertiary">sessions left</p>
+              </div>
             </div>
-        </div>
-    );
+
+            {noSessions ? (
+              <Notice tone="error">This student has no sessions left, so a sit-in can't be started.</Notice>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Select label="Purpose" value={purpose} onChange={setPurpose}>
+                  <option value="">Select</option>
+                  {PURPOSES.map(p => <option key={p} value={p}>{p}</option>)}
+                </Select>
+                <Select label="Lab" value={lab} onChange={setLab}>
+                  <option value="">Select</option>
+                  {labs.map(l => <option key={l.lab_id} value={String(l.lab_id)}>{labName(l.lab_room)}</option>)}
+                </Select>
+                <Select label={lab ? `PC (${freePCs.length} free)` : "PC"} value={pc} onChange={setPc} disabled={!lab || freePCs.length === 0}>
+                  <option value="">{lab && freePCs.length === 0 ? "None free" : "Select"}</option>
+                  {freePCs.map(p => <option key={p.pc_id} value={String(p.pc_id)}>PC {p.pc_num}</option>)}
+                </Select>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
 }

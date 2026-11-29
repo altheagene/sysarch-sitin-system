@@ -312,7 +312,7 @@ export default function AllStudents() {
                       <tr key={String(s.id_num)} className={table.row}>
                         <td className={table.td}>
                           <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-full bg-[#F3EFFD] dark:bg-[#5523B5]/20 text-[#5523B5] dark:text-[#C6B4F5] text-[0.74rem] font-bold flex items-center justify-center shrink-0">
+                            <span className="w-8 h-8 rounded-full bg-[#F1EEF6] dark:bg-[#4B2E83]/20 text-[#4B2E83] dark:text-[#C9BEE0] text-[0.74rem] font-bold flex items-center justify-center shrink-0">
                               {s.first_name?.[0]}{s.last_name?.[0]}
                             </span>
                             <span className="leading-tight min-w-0">

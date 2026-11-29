@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import SearchModal from "~/components/searchModal";
-import { AdminPage, Badge, Button, ButtonLink, Card, CardHeader, Empty, Pill, StatCard, fmtDate, fmtTime, inputCls, parseDate, table, textareaCls } from "~/components/admin/ui";
+import { DotGrid, DotSpark, DotStack, type StackColumn } from "~/components/admin/dots";
+import { CornerLink, Figure, Metric, change } from "~/components/admin/metric";
+import { AdminPage, Badge, Button, Card, Empty, IconAction, Notice, SearchField, fmtDate, fmtTime, heading, labName, parseDate, table } from "~/components/admin/ui";
 import SERVER from "../../config";
 
 export function meta() {
@@ -9,7 +11,6 @@ export function meta() {
 }
 
 type Totals = { num_of_students: number; active_sitins: number; total_sitins: number };
-type PurposeStat = { purpose: string; total: number };
 type SitInRecord = {
   sit_in_id: number;
   id_num: number | string;
@@ -21,223 +22,365 @@ type SitInRecord = {
   status: string;
   created_at: string;
 };
-type Leader = { id_num: number | string; first_name: string; last_name: string; course: string; sit_in_count: number };
+type Reservation = { reservation_id: number; reservation_date?: string };
+type Lab = { lab_id: number; lab_room: string };
+type PC = { pc_id: number; pc_num: number; status: string };
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const initialsOf = (first = "", last = "") => `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase();
+const DAY = 86_400_000;
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/* muted series colours; the first follows the theme accent */
+const SERIES = ["var(--accent)", "#C4A13A", "#3F9473", "#5F7FAE"];
+const OTHER = "#A9A5B6";
+const PC_COLORS = { inUse: "var(--accent)", out: "#C4A13A" };
 
 export default function AdminDashboard() {
   const [showModal, setShowModal] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [totals, setTotals] = useState<Totals>({ num_of_students: 0, active_sitins: 0, total_sitins: 0 });
-  const [purposes, setPurposes] = useState<PurposeStat[]>([]);
-  const [records, setRecords] = useState<SitInRecord[]>([]);
-  const [leaders, setLeaders] = useState<Leader[]>([]);
-  // rendered after mount so the server and browser agree on the greeting and date
+  const [reload, setReload] = useState(0);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [now, setNow] = useState<Date | null>(null);
 
+  const [name, setName] = useState("");
+  const [totals, setTotals] = useState<Totals>({ num_of_students: 0, active_sitins: 0, total_sitins: 0 });
+  const [records, setRecords] = useState<SitInRecord[]>([]);
+  const [pending, setPending] = useState<Reservation[]>([]);
+  const [labs, setLabs] = useState<(Lab & { pcs: PC[] })[]>([]);
+
+  const [range, setRange] = useState<14 | 30>(14);
+  const [query, setQuery] = useState("");
+  const [ending, setEnding] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  // the clock only drives "updated x min ago"; set after mount so server and browser render the same
   useEffect(() => {
     setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    fetch(`${SERVER}/getaccinfo`, { method: "POST", credentials: "include" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(d => d?.first_name && setName(d.first_name))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const getJson = (path: string) =>
       fetch(`${SERVER}${path}`, { credentials: "include" }).then(res => (res.ok ? res.json() : null)).catch(() => null);
 
     Promise.all([
-      getJson("/api/sitin-purpose-stats").then(d => {
-        if (!d) return;
-        setTotals({ num_of_students: 0, active_sitins: 0, total_sitins: 0, ...d.totals });
-        setPurposes(d.stats ?? []);
-      }),
+      getJson("/api/sitin-purpose-stats").then(d => d && setTotals(t => ({ ...t, ...d.totals }))),
       getJson("/api/getsitinrecords").then(d => d && setRecords(d.records ?? [])),
-      getJson("/api/leaderboard").then(d => d && setLeaders(d.leaderboard ?? [])),
-    ]).finally(() => setLoaded(true));
-  }, []);
+      getJson("/api/admin/reservations?status=pending").then(d => d && setPending(d.reservations ?? [])),
+      getJson("/api/laboratories").then(async (d: Lab[] | null) => {
+        if (!Array.isArray(d)) return;
+        const withPcs = await Promise.all(d.map(async l => ({ ...l, pcs: ((await getJson(`/api/pcs/${l.lab_id}`))?.pcs ?? []) as PC[] })));
+        setLabs(withPcs);
+      }),
+    ]).finally(() => {
+      setLoaded(true);
+      setUpdatedAt(new Date());
+      setNow(new Date());
+    });
+  }, [reload]);
 
-  const byDay = DAYS.map(day => ({ day, total: 0 }));
-  records.forEach(r => { byDay[parseDate(r.created_at).getDay()].total++; });
-  const busiest = Math.max(...byDay.map(d => d.total));
+  const refresh = () => setReload(n => n + 1);
 
-  const todayCount = now ? records.filter(r => parseDate(r.created_at).toDateString() === now.toDateString()).length : 0;
+  async function endSitIn(r: SitInRecord) {
+    setEnding(r.sit_in_id);
+    setNotice(null);
+    try {
+      const res = await fetch(`${SERVER}/api/endsitin/${r.sit_in_id}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_num: r.id_num }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message);
+      setNotice({ tone: "ok", text: `Ended the sit-in for ${r.first_name} ${r.last_name}.` });
+      refresh();
+    } catch (err) {
+      setNotice({ tone: "error", text: (err as Error).message || "Couldn't end the sit-in." });
+    } finally {
+      setEnding(null);
+    }
+  }
 
-  const sortedPurposes = [...purposes].sort((a, b) => b.total - a.total);
-  const purposeSum = sortedPurposes.reduce((n, p) => n + p.total, 0);
+  /* ───── derived numbers (all from the fetched records) ───── */
+  const today = now ? startOfDay(now) : null;
+  const dayIndex = (s: string) => (today ? Math.floor((today.getTime() - startOfDay(parseDate(s)).getTime()) / DAY) : -1);
+
+  // sit-ins per day for the last `n` days, oldest first
+  const perDay = (n: number) => {
+    const out = Array(n).fill(0);
+    records.forEach(r => { const i = dayIndex(r.created_at); if (i >= 0 && i < n) out[n - 1 - i]++; });
+    return out;
+  };
+  const last14 = perDay(14);
+  const thisWeek = last14.slice(7).reduce((a, b) => a + b, 0);
+  const lastWeek = last14.slice(0, 7).reduce((a, b) => a + b, 0);
+
+  const active = records.filter(r => r.status === "Active");
+  const startedToday = records.filter(r => dayIndex(r.created_at) === 0);
+  const byHour = Array.from({ length: 12 }, (_, i) => startedToday.filter(r => parseDate(r.created_at).getHours() === 7 + i).length);
+
+  const pendingByDay = Array(14).fill(0);
+  pending.forEach(p => {
+    if (!p.reservation_date || !today) return;
+    const i = Math.floor((startOfDay(new Date(`${p.reservation_date}T00:00:00`)).getTime() - today.getTime()) / DAY);
+    if (i >= 0 && i < 14) pendingByDay[i]++;
+  });
+  const nextPending = pending.map(p => p.reservation_date).filter(Boolean).sort()[0];
+
+  /* activity chart: purposes stacked per day */
+  const purposeRank = useMemo(() => {
+    const count: Record<string, number> = {};
+    records.forEach(r => { count[r.purpose || "Other"] = (count[r.purpose || "Other"] ?? 0) + 1; });
+    return Object.entries(count).sort((a, b) => b[1] - a[1]).map(([p]) => p);
+  }, [records]);
+  const shown = purposeRank.slice(0, SERIES.length);
+  const seriesOf = (p: string) => (shown.includes(p) ? p : "Other");
+  const colors: Record<string, string> = { Other: OTHER };
+  shown.forEach((p, i) => (colors[p] = SERIES[i]));
+  const legend = [...shown, ...(purposeRank.length > shown.length ? ["Other"] : [])];
+
+  const columns: StackColumn[] = today
+    ? Array.from({ length: range }, (_, k) => {
+        const i = range - 1 - k;
+        const day = new Date(today.getTime() - i * DAY);
+        const rows = records.filter(r => dayIndex(r.created_at) === i);
+        const segs = legend.map(key => ({ key, value: rows.filter(r => seriesOf(r.purpose || "Other") === key).length }));
+        const label = day.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        return { key: String(i), label, title: `${label}: ${rows.length} ${rows.length === 1 ? "sit-in" : "sit-ins"}`, segments: segs, strong: i === 0 };
+      })
+    : [];
+  const inRange = perDay(range).reduce((a, b) => a + b, 0);
+  const prevRange = perDay(range * 2).slice(0, range).reduce((a, b) => a + b, 0);
+
+  /* lab map: PCs coloured by live use (active sit-ins) or out-of-service status */
+  const inUse = new Set(active.map(r => `${r.lab_room}#${r.pc_num}`));
+  const pcState = (lab: Lab, pc: PC) =>
+    inUse.has(`${lab.lab_room}#${pc.pc_num}`) ? "inUse" : pc.status === "available" ? "free" : "out";
+  const pcCounts = { inUse: 0, free: 0, out: 0 };
+  labs.forEach(l => l.pcs.forEach(pc => pcCounts[pcState(l, pc)]++));
+  const pcTotal = pcCounts.inUse + pcCounts.free + pcCounts.out;
+
+  /* recent table */
+  const q = query.trim().toLowerCase();
+  const recent = records
+    .filter(r => !q || `${r.first_name} ${r.last_name} ${r.id_num} ${r.purpose} ${labName(r.lab_room)}`.toLowerCase().includes(q))
+    .slice(0, 8);
+
   const v = (n: number) => (loaded ? n.toLocaleString() : "—");
+  const ago = updatedAt && now ? Math.floor((now.getTime() - updatedAt.getTime()) / 60_000) : null;
 
   return (
     <AdminPage
-      title="Dashboard"
-      subtitle={`Sit-in activity across the CCS laboratories${now ? ` · ${now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}` : ""}`}
+      title={name ? `Welcome back, ${name}` : "Welcome back"}
+      subtitle={ago === null ? "Loading the latest activity…" : ago < 1 ? "Updated just now" : `Updated ${ago} min ago`}
       actions={<>
-        <ButtonLink to="/sitinreports" icon="bi-bar-chart">Reports</ButtonLink>
+        <IconAction icon="bi-arrow-clockwise" label="Refresh" onClick={refresh} />
+        {now && (
+          <span className="inline-flex items-center gap-2 h-[34px] px-3 rounded-lg border border-default bg-card text-[12.5px] font-semibold text-secondary">
+            <i className="bi bi-calendar3 text-[0.8rem]" />
+            {now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+          </span>
+        )}
         <Button variant="primary" icon="bi-plus-lg" onClick={() => setShowModal(true)}>Start a sit-in</Button>
       </>}
     >
-      {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
+      {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} onCreated={refresh} />}
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <StatCard tone="violet" icon="bi-people" label="Registered students" value={v(totals.num_of_students)} note="All student accounts" />
-        <StatCard tone="green" icon="bi-person-workspace" label="In the labs now" value={v(totals.active_sitins)} note="Active sit-ins" />
-        <StatCard tone="blue" icon="bi-journal-check" label="Total sit-ins" value={v(totals.total_sitins)} note={sortedPurposes[0] ? `Most common: ${sortedPurposes[0].purpose}` : "All recorded sessions"} />
-        <StatCard tone="gold" icon="bi-calendar-day" label="Sit-ins today" value={v(todayCount)} note="Started since midnight" />
+      {/* ───── metric cards ───── */}
+      <div className="grid sm:grid-cols-3 gap-3.5">
+        <Metric
+          to="/sitinrecords" icon="bi-journal-check" chip="violet" title="Sit-ins this week"
+          value={v(thisWeek)} delta={loaded ? change(thisWeek, lastWeek, "vs last week") : null}
+          spark={<DotSpark values={last14} color="var(--accent)" label="Sit-ins per day, last 14 days" />}
+        />
+        <Metric
+          to="/sitin" icon="bi-person-workspace" chip="green" title="In the labs now"
+          value={v(active.length)} delta={loaded ? <span className="text-tertiary">{startedToday.length} started today</span> : null}
+          spark={<DotSpark values={byHour} color="#3F9473" label="Sit-ins started today by hour, 7 AM to 6 PM" />}
+        />
+        <Metric
+          to="/reservations" icon="bi-calendar-check" chip="gold" title="Pending reservations"
+          value={v(pending.length)}
+          delta={loaded ? <span className="text-tertiary">{nextPending ? `Next on ${fmtDate(nextPending)}` : "Nothing to review"}</span> : null}
+          spark={<DotSpark values={pendingByDay} color="#C4A13A" label="Pending reservations by date, next 14 days" />}
+        />
       </div>
 
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-[18px]">
-        {/* main column */}
-        <div className="flex flex-col gap-[18px] min-w-0">
-          <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-[18px]">
-            <Card>
-              <CardHeader title="Busiest days" subtitle="Sit-ins by day of the week" action={<Pill to="/sitinreports">View reports</Pill>} />
-              {records.length ? (
-                <div className="h-[220px] -ml-4 mt-3">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={byDay} barSize={22}>
-                      <CartesianGrid vertical={false} stroke="#9CA3AF" strokeOpacity={0.2} />
-                      <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "#8A8799", fontSize: 12 }} />
-                      <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#8A8799", fontSize: 12 }} width={40} />
-                      <Tooltip
-                        cursor={{ fill: "rgba(85,35,181,0.05)" }}
-                        contentStyle={{ borderRadius: 8, border: "1px solid #E9E8EF", boxShadow: "0 6px 16px rgba(23,19,43,0.08)", fontSize: 12 }}
-                        formatter={(val) => [val, "Sit-ins"]}
-                      />
-                      <Bar dataKey="total" radius={[4, 4, 0, 0]}>
-                        {byDay.map(d => <Cell key={d.day} fill={d.total === busiest && busiest > 0 ? "#5523B5" : "#D5C9F6"} />)}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : <Empty icon="bi-bar-chart" title={loaded ? "No sit-ins yet" : "Loading…"} />}
-            </Card>
-
-            <Card>
-              <CardHeader title="Sit-in purposes" subtitle={`${purposeSum} sessions · ${sortedPurposes.length} purposes`} />
-              {sortedPurposes.length ? (
-                <ul className="list-none m-0 p-0 mt-4 flex flex-col gap-3.5">
-                  {sortedPurposes.slice(0, 5).map(p => {
-                    const pct = purposeSum ? Math.round((p.total / purposeSum) * 100) : 0;
-                    return (
-                      <li key={p.purpose}>
-                        <div className="flex justify-between gap-3 text-[0.86rem] mb-1.5">
-                          <span className="font-medium truncate">{p.purpose}</span>
-                          <span className="text-secondary tabular-nums shrink-0">{p.total} · {pct}%</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-[var(--surface)] overflow-hidden">
-                          <div className="h-full rounded-full bg-[#5523B5] dark:bg-[#8B6BE0]" style={{ width: `${pct}%` }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : <Empty icon="bi-pie-chart" title={loaded ? "No purposes yet" : "Loading…"} />}
-            </Card>
+      {/* ───── activity + labs ───── */}
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-3.5">
+        <Card className="flex flex-col">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Sit-in activity</h2>
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-md bg-[var(--goldPale)] text-[11.5px] font-semibold text-[var(--goldInk)]">
+                {v(totals.total_sitins)} all time
+              </span>
+              <RangeToggle value={range} onChange={setRange} />
+            </div>
           </div>
 
-          <Card padded={false}>
-            <div className="px-[18px] py-4">
-              <CardHeader title="Recent sit-ins" subtitle="Latest sessions across all labs" action={<Pill to="/sitinrecords">View all records</Pill>} />
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 mt-4 mb-6">
+            <div className="flex items-baseline gap-3">
+              <p className={`${heading} m-0 text-[34px] font-semibold leading-none tabular-nums text-primary`}>{v(inRange)}</p>
+              {loaded && <span className="text-[12px]">{change(inRange, prevRange, `vs previous ${range} days`)}</span>}
             </div>
-            {records.length ? (
-              <div className={table.wrap}>
-                <table className={`${table.table} min-w-[640px]`}>
-                  <thead>
-                    <tr className={table.headRow}>
-                      {["Student", "Lab · PC", "Purpose", "Date", "Time in", "Status"].map(h => <th key={h} className={table.th}>{h}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.slice(0, 6).map(r => (
-                      <tr key={r.sit_in_id} className={table.row}>
-                        <td className={table.td}>
-                          <span className="block font-medium">{r.first_name} {r.last_name}</span>
-                          <span className="block text-[0.78rem] text-secondary tabular-nums">{r.id_num}</span>
-                        </td>
-                        <td className={`${table.td} whitespace-nowrap`}>{r.lab_room ?? "—"}<span className="text-secondary"> · PC {r.pc_num}</span></td>
-                        <td className={`${table.td} text-secondary`}>{r.purpose}</td>
-                        <td className={`${table.td} whitespace-nowrap`}>{fmtDate(r.created_at)}</td>
-                        <td className={`${table.td} whitespace-nowrap`}>{fmtTime(r.created_at)}</td>
-                        <td className={table.td}><Badge tone={r.status === "Active" ? "green" : "gray"} dot>{r.status}</Badge></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : <Empty icon="bi-journal" title={loaded ? "No sit-ins yet" : "Loading…"} text={loaded ? "Sessions will appear here." : undefined} />}
-          </Card>
-        </div>
+            <ul className="list-none m-0 p-0 flex flex-wrap gap-x-4 gap-y-1.5">
+              {legend.map(p => (
+                <li key={p} className="flex items-center gap-1.5 text-[12px] font-medium text-secondary">
+                  <span className="w-2 h-2 rounded-full" style={{ background: colors[p] }} />{p}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        {/* side column */}
-        <div className="flex flex-col gap-[18px] min-w-0">
-          <AnnouncementCard />
+          {records.length || !loaded ? (
+            <div className="mt-auto">
+            <DotStack
+              columns={columns}
+              colors={colors}
+              width={range === 14 ? 3 : 2}
+              rows={13}
+              minRows={13}
+              label={`Sit-ins per day over the last ${range} days, by purpose`}
+              axis={columns.length > 0 && (
+                <div className="flex justify-between mt-2 text-[11.5px] text-tertiary tabular-nums">
+                  <span>{columns[0].label}</span>
+                  <span>{columns[Math.floor(columns.length / 2)].label}</span>
+                  <span className="font-bold text-primary">Today</span>
+                </div>
+              )}
+            />
+            </div>
+          ) : <Empty icon="bi-bar-chart" title="No sit-ins yet" text="Activity will show up here once students start sitting in." />}
+        </Card>
 
-          <Card>
-            <CardHeader title="Top students" subtitle="Most sit-ins" action={<Pill to="/students">View all</Pill>} />
-            {leaders.length ? (
-              <ul className="list-none m-0 p-0 mt-3 flex flex-col">
-                {leaders.slice(0, 5).map((s, i) => (
-                  <li key={s.id_num} className="flex items-center gap-3 py-2.5 border-b last:border-0 border-default">
-                    <span className="w-6 text-[0.8rem] font-semibold text-secondary tabular-nums">{i + 1}</span>
-                    <span className="w-8 h-8 rounded-full bg-[#F3EFFD] dark:bg-[#5523B5]/20 text-[0.74rem] font-bold text-[#5523B5] dark:text-[#C6B4F5] flex items-center justify-center shrink-0">
-                      {initialsOf(s.first_name, s.last_name)}
-                    </span>
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block text-[0.86rem] font-medium truncate">{s.first_name} {s.last_name}</span>
-                      <span className="block text-[0.76rem] text-secondary">{s.course}</span>
-                    </span>
-                    <span className="text-[0.82rem] font-semibold tabular-nums">{s.sit_in_count}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <Empty icon="bi-trophy" title={loaded ? "No students yet" : "Loading…"} />}
-          </Card>
-        </div>
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Lab occupancy</h2>
+            <CornerLink to="/labmanagement" label="Open Laboratories" />
+          </div>
+          <ul className="list-none m-0 p-0 mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[11.5px] font-medium text-secondary">
+            <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: PC_COLORS.inUse }} />In use</li>
+            <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#E7E5EE] dark:bg-white/[0.12]" />Free</li>
+            <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: PC_COLORS.out }} />Out of service</li>
+          </ul>
+
+          {labs.length ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-2 gap-x-4 gap-y-4 mt-4">
+              {labs.map(l => {
+                const used = l.pcs.filter(pc => pcState(l, pc) === "inUse").length;
+                return (
+                  <div key={l.lab_id} className="min-w-0">
+                    <p className="m-0 mb-1.5 flex justify-between gap-2 text-[12px]">
+                      <span className="font-semibold text-primary">{labName(l.lab_room)}</span>
+                      <span className="text-tertiary tabular-nums">{used}/{l.pcs.length}</span>
+                    </p>
+                    <DotGrid
+                      label={`${labName(l.lab_room)}: ${used} of ${l.pcs.length} PCs in use`}
+                      dots={[...l.pcs].sort((a, b) => a.pc_num - b.pc_num).map(pc => {
+                        const s = pcState(l, pc);
+                        return { key: pc.pc_id, color: s === "free" ? undefined : PC_COLORS[s], title: `PC ${pc.pc_num}: ${s === "inUse" ? "in use" : s === "free" ? "free" : pc.status}` };
+                      })}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : <Empty icon="bi-pc-display" title={loaded ? "No labs set up" : "Loading…"} />}
+
+          <div className="grid grid-cols-3 mt-5 pt-4 border-t border-default">
+            <Figure value={v(pcCounts.free)} label="PCs free" />
+            <Figure value={loaded && pcTotal ? `${Math.round((pcCounts.inUse / pcTotal) * 100)}%` : "—"} label="In use" divided />
+            <Figure value={v(totals.num_of_students)} label="Students" divided />
+          </div>
+        </Card>
       </div>
+
+      {/* ───── recent sit-ins ───── */}
+      <Card padded={false}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-4">
+          <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Recent sit-ins</h2>
+          <div className="flex items-center gap-2">
+            <SearchField value={query} onChange={setQuery} placeholder="Search" className="w-[200px]" />
+            <Link to="/sitinrecords" className="inline-flex items-center h-[34px] px-3 rounded-lg border border-default bg-card text-[12.5px] font-semibold text-secondary no-underline hover:text-primary hover:bg-[var(--surface)]">View all</Link>
+          </div>
+        </div>
+        {notice && <div className="px-[18px] pb-3"><Notice tone={notice.tone}>{notice.text}</Notice></div>}
+        {recent.length ? (
+          <div className={table.wrap}>
+            <table className={`${table.table} min-w-[720px]`}>
+              <thead>
+                <tr className={table.headRow}>
+                  {["Student", "Lab · PC", "Purpose", "Date", "Time in", "Status", ""].map((h, i) => <th key={i} className={table.th}>{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map(r => (
+                  <tr key={r.sit_in_id} className={table.row}>
+                    <td className={table.td}>
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-full bg-[var(--accentPale)] text-[var(--accentDeep)] text-[10.5px] font-bold flex items-center justify-center shrink-0">
+                          {`${r.first_name?.[0] ?? ""}${r.last_name?.[0] ?? ""}`.toUpperCase()}
+                        </span>
+                        <span className="leading-tight">
+                          <span className="block font-semibold">{r.first_name} {r.last_name}</span>
+                          <span className="block text-[11.5px] text-tertiary tabular-nums">{r.id_num}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className={`${table.td} whitespace-nowrap`}>{labName(r.lab_room)}<span className="text-tertiary"> · PC {r.pc_num}</span></td>
+                    <td className={`${table.td} text-secondary`}>{r.purpose}</td>
+                    <td className={`${table.td} whitespace-nowrap tabular-nums`}>{fmtDate(r.created_at)}</td>
+                    <td className={`${table.td} whitespace-nowrap tabular-nums`}>{fmtTime(r.created_at)}</td>
+                    <td className={table.td}><Badge tone={r.status === "Active" ? "green" : "gray"} dot>{r.status === "Active" ? "In lab" : r.status}</Badge></td>
+                    <td className={`${table.td} text-right`}>
+                      {r.status === "Active" && (
+                        <Button size="sm" variant="secondary" disabled={ending === r.sit_in_id} onClick={() => endSitIn(r)}>
+                          {ending === r.sit_in_id ? "Ending…" : "End"}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="border-t border-default">
+            <Empty icon="bi-journal" title={!loaded ? "Loading…" : q ? "No matches" : "No sit-ins yet"} text={loaded && !q ? "Sessions will appear here." : undefined} />
+          </div>
+        )}
+      </Card>
     </AdminPage>
   );
 }
 
-/* compact composer; posts to the same endpoint as the Announcements page */
-function AnnouncementCard() {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [posting, setPosting] = useState(false);
+/* ───────────── pieces ───────────── */
 
-  async function post(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim() || !body.trim()) {
-      setStatus({ tone: "error", text: "Add a title and a message first." });
-      return;
-    }
-    setPosting(true);
-    setStatus(null);
-    try {
-      const res = await fetch(`${SERVER}/api/admin/announcement`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), body: body.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message);
-      setTitle("");
-      setBody("");
-      setStatus({ tone: "ok", text: "Posted. Students will see it on their dashboard." });
-    } catch (err) {
-      setStatus({ tone: "error", text: (err as Error).message || "Couldn't post the announcement. Try again." });
-    } finally {
-      setPosting(false);
-    }
-  }
-
+function RangeToggle({ value, onChange }: { value: 14 | 30; onChange: (v: 14 | 30) => void }) {
   return (
-    <Card>
-      <CardHeader title="Post an announcement" subtitle="Shown to every student" action={<Pill to="/admin-announcements">Manage</Pill>} />
-      <form onSubmit={post} className="mt-4 flex flex-col gap-2.5">
-        <input aria-label="Announcement title" placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} className={inputCls} />
-        <textarea aria-label="Announcement message" placeholder="Write a message…" value={body} onChange={e => setBody(e.target.value)} rows={3} className={`${textareaCls} !min-h-[88px] resize-none`} />
-        {status && (
-          <p role="status" className={`m-0 text-[0.8rem] ${status.tone === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>{status.text}</p>
-        )}
-        <Button type="submit" variant="primary" disabled={posting} className="mt-1 w-full">{posting ? "Posting…" : "Post announcement"}</Button>
-      </form>
-    </Card>
+    <div role="group" aria-label="Range" className="inline-flex h-[30px] p-0.5 rounded-md border border-default bg-[var(--surface)]">
+      {([14, 30] as const).map(n => (
+        <button
+          key={n}
+          type="button"
+          aria-pressed={value === n}
+          onClick={() => onChange(n)}
+          className={`px-2.5 rounded-[5px] border-0 text-[11.5px] font-semibold hover:!scale-100 transition-colors ${
+            value === n ? "!bg-card !text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "!bg-transparent !text-tertiary hover:!text-primary"
+          }`}
+        >
+          {n} days
+        </button>
+      ))}
+    </div>
   );
 }

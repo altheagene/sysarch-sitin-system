@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AdminPage, Badge, Button, Card, CardHeader, Empty, FormField, Loading, Modal, StatCard, Tabs, inputCls } from "~/components/admin/ui";
+import { AdminPage, Badge, Button, Card, CardHeader, Empty, FormField, Loading, Modal, StatCard, Tabs, inputCls, labName } from "~/components/admin/ui";
 import SERVER from "../../config";
 
 export function meta() {
@@ -174,7 +174,7 @@ export default function SoftwareManagement() {
     }
   }
 
-  const labName = labs.find(l => l.lab_id === selectedLab)?.lab_room ?? "";
+  const labTitle = labName(labs.find(l => l.lab_id === selectedLab)?.lab_room);
   const counts = {
     available: pcs.filter(p => p.status === "available").length,
     unavailable: pcs.filter(p => p.status === "unavailable").length,
@@ -193,7 +193,7 @@ export default function SoftwareManagement() {
             label="Laboratory"
             value={String(selectedLab ?? "")}
             onChange={id => setSelectedLab(Number(id))}
-            options={labs.map(l => ({ value: String(l.lab_id), label: l.lab_room }))}
+            options={labs.map(l => ({ value: String(l.lab_id), label: labName(l.lab_room) }))}
           />
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -206,7 +206,7 @@ export default function SoftwareManagement() {
           <Card padded={false}>
             <div className="px-[18px] py-4 flex flex-col gap-3">
               <CardHeader
-                title={labName}
+                title={labTitle}
                 subtitle={`${pcs.length} PCs · ${softwareList.length} software`}
                 action={
                   <Tabs
@@ -258,13 +258,13 @@ export default function SoftwareManagement() {
                               aria-label={`PC ${pc.pc_num}, ${st.label}`}
                               className={`w-full rounded-xl p-3 text-left border-2 transition-colors hover:!scale-100 ${
                                 selected
-                                  ? "!border-[#5523B5] !bg-[#F1ECFD] dark:!bg-[#5523B5]/20"
+                                  ? "!border-[#4B2E83] !bg-[#F1ECFD] dark:!bg-[#4B2E83]/20"
                                   : "!border-transparent !bg-[var(--surface)] hover:!bg-[var(--surfaceHover)]"
                               }`}
                             >
                               <span className="flex items-center justify-between">
                                 <i className="bi bi-pc-display text-[1.05rem] text-secondary" aria-hidden />
-                                <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center ${selected ? "bg-[#5523B5] border-[#5523B5] text-white" : "border-gray-300 dark:border-white/20"}`} aria-hidden>
+                                <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center ${selected ? "bg-[#4B2E83] border-[#4B2E83] text-white" : "border-gray-300 dark:border-white/20"}`} aria-hidden>
                                   {selected && <i className="bi bi-check text-[0.8rem] leading-none" />}
                                 </span>
                               </span>
@@ -294,7 +294,7 @@ export default function SoftwareManagement() {
                   <Button variant="primary" icon="bi-plus-lg" onClick={openAdd}>Add software</Button>
                 </div>
                 {softwareLoading ? <Loading text="Loading software…" /> : softwareList.length === 0 ? (
-                  <Empty icon="bi-box-seam" title="No software listed" text={`Add the programs installed in ${labName} so students know what's available.`} />
+                  <Empty icon="bi-box-seam" title="No software listed" text={`Add the programs installed in ${labTitle} so students know what's available.`} />
                 ) : (
                   <ul className="list-none m-0 p-0 flex flex-col gap-2">
                     {softwareList.map(s => (
@@ -323,7 +323,7 @@ export default function SoftwareManagement() {
       <Modal
         open={formOpen}
         title={editing ? "Edit software" : "Add software"}
-        subtitle={editing ? undefined : `Installed in ${labName}`}
+        subtitle={editing ? undefined : `Installed in ${labTitle}`}
         onClose={() => setFormOpen(false)}
         footer={<>
           <Button variant="ghost" onClick={() => setFormOpen(false)}>Cancel</Button>
@@ -350,7 +350,7 @@ export default function SoftwareManagement() {
       <Modal
         open={!!removing}
         title={`Remove ${removing?.name ?? "software"}?`}
-        subtitle={`It will no longer be listed for ${labName}.`}
+        subtitle={`It will no longer be listed for ${labTitle}.`}
         onClose={() => setRemoving(null)}
         width="max-w-[440px]"
         footer={<>

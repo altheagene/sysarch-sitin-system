@@ -54,24 +54,28 @@ const TONES = {
   rose: "text-[#C0392F] dark:text-[#F29A92]",
 };
 /* white stat panel: label + icon on top, the number, a short note */
-export function StatCard({ tone, icon, label, value, note }: { tone: keyof typeof TONES; icon: string; label: string; value: ReactNode; note?: ReactNode }) {
-  return (
-    <section className="bg-card border border-default rounded-xl px-4 pt-4 pb-3.5 min-w-0">
+export function StatCard({ tone, icon, label, value, note, to }: { tone: keyof typeof TONES; icon: string; label: string; value: ReactNode; note?: ReactNode; to?: string }) {
+  const body = (
+    <>
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <p className="m-0 text-[11.5px] font-semibold text-secondary truncate">{label}</p>
         <i className={`bi ${icon} text-[1.1rem] leading-none ${TONES[tone]}`} aria-hidden />
       </div>
       <p className={`${heading} m-0 text-2xl font-extrabold leading-none tabular-nums text-primary`}>{value}</p>
       {note && <p className="m-0 mt-1.5 text-[10.8px] font-semibold text-tertiary truncate">{note}</p>}
-    </section>
+    </>
   );
+  const cls = "block bg-card border border-default rounded-xl px-4 pt-4 pb-3.5 min-w-0";
+  return to
+    ? <Link to={to} className={`${cls} no-underline transition-colors hover:border-[var(--borderStrong)] hover:bg-[var(--surface)]/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--accent)]/20`}>{body}</Link>
+    : <section className={cls}>{body}</section>;
 }
 
 /* ───────────── buttons ───────────── */
 const BTN = {
-  primary: "!bg-[var(--accent)] hover:!bg-[#43198F] dark:hover:!bg-[#7A58D6] !text-white !border-transparent",
+  primary: "!bg-[var(--accent)] hover:!bg-[#3D2570] dark:hover:!bg-[#8A75B8] !text-white !border-transparent",
   secondary: "!bg-card hover:!bg-[var(--surface)] !text-secondary hover:!text-primary !border-default",
-  soft: "!bg-[var(--accentPale)] hover:!bg-[#E4DBF9] dark:hover:!bg-[#30275A] !text-[var(--accentDeep)] !border-transparent",
+  soft: "!bg-[var(--accentPale)] hover:!bg-[#E6E1EF] dark:hover:!bg-[#2E2840] !text-[var(--accentDeep)] !border-transparent",
   danger: "!bg-card hover:!bg-red-50 dark:hover:!bg-red-500/10 !text-[#C0392F] dark:!text-red-400 !border-default",
   success: "!bg-card hover:!bg-emerald-50 dark:hover:!bg-emerald-500/10 !text-[#2F7D4F] dark:!text-emerald-400 !border-default",
   ghost: "!bg-transparent hover:!bg-[var(--surface)] !text-secondary hover:!text-primary !border-transparent",
@@ -324,8 +328,16 @@ export function Modal({ open, title, subtitle, onClose, children, footer, width 
   );
 }
 
+/* lab rooms are stored as bare numbers ("524"); show them as "Lab 524" */
+export const labName = (room?: string | number | null) => {
+  if (room === undefined || room === null || room === "") return "—";
+  const r = String(room).trim();
+  return /^lab\b/i.test(r) ? r : `Lab ${r}`;
+};
+
 /* the backend stores "YYYY-MM-DD HH:MM:SS" in UTC (SQLite datetime('now')), so zone-less values are read as UTC */
-export const parseDate = (s: string) => {
+export const parseDate = (s?: string | null) => {
+  if (!s) return new Date(NaN); // missing timestamps read as "invalid" instead of crashing the page
   const iso = s.trim().replace(" ", "T");
   return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) || !iso.includes("T") ? iso : iso + "Z");
 };

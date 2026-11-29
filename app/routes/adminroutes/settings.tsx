@@ -82,7 +82,7 @@ function ThemeOption({ label, active, onSelect, preview, panel, bar }: {
       aria-checked={active}
       onClick={onSelect}
       className={`text-left rounded-lg p-3 !bg-transparent border-2 hover:!scale-100 transition-colors ${
-        active ? "!border-[#5523B5]" : "!border-default hover:!border-[#5523B5]/40"
+        active ? "!border-[#4B2E83]" : "!border-default hover:!border-[#4B2E83]/40"
       }`}
     >
       {/* mini preview of the console */}
@@ -95,8 +95,8 @@ function ThemeOption({ label, active, onSelect, preview, panel, bar }: {
       </span>
       <span className="flex items-center justify-between mt-3 px-1">
         <span className="font-semibold text-[0.88rem] text-primary">{label}</span>
-        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${active ? "border-[#5523B5]" : "border-gray-300 dark:border-white/25"}`}>
-          {active && <span className="w-2.5 h-2.5 rounded-full bg-[#5523B5]" />}
+        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${active ? "border-[#4B2E83]" : "border-gray-300 dark:border-white/25"}`}>
+          {active && <span className="w-2.5 h-2.5 rounded-full bg-[#4B2E83]" />}
         </span>
       </span>
     </button>

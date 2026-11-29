@@ -124,7 +124,7 @@ export default function AdminProfileMenu() {
             <i className={`bi ${isDark ? "bi-moon-fill" : "bi-moon"} text-[0.95rem] text-secondary`} />
             <span className="flex-1">Dark mode</span>
             {/* switch */}
-            <span className={`w-9 h-5 rounded-full p-0.5 transition-colors ${isDark ? "bg-[#5523B5]" : "bg-gray-300"}`}>
+            <span className={`w-9 h-5 rounded-full p-0.5 transition-colors ${isDark ? "bg-[#4B2E83]" : "bg-gray-300"}`}>
               <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${isDark ? "translate-x-4" : ""}`} />
             </span>
           </button>

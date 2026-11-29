@@ -54,11 +54,11 @@ export default function AdminTestimonials() {
               return (
                 <li key={t.id ?? i} className="rounded-xl bg-[var(--surface)] p-5 flex flex-col gap-4">
                   <p className="m-0 text-[13.5px] leading-relaxed">
-                    <i className="bi bi-quote text-[#5523B5] dark:text-[#C9B6F7] text-[1.3rem] align-[-0.2em] mr-1" aria-hidden />
+                    <i className="bi bi-quote text-[#4B2E83] dark:text-[#C9B6F7] text-[1.3rem] align-[-0.2em] mr-1" aria-hidden />
                     {t.message}
                   </p>
                   <div className="flex items-center gap-3 mt-auto">
-                    <span className="w-9 h-9 rounded-full bg-card text-[0.8rem] font-bold text-[#5523B5] dark:text-[#C9B6F7] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-full bg-card text-[0.8rem] font-bold text-[#4B2E83] dark:text-[#C9B6F7] flex items-center justify-center shrink-0">
                       {name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}
                     </span>
                     <span className="min-w-0 leading-tight">

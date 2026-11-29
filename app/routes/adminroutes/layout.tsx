@@ -36,7 +36,13 @@ export default function AdminLayout() {
   // apply the saved theme (the switch lives in the profile menu) and sidebar state
   useEffect(() => {
     if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
-    setCollapsed(localStorage.getItem("adminSidebar") === "collapsed");
+    // phones always start collapsed so the page gets the width; the saved choice applies on wider screens
+    setCollapsed(window.innerWidth < 768 || localStorage.getItem("adminSidebar") === "collapsed");
+    // and collapse again whenever the window narrows to phone width
+    const phone = window.matchMedia("(max-width: 767px)");
+    const onChange = (e: MediaQueryListEvent) => { if (e.matches) setCollapsed(true); };
+    phone.addEventListener("change", onChange);
+    return () => phone.removeEventListener("change", onChange);
   }, []);
 
   function toggleSidebar() {

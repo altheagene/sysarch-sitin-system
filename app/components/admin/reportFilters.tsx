@@ -1,6 +1,6 @@
 /* Date range + lab filter and CSV/PDF export, shared by Sit-In Reports and Feedback Reports. */
 import { useEffect, useState } from "react";
-import { Button, Card, FormField, SelectField, inputCls } from "~/components/admin/ui";
+import { Button, Card, FormField, SelectField, inputCls, labName } from "~/components/admin/ui";
 import SERVER from "~/config";
 
 export type ReportFilterValues = { start: string; end: string; lab: string };
@@ -75,7 +75,7 @@ export function ReportFilters({ value, onChange, onApply, labs, loading }: {
           <FormField label="Laboratory">
             <SelectField label="Laboratory" value={lab} onChange={v => set({ lab: v })}>
               <option value="">All laboratories</option>
-              {labs.map(l => <option key={l.lab_id} value={String(l.lab_id)}>{l.lab_room}</option>)}
+              {labs.map(l => <option key={l.lab_id} value={String(l.lab_id)}>{labName(l.lab_room)}</option>)}
             </SelectField>
           </FormField>
         </div>
