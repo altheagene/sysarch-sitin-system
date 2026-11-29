@@ -1,4 +1,3 @@
-import AdminNavbar from "~/components/adminNavbar"
 import SearchModal from "~/components/searchModal"
 import AdminSearchBar from "~/components/adminSearchbar";
 import { useState, useEffect } from "react";
@@ -84,7 +83,6 @@ export default function CurrentSitIn() {
 
     return (
         <div className="main-div min-h-screen bg-page dm-font text-primary">
-            <AdminNavbar chosen="sit-in" />
             {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
 
             <div className="w-full flex flex-col overflow-auto">

@@ -1,4 +1,3 @@
-import AdminNavbar from "~/components/adminNavbar";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import { useState, useEffect } from "react";
@@ -101,8 +100,6 @@ export default function Announcements() {
     return (
         <div className="main-div dm-font flex">
 
-            {/* LEFT NAV */}
-            <AdminNavbar chosen="announcements" />
 
             {/* SEARCH MODAL (same pattern as SitIn) */}
             {showSearchModal && (

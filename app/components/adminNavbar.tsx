@@ -1,5 +1,6 @@
 import NavListItem from './navListItem';
 import { useEffect, useState } from "react";
+import SERVER from "../config";
 
 interface NavbarProps {
   chosen: string;
@@ -30,10 +31,13 @@ export default function AdminNavbar({ chosen }: NavbarProps) {
     setIsDark(darkEnabled);
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("token");
-    window.location.href = "/login";
+  // end the server session before leaving, otherwise the admin stays signed in
+  async function handleLogout() {
+    try {
+      await fetch(`${SERVER}/logout`, { method: "POST", credentials: "include" });
+    } finally {
+      window.location.href = "/login";
+    }
   }
 
   return (

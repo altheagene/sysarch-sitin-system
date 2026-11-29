@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SERVER from "../../config";
@@ -30,7 +29,6 @@ export default function AdminTestimonials() {
 
   return (
     <div className="main-div dm-font min-h-screen bg-page flex">
-      <AdminNavbar chosen="testimonials" />
 
       {/* MODAL */}
       <SearchModal show={showModal} close={() => setShowModal(false)} />

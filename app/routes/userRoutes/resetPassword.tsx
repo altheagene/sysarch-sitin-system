@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Navbar from "~/components/navbar";
 import { Link } from "react-router";
 import { useNavigate } from "react-router";
 import SERVER from "../../config";
@@ -44,7 +43,6 @@ export default function ResetPassword() {
 
     return (
         <div className="main-div h-dvh w-full bg-white flex dm-font">
-            <Navbar chosen="my-profile" />
 
             <div className="w-full">
                 <div className="bg-card h-[55px] border-b border-default flex items-center px-[1rem] text-primary">

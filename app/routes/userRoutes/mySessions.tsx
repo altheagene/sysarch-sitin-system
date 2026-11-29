@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Navbar from "~/components/navbar";
 import SERVER from "../../config";
 import Header from "~/components/userHeader";
 
@@ -143,7 +142,6 @@ export default function MySessions() {
 
     return (
     <div className="main-div dm-font bg-page ">
-        <Navbar chosen="mysessions" />
 
         <div className="w-full">
              <div className="bg-card border-b border-default h-[55px] flex items-center px-6">

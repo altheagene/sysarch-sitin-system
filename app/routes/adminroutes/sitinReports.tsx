@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SearchModal from "~/components/searchModal";
 import SERVER from "../../config";
@@ -278,7 +277,6 @@ export default function Reports() {
 
     return (
         <div className="main-div dm-font bg-page min-h-screen flex">
-            <AdminNavbar chosen="reports" />
             <SearchModal show={showModal} close={() => setShowModal(false)} />
 
             <div className="w-full overflow-y-auto">

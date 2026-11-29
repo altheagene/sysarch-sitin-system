@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
 import SERVER from "../../config";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SearchModal from "~/components/searchModal";
@@ -141,7 +140,6 @@ export default function AdminReservations() {
 
     return (
         <div className="main-div flex min-h-screen bg-slate-50 dm-font">
-            <AdminNavbar chosen="reservations" />
             {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
 
             <div className="main-div flex flex-col overflow-hidden">

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SearchModal from "~/components/searchModal";
 import SERVER from "../../config";
@@ -319,7 +318,6 @@ async function updateSoftware(software_id: number) {
 
     return (
         <div className="main-div dm-font">
-            <AdminNavbar chosen="laboratories" />
 
             <SearchModal
                 show={showModal}

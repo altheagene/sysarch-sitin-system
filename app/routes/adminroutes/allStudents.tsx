@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SERVER from "../../config";
@@ -776,7 +775,6 @@ export default function AllStudents() {
 
   return (
     <div className="main-div bg-page dm-font">
-      <AdminNavbar chosen="students" />
       <SearchModal show={showModal} close={() => setShowModal(false)} />
 
       <AddStudentModal show={showAddModal} onClose={() => setShowAddModal(false)} onAdd={handleAdd} />

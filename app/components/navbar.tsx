@@ -56,7 +56,7 @@ useEffect(() => {
         console.log(data);
         setNotifications(data.unread.length);
       });
-  }, []);
+  }, [chosen]); // the sidebar now stays mounted, so refresh the badge on each page change
 
   return (
     <nav className="custom-scrollbar  w-[350px] border-r border-white/20 flex flex-col text-white min-h-screen relative overflow-y-auto shadow-xl transition-colors duration-300">
@@ -149,7 +149,7 @@ useEffect(() => {
         </div>
 
         {/* LABORATORIES Section */}
-        <div>
+        {/* <div>
           <div className="text-[0.65rem] font-bold tracking-[0.14em] uppercase text-white/30 px-2 mb-1.5">
             Laboratories
           </div>
@@ -161,7 +161,7 @@ useEffect(() => {
               name="laboratories"
               chosen={chosen}
               link='/laboratories'
-            />
+            /> */}
 
             {/* <NavListItem
               iconClass="bi bi-calendar-week"
@@ -170,8 +170,8 @@ useEffect(() => {
               chosen={chosen}
               link='/user'
             /> */}
-          </ul>
-        </div>
+          {/* </ul>
+        </div> */}
 
         {/* ACCOUNT Section */}
         <div>
@@ -188,13 +188,13 @@ useEffect(() => {
               link='/myprofile'
             />
 
-            <NavListItem
+            {/* <NavListItem
               iconClass="bi bi-gear"
               label="Settings"
               name="settings"
               chosen={chosen}
               link='/user'
-            />
+            /> */}
           </ul>
         </div>
       </div>

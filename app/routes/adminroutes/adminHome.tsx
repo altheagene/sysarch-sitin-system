@@ -1,4 +1,3 @@
-import AdminNavbar from "~/components/adminNavbar";
 import { useEffect, useRef, useState } from "react";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
@@ -148,7 +147,6 @@ export default function UserUI() {
 
   return (
     <div className="main-div dm-font bg-page transition-colors duration-300">      
-      <AdminNavbar chosen="home" />
       {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
 
       <div className="w-full">

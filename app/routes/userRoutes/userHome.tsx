@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Navbar from "~/components/navbar";
 import { useLocation } from "react-router";
 import SERVER from "../../config";
 
@@ -40,17 +39,6 @@ export default function UserUI() {
     }
     setSubmittingTestimonial(false);
   }
-
-  useEffect(() => {
-    fetch(`${SERVER}/api/me`, { credentials: "include" })
-      .then((res) => {
-        if (!res.ok) window.location.href = "/login";
-        return res.json();
-      })
-      .then((data) => {
-        if (!data.loggedIn) window.location.href = "/login";
-      });
-  }, []);
 
   useEffect(() => {
     fetch(`${SERVER}/getaccinfo`, { method: "POST", credentials: "include" })
@@ -120,7 +108,6 @@ export default function UserUI() {
 
   return (
     <div className="main-div dm-font min-h-screen bg-page text-primary transition-colors">      
-    <Navbar chosen="dashboard" />
 
       <div className="w-full overflow-auto">
 

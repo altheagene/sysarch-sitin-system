@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
 import SearchModal from "~/components/searchModal";
 import AdminSearchBar from "~/components/adminSearchbar";
 import SERVER from "../../config";
@@ -89,7 +88,6 @@ export default function AllSitInRecords() {
 
     return (
         <div className="main-div dm-font">
-            <AdminNavbar chosen="records"/>
             {showModal && <SearchModal show={showModal} close={() => setShowModal(false)}/>}
             <div className="w-full">
                 <AdminSearchBar openModal={() => setShowModal(true)} />

@@ -1,5 +1,4 @@
 import { use, useEffect, useState } from "react";
-import Navbar from "~/components/navbar";
 import SERVER from "../../config";
 
 type Announcement = {
@@ -50,7 +49,6 @@ export default function Announcement() {
 
     return (
         <div className="main-div dm-font ">
-            <Navbar chosen="announcements" />
 
             <div className="w-full pb-[2rem]">
 
