@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Navbar from "~/components/navbar";
 import Header from "~/components/userHeader";
 import SERVER from "../../config";
 
@@ -222,7 +221,6 @@ export default function Reservations() {
 
     return (
         <div className="main-div dm-font bg-page ">
-            <Navbar chosen="myreservations" />
 
             <div className="w-full overflow-auto pb-10">
                  <div className="bg-card border-b border-default h-[55px] flex items-center px-6">

@@ -1,4 +1,3 @@
-import Navbar from "~/components/navbar"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -122,7 +121,6 @@ export default function EditProfile(){
 
     return(
         <div className="main-div bg-page h-dvh w-full bg-white flex dm-font">
-            <Navbar chosen='my-profile'></Navbar>
             <div className="w-full">
                 <div className="bg-card h-[55px] text-primary border-b border-default flex items-center px-[1rem]">
                     <p className="font-semibold text-xl"></p>

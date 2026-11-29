@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Navbar from "~/components/navbar";
 import Header from "~/components/userHeader";
 import SERVER from "../../config";
 
@@ -50,7 +49,6 @@ export default function StudentLaboratories() {
 
     return (
     <div className="main-div dm-font">
-        <Navbar chosen="laboratories" />
 
         <div className="w-full">
 

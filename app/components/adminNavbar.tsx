@@ -1,142 +1,126 @@
-import NavListItem from './navListItem';
-import { useEffect, useState } from "react";
+/* Admin chrome, modelled on the HolyApp super-admin console:
+   a full-width top bar (sidebar toggle, brand, Admin badge, profile menu)
+   above a plain white sidebar with small uppercase section labels. */
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import AdminProfileMenu from "~/components/adminProfileMenu";
 
-interface NavbarProps {
-  chosen: string;
+const SECTIONS = [
+  {
+    title: "Overview",
+    items: [{ name: "home", label: "Dashboard", icon: "bi-grid-1x2", link: "/admin" }],
+  },
+  {
+    title: "Sit-ins",
+    items: [
+      { name: "sit-in", label: "Current Sit-In", icon: "bi-person-workspace", link: "/sitin" },
+      { name: "reservations", label: "Reservations", icon: "bi-calendar-check", link: "/reservations" },
+      { name: "records", label: "Sit-In Records", icon: "bi-archive", link: "/sitinrecords" },
+    ],
+  },
+  {
+    title: "Management",
+    items: [
+      { name: "students", label: "Students", icon: "bi-people", link: "/students" },
+      { name: "laboratories", label: "Laboratories", icon: "bi-pc-display", link: "/labmanagement" },
+      { name: "announcements", label: "Announcements", icon: "bi-megaphone", link: "/admin-announcements" },
+      { name: "testimonials", label: "Testimonials", icon: "bi-chat-quote", link: "/testimonials" },
+    ],
+  },
+  {
+    title: "Reports",
+    items: [
+      { name: "reports", label: "Sit-In Reports", icon: "bi-bar-chart", link: "/sitinreports" },
+      { name: "feedbacks", label: "Feedback Reports", icon: "bi-chat-square-text", link: "/feedbackreports" },
+    ],
+  },
+];
+
+export function AdminTopbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  return (
+    <header className="h-16 shrink-0 flex items-center justify-between gap-3 border-b border-default bg-card pl-2 pr-5">
+      <div className="flex items-center min-w-0">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="w-10 h-9 shrink-0 rounded-lg !bg-transparent border-0 !text-secondary hover:!bg-[var(--surface)] hover:!text-primary hover:!scale-100 flex items-center justify-center transition-colors"
+        >
+          <i className={`bi ${collapsed ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"} text-[1rem]`} />
+        </button>
+
+        <Link to="/admin" className="flex items-center gap-2.5 min-w-0 no-underline ml-1">
+          <img src="/images/ccs_logo.png" alt="" className="h-[34px] w-[34px] object-contain shrink-0" />
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[13.5px] font-extrabold tracking-[0.2px] text-primary">CCS Sit-In</span>
+            <span className="block truncate text-[10.5px] text-tertiary">College of Computer Studies</span>
+          </span>
+        </Link>
+        <span className="hidden sm:block ml-4 pl-4 border-l border-default text-[13px] font-semibold text-secondary">Admin</span>
+      </div>
+
+      <AdminProfileMenu />
+    </header>
+  );
 }
 
-export default function AdminNavbar({ chosen }: NavbarProps) {
-  const [isDark, setIsDark] = useState(false);
-
-  // load saved theme
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-
-    if (saved === "dark") {
-      document.documentElement.classList.add("dark");
-      setIsDark(true);
-    }
-  }, []);
-
-  function toggleTheme() {
-    const html = document.documentElement;
-
-    html.classList.toggle("dark");
-
-    const darkEnabled = html.classList.contains("dark");
-
-    localStorage.setItem("theme", darkEnabled ? "dark" : "light");
-
-    setIsDark(darkEnabled);
-  }
-
-  function handleLogout() {
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("token");
-    window.location.href = "/login";
-  }
-
+export default function AdminNavbar({ chosen, collapsed }: { chosen: string; collapsed: boolean }) {
   return (
-    <nav className="custom-scrollbar  w-[350px] border-r border-white/20 dark:border-white/10 flex flex-col text-white min-h-screen relative overflow-y-auto shadow-xl transition-colors duration-300">
+    <aside
+      className={`h-full shrink-0 flex flex-col border-r border-default bg-card transition-[width] duration-200 ${
+        collapsed ? "w-14" : "w-[230px]"
+      }`}
+    >
+      {/* the global `nav` style paints a background and border, so both are reset here */}
+      <nav aria-label="Admin" className="admin-scroll flex-1 overflow-y-auto overflow-x-hidden px-2 py-2.5 !bg-transparent !border-0">
+        {SECTIONS.map((section, i) => (
+          <NavSection key={section.title} label={section.title} collapsed={collapsed} first={i === 0}>
+            {section.items.map(item => (
+              <SidebarLink key={item.name} {...item} active={chosen === item.name} collapsed={collapsed} />
+            ))}
+          </NavSection>
+        ))}
+      </nav>
+    </aside>
+  );
+}
 
-      {/* GRID */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none" />
+function NavSection({ label, collapsed, first, children }: { label: string; collapsed: boolean; first: boolean; children: ReactNode }) {
+  return (
+    <div>
+      {collapsed
+        ? !first && <div className="mx-2 my-2 h-px bg-[var(--borderColor)]" aria-hidden />
+        : <p className={`m-0 mb-1.5 px-2 text-[10.5px] font-bold tracking-[0.08em] uppercase text-tertiary ${first ? "mt-1" : "mt-3.5"}`}>{label}</p>}
+      <ul className="list-none m-0 p-0">{children}</ul>
+    </div>
+  );
+}
 
-      {/* BRAND */}
-      <div className="relative z-10 px-5 pt-6 pb-5 border-b border-white/10 dark:border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-[0_0_0_3px_rgba(245,197,24,0.25)]">
-            <img src="/images/ccs_logo.png" className="h-[22px]" />
-          </div>
-
-          <div className="flex flex-col leading-tight">
-            <span className="font-bold text-white text-[1.1rem]">
-              CCS <span className="text-[#F5C518]">Sit-In</span>
-            </span>
-            <span className="text-[0.68rem] text-white/40 uppercase tracking-widest">
-              System
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ROLE */}
-      <div className="relative z-10 mx-5 mt-4 mb-2 bg-white/5 border border-white/20 dark:border-white/10 rounded-lg py-2 px-3 flex items-center gap-2">
-        <div className="w-2 h-2 rounded-full bg-[#F5C518]" />
-        <div className="text-[0.7rem] font-bold text-[#F5C518] uppercase">
-          Admin Access
-        </div>
-      </div>
-
-      {/* NAV */}
-      <div className="relative z-10 flex-1 px-3 py-4 flex flex-col gap-6">
-
-        <div>
-          <div className="text-[0.65rem] font-bold uppercase text-white/30 px-2 mb-1.5">
-            Main
-          </div>
-
-          <ul className="flex flex-col gap-0.5">
-            <NavListItem iconClass="bi bi-grid" label="Home" name="home" chosen={chosen} link='/admin' />
-            <NavListItem iconClass="bi bi-people" label="Students" name="students" chosen={chosen} link='/students' />
-            <NavListItem iconClass="bi bi-clock-history" label="Current Sit-In" name="sit-in" chosen={chosen} link='/sitin' />
-            <NavListItem iconClass="bi bi-calendar-check" label="Reservations" name="reservations" chosen={chosen} link='/reservations' />
-            <NavListItem iconClass="bi bi-pc-display" label="Laboratories" name="laboratories" chosen={chosen} link='/labManagement' />
-            <NavListItem iconClass="bi bi-chat-quote" label="Testimonials" name="testimonials" chosen={chosen} link='/testimonials' />
-            <NavListItem iconClass="bi bi-bell" label="Announcements" name="announcements" chosen={chosen} link='/admin-announcements' />
-          </ul>
-        </div>
-
-        <div>
-          <div className="text-[0.65rem] font-bold uppercase text-white/30 px-2 mb-1.5">
-            Records
-          </div>
-
-          <ul className="flex flex-col gap-0.5">
-            <NavListItem iconClass="bi bi-archive" label="Sit-In Records" name="records" chosen={chosen} link='/sitinrecords' />
-            <NavListItem iconClass="bi bi-bar-chart-steps" label="Sit-In Reports" name="reports" chosen={chosen} link='/sitinreports' />
-            <NavListItem iconClass="bi bi-chat-square-text" label="Feedback Reports" name="feedbacks" chosen={chosen} link='/feedbackreports' />
-          </ul>
-        </div>
-
-        <div>
-          <div className="text-[0.65rem] font-bold uppercase text-white/30 px-2 mb-1.5">
-            Account
-          </div>
-
-          <ul className="flex flex-col gap-0.5">
-            <NavListItem iconClass="bi bi-person-circle" label="My Profile" name="my-profile" chosen={chosen} link='/admin' />
-          </ul>
-        </div>
-      </div>
-
-      {/* THEME TOGGLE (NEW) */}
-      <div className="relative z-10 px-5 pb-3">
-        <button
-          onClick={toggleTheme}
-          className="text-white w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 transition py-2 text-sm font-medium"
-        >
-          <i className={`bi ${isDark ? "bi-sun-fill" : "bi-moon-fill"}`} />
-          {isDark ? "Light Mode" : "Dark Mode"}
-        </button>
-      </div>
-
-      {/* FOOTER */}
-      <div className="relative z-10 mt-auto px-5 py-4 border-t border-white/10 dark:border-white/5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[0.8rem] font-semibold">Signed in</div>
-            <div className="text-[0.67rem] text-white/40">Administrator</div>
-          </div>
-
-          <button
-            onClick={handleLogout}
-            className="w-9 h-9 rounded-lg bg-white/10 hover:bg-red-500/20 transition flex items-center justify-center"
-          >
-            <i className="text-white bi bi-box-arrow-right" />
-          </button>
-        </div>
-      </div>
-    </nav>
+function SidebarLink({ label, icon, link, active, collapsed }: { label: string; icon: string; link: string; active: boolean; collapsed: boolean }) {
+  return (
+    <li>
+      <Link
+        to={link}
+        aria-current={active ? "page" : undefined}
+        aria-label={collapsed ? label : undefined}
+        className={`group relative mb-0.5 flex items-center gap-2.5 whitespace-nowrap rounded-lg text-[13.3px] no-underline ${
+          collapsed ? "justify-center py-2.5" : "px-2.5 py-[9px]"
+        } ${
+          active
+            ? "bg-[var(--accentPale)] font-bold text-[var(--accentDeep)]"
+            : "font-medium text-secondary hover:bg-[var(--accentPale)] hover:text-primary"
+        }`}
+      >
+        <i className={`bi ${icon} text-[15px] leading-none w-[17px] text-center shrink-0 ${active ? "" : "opacity-80"}`} />
+        {!collapsed && <span className="overflow-hidden">{label}</span>}
+        {collapsed && (
+          <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-[100] -translate-y-1/2 whitespace-nowrap rounded-[7px] bg-[#1D1A2B] px-2.5 py-[5px] text-xs font-semibold text-white opacity-0 shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-opacity group-hover:opacity-100">
+            {label}
+          </span>
+        )}
+      </Link>
+    </li>
   );
 }

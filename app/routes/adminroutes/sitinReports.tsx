@@ -1,451 +1,265 @@
-import { useEffect, useMemo, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
-import AdminSearchBar from "~/components/adminSearchbar";
-import SearchModal from "~/components/searchModal";
+import { useEffect, useState } from "react";
+import { BarList, ColumnChart, Legend, LineSpark, OTHER, SERIES, SegmentedBar, type Bucket } from "~/components/admin/charts";
+import { CornerLink, Metric, change } from "~/components/admin/metric";
+import { DAY, ExportButtons, PeriodBar, downloadFile, filterQuery, startOfDay, useReportPeriod } from "~/components/admin/reportFilters";
+import { AdminPage, Badge, Card, Empty, Notice, fmtDate, fmtTime, heading, labName, parseDate, table } from "~/components/admin/ui";
 import SERVER from "../../config";
 
-// ================= PIE CHART =================
-
-const PIE_COLORS = [
-    "#6D28D9",
-    "#0EA5E9",
-    "#10B981",
-    "#F59E0B",
-    "#EF4444",
-    "#EC4899",
-    "#14B8A6",
-    "#8B5CF6",
-];
-
-function PieChart({
-    data,
-    centerLabel,
-}: {
-    data: { label: string; value: number }[];
-    centerLabel?: string;
-}) {
-    const total = data.reduce((s, d) => s + d.value, 0);
-
-    const slices = useMemo(() => {
-        let startPct = 0;
-        return data.map((d, i) => {
-            const pct = total === 0 ? 0 : d.value / total;
-            const result = {
-                pct,
-                startPct,
-                color: PIE_COLORS[i % PIE_COLORS.length],
-                label: d.label,
-                value: d.value,
-            };
-            startPct += pct;
-            return result;
-        });
-    }, [data, total]);
-
-    if (total === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <span className="bi bi-pie-chart text-5xl text-slate-600 dark:text-slate-600" />
-                <p className="text-sm text-secondary">No data available</p>
-            </div>
-        );
-    }
-
-    const R = 72;
-    const STROKE = 30;
-    const CX = 100;
-    const CY = 100;
-    const circumference = 2 * Math.PI * R;
-
-    return (
-        <div className="flex flex-col sm:flex-row items-center gap-8">
-            <svg viewBox="0 0 200 200" width={190} height={190}>
-                <circle
-                    cx={CX}
-                    cy={CY}
-                    r={R}
-                    fill="none"
-                    stroke="var(--border-default)"
-                    strokeWidth={STROKE}
-                />
-
-                {slices.map((s, i) => {
-                    const dash = s.pct * circumference;
-                    const gap = circumference - dash;
-                    const offset = circumference * (1 - s.startPct);
-
-                    return (
-                        <circle
-                            key={i}
-                            cx={CX}
-                            cy={CY}
-                            r={R}
-                            fill="none"
-                            stroke={s.color}
-                            strokeWidth={STROKE - 2}
-                            strokeDasharray={`${dash} ${gap}`}
-                            strokeDashoffset={offset}
-                            style={{
-                                transform: "rotate(-90deg)",
-                                transformOrigin: `${CX}px ${CY}px`,
-                            }}
-                        />
-                    );
-                })}
-
-                <text
-                    x={CX}
-                    y={CY - 7}
-                    textAnchor="middle"
-                    fill="currentColor"
-                    className="text-primary"
-                    style={{ fontSize: 26, fontWeight: 800 }}
-                >
-                    {total}
-                </text>
-
-                <text
-                    x={CX}
-                    y={CY + 11}
-                    textAnchor="middle"
-                    fill="currentColor"
-                    className="text-secondary"
-                    style={{ fontSize: 8, fontWeight: 600, letterSpacing: 1.5 }}
-                >
-                    {(centerLabel ?? "TOTAL").toUpperCase()}
-                </text>
-            </svg>
-
-            <div className="flex flex-col gap-3 flex-1 w-full">
-                {slices.map((s, i) => (
-                    <div key={i} className="flex items-center gap-3">
-                        <span
-                            className="w-2.5 h-2.5 rounded-full"
-                            style={{ background: s.color }}
-                        />
-                        <p className="text-xs text-secondary flex-1 truncate">
-                            {s.label}
-                        </p>
-                        <span className="text-xs font-bold text-primary">
-                            {s.value}
-                        </span>
-                        <span className="text-[11px] text-secondary w-10 text-right">
-                            {(s.pct * 100).toFixed(1)}%
-                        </span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
+export function meta() {
+  return [{ title: "Sit-In Reports | CCS Sit-In Admin" }];
 }
 
-// ================= STAT CARD =================
+type Rec = {
+  sit_in_id: number;
+  id_num: string | number;
+  purpose: string;
+  lab_room: string;
+  pc_num?: number;
+  status: string;
+  created_at: string;
+  ended_at?: string | null;
+  first_name?: string;
+  last_name?: string;
+  course?: string;
+};
 
-function StatCard({
-    label,
-    value,
-    icon,
-    iconBg,
-    iconColor,
-    valueColor,
-}: any) {
-    return (
-        <div className="bg-card border border-default rounded-2xl p-5 shadow-sm flex items-center gap-4">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${iconBg}`}>
-                <span className={`bi ${icon} text-lg ${iconColor}`} />
-            </div>
-            <div>
-                <p className="text-xs font-medium text-secondary mb-0.5">{label}</p>
-                <p className={`text-2xl font-bold ${valueColor}`}>{value ?? 0}</p>
-            </div>
-        </div>
-    );
+const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? "a" : "p"}`;
+function fmtMinutes(m: number) {
+  if (!m) return "—";
+  const h = Math.floor(m / 60), r = Math.round(m % 60);
+  return h ? `${h}h ${r}m` : `${r}m`;
 }
 
-// ================= MAIN =================
+function Breakdown({ title, subtitle, empty, children }: { title: string; subtitle?: string; empty: boolean; children: React.ReactNode }) {
+  return (
+    <Card>
+      <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>{title}</h2>
+      {subtitle && <p className="m-0 mt-0.5 text-[12px] text-tertiary">{subtitle}</p>}
+      <div className="mt-4">{empty ? <p className="m-0 text-[13px] text-tertiary">No sit-ins in this period.</p> : children}</div>
+    </Card>
+  );
+}
+
+function countBy(rows: Rec[], key: (r: Rec) => string, limit = 6): [string, number][] {
+  const c: Record<string, number> = {};
+  rows.forEach(r => { const k = key(r); c[k] = (c[k] ?? 0) + 1; });
+  const sorted = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  if (sorted.length <= limit) return sorted;
+  const rest = sorted.slice(limit - 1).reduce((n, [, v]) => n + v, 0);
+  return [...sorted.slice(0, limit - 1), ["Other", rest]];
+}
 
 export default function Reports() {
-    const [showModal, setShowModal] = useState(false);
-    const [startDate, setStartDate] = useState("");
-    const [endDate, setEndDate] = useState("");
-    const [stats, setStats] = useState<any>(null);
-    const [loading, setLoading] = useState(false);
-    const [pdfOrientation, setPdfOrientation] = useState("landscape");
-    const [labs, setLabs] = useState<any[]>([]);
-    const [selectedLab, setSelectedLab] = useState("");
+  const [records, setRecords] = useState<Rec[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pdfOrientation, setPdfOrientation] = useState("landscape");
+  const [downloading, setDownloading] = useState<"csv" | "pdf" | null>(null);
 
-    async function downloadCSV() {
-        try {
-           const query = new URLSearchParams();
+  useEffect(() => {
+    fetch(`${SERVER}/api/getsitinrecords`, { credentials: "include" })
+      .then(res => res.json())
+      .then(d => setRecords(Array.isArray(d.records) ? d.records : []))
+      .catch(() => setError("Couldn't load sit-in records."))
+      .finally(() => setLoaded(true));
+  }, []);
 
-            if (selectedLab) query.append("lab_id", selectedLab);
-            if (startDate) query.append("start", startDate);
-            if (endDate) query.append("end", endDate);
+  /* ───── period ───── */
+  const day = (r: Rec) => startOfDay(parseDate(r.created_at));
+  const earliest = records.reduce<Date | null>((m, r) => { const d = day(r); return !m || d < m ? d : m; }, null);
+  const period = useReportPeriod(earliest);
+  const { start, end, days, prevStart, prevEnd, comparable, against } = period;
+  const between = (r: Rec, a: Date | null, b: Date | null) => period.within(parseDate(r.created_at), a, b);
+  const rows = records.filter(r => period.inLab(r.lab_room) && between(r, start, end));
+  const prevRows = records.filter(r => period.inLab(r.lab_room) && between(r, prevStart, prevEnd));
 
-            const res = await fetch(`${SERVER}/api/reports/download/csv?${query.toString()}`, {
-                credentials: "include",
-            });
+  /* ───── metrics ───── */
+  const students = new Set(rows.map(r => String(r.id_num))).size;
+  const prevStudents = new Set(prevRows.map(r => String(r.id_num))).size;
+  const durations = rows
+    .filter(r => r.ended_at)
+    .map(r => (parseDate(r.ended_at).getTime() - parseDate(r.created_at).getTime()) / 60000)
+    .filter(m => m > 0 && m < 24 * 60);
+  const avg = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+  const totalHours = durations.reduce((a, b) => a + b, 0) / 60;
+  const active = rows.filter(r => r.status === "Active").length;
 
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
+  const byLab = countBy(rows, r => labName(r.lab_room), 8);
+  const byPurpose = countBy(rows, r => r.purpose || "Other");
+  const byCourse = countBy(rows, r => r.course || "Unknown");
+  const busiestLab = byLab[0];
 
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "sitin_report.csv";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-        } catch (err) {
-            console.error(err);
-            alert("Failed to download CSV");
-        }
+  /* ───── activity: per day, or per week for long ranges ───── */
+  const weekly = days > 45;
+  const purposeKeys = countBy(records, r => r.purpose || "Other", 99).map(([k]) => k).filter(k => k !== "Other").slice(0, SERIES.length);
+  const seriesOf = (p: string) => (purposeKeys.includes(p) ? p : "Other");
+  const colors: Record<string, string> = { Other: OTHER };
+  purposeKeys.forEach((p, i) => (colors[p] = SERIES[i]));
+  const legend = [...purposeKeys.filter(k => rows.some(r => (r.purpose || "Other") === k)), ...(rows.some(r => seriesOf(r.purpose || "Other") === "Other") ? ["Other"] : [])];
+  const purposeRows = legend.map(k => [k, rows.filter(r => seriesOf(r.purpose || "Other") === k).length] as [string, number]).sort((a, b) => (a[0] === "Other" ? 1 : b[0] === "Other" ? -1 : b[1] - a[1]));
+
+  const columns: Bucket[] = start && end ? (() => {
+    const step = weekly ? 7 : 1;
+    const n = Math.ceil(days / step);
+    return Array.from({ length: n }, (_, i) => {
+      const a = new Date(start!.getTime() + i * step * DAY);
+      const b = new Date(Math.min(a.getTime() + (step - 1) * DAY, end!.getTime()));
+      const inBucket = rows.filter(r => between(r, a, b));
+      const label = weekly ? `${short(a)}–${short(b)}` : short(a);
+      return {
+        key: String(i),
+        label: short(a),
+        title: weekly ? `Week of ${short(a)}` : a.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+        segments: legend.map(k => ({ key: k, value: inBucket.filter(r => seriesOf(r.purpose || "Other") === k).length })),
+      };
+    });
+  })() : [];
+  const spark = columns.slice(-12).map(c => c.segments.reduce((s, x) => s + x.value, 0));
+
+  /* ───── when: hour of day + weekday ───── */
+  const hours = Array.from({ length: 24 }, (_, h) => rows.filter(r => parseDate(r.created_at).getHours() === h).length);
+  const used = hours.map((v, h) => (v ? h : -1)).filter(h => h >= 0);
+  const firstH = Math.min(7, ...used), lastH = Math.max(20, ...used);
+  const hourCols: Bucket[] = Array.from({ length: lastH - firstH + 1 }, (_, i) => {
+    const h = firstH + i;
+    return { key: String(h), label: hourLabel(h), title: `${hourLabel(h)}m – ${hourLabel((h + 1) % 24)}m`, segments: [{ key: "Sit-ins", value: hours[h] }] };
+  });
+  const peakHour = hours.indexOf(Math.max(...hours));
+  const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const perWeekday = weekdays.map((_, i) => rows.filter(r => parseDate(r.created_at).getDay() === i).length);
+  const peakDay = perWeekday.indexOf(Math.max(...perWeekday));
+
+  /* ───── export uses the same period and lab ───── */
+  async function exportReport(kind: "csv" | "pdf") {
+    setDownloading(kind);
+    setError(null);
+    const query = filterQuery(period.query());
+    if (kind === "pdf") query.append("orientation", pdfOrientation);
+    try {
+      await downloadFile(`${SERVER}/api/reports/download/${kind}?${query}`, `sitin_report.${kind}`);
+    } catch {
+      setError(`Couldn't download the ${kind.toUpperCase()}. Try again.`);
+    } finally {
+      setDownloading(null);
     }
+  }
 
-    async function downloadPDF() {
-        try {
-            const query = new URLSearchParams();
+  const v = (n: number) => (loaded ? n.toLocaleString() : "—");
+  const recent = rows.slice(0, 8);
 
-            if (selectedLab) query.append("lab_id", selectedLab);
-            if (startDate) query.append("start", startDate);
-            if (endDate) query.append("end", endDate);
-            query.append("orientation", pdfOrientation);
+  return (
+    <AdminPage
+      title="Sit-In Reports"
+      subtitle="How the labs are being used, with exports for the department."
+      actions={<ExportButtons onExport={exportReport} orientation={pdfOrientation} setOrientation={setPdfOrientation} busy={downloading} />}
+    >
+      {error && <Notice tone="error">{error}</Notice>}
 
-            const res = await fetch(`${SERVER}/api/reports/download/pdf?${query.toString()}`, {
-                credentials: "include",
-            });
+      <PeriodBar period={period} />
 
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <Metric
+          to="/sitinrecords" icon="bi-journal-check" chip="violet" title="Sit-ins"
+          value={v(rows.length)}
+          delta={loaded ? (comparable ? change(rows.length, prevRows.length, against) : <span className="text-tertiary">{active} still in the lab</span>) : null}
+          spark={<LineSpark values={spark} label={`Sit-ins per ${weekly ? "week" : "day"}, most recent ${spark.length}`} />}
+        />
+        <Metric
+          to="/students" icon="bi-people" chip="green" title="Students"
+          value={v(students)}
+          delta={loaded ? (comparable ? change(students, prevStudents, against) : <span className="text-tertiary">Different students who sat in</span>) : null}
+        />
+        <Metric
+          icon="bi-stopwatch" chip="gold" title="Average session"
+          value={loaded ? fmtMinutes(avg) : "—"}
+          delta={loaded ? <span className="text-tertiary">{Math.round(totalHours).toLocaleString()} hours in total</span> : null}
+        />
+        <Metric
+          to="/labmanagement" icon="bi-pc-display" chip="violet" title="Busiest lab"
+          value={loaded ? (busiestLab ? busiestLab[0] : "—") : "—"}
+          delta={loaded ? <span className="text-tertiary">{busiestLab ? `${Math.round((busiestLab[1] / rows.length) * 100)}% of sit-ins` : "No sit-ins in this period"}</span> : null}
+        />
+      </div>
 
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "sitin_report.pdf";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-        } catch (err) {
-            console.error(err);
-            alert("Failed to download PDF");
-        }
-    }
-
-    async function fetchReports() {
-        setLoading(true);
-        try {
-           const query = new URLSearchParams();
-
-            if (startDate) query.append("start", startDate);
-            if (endDate) query.append("end", endDate);
-            if (selectedLab) query.append("lab_id", selectedLab);
-            const res = await fetch(`${SERVER}/api/reports/summary?${query}`, {
-                credentials: "include",
-            });
-            const data = await res.json();
-            setStats(data);
-        } catch (err) {
-            console.log(err);
-        }
-        setLoading(false);
-    }
-
-    useEffect(() => {
-        fetchReports();
-        }, []);
-
-        useEffect(() => {
-        async function fetchLabs() {
-            try {
-                const res = await fetch(`${SERVER}/api/laboratories`);
-                const data = await res.json();
-                setLabs(data);
-            } catch (err) {
-                console.log(err);
-            }
-        }
-
-        fetchLabs();
-    }, []);
-
-    const labPieData = useMemo(
-        () => (stats?.lab_usage ?? []).map((l: any) => ({ label: l.lab_room, value: l.total })),
-        [stats]
-    );
-
-    const statusPieData = useMemo(
-        () => (stats?.status_distribution ?? []).map((s: any) => ({ label: s.status, value: s.total })),
-        [stats]
-    );
-
-    return (
-        <div className="main-div dm-font bg-page min-h-screen flex">
-            <AdminNavbar chosen="reports" />
-            <SearchModal show={showModal} close={() => setShowModal(false)} />
-
-            <div className="w-full overflow-y-auto">
-                <AdminSearchBar openModal={() => setShowModal(true)} />
-
-                <div className="bg-page min-h-[calc(100vh-60px)] p-6">
-
-                    {/* HEADER */}
-                    <div className="flex items-start justify-between mb-6 gap-4">
-                        <div>
-                            <h1 className="text-xl font-bold text-primary">
-                                Sit-In Reports
-                            </h1>
-                            <p className="text-sm text-secondary">
-                                Analytics, trends, and downloadable reports
-                            </p>
-                        </div>
-
-                        <div className="flex gap-2 items-center">
-                            <button className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold"
-                                onClick={downloadCSV}>
-                                CSV
-                            </button>
-
-                            <select
-                                value={pdfOrientation}
-                                onChange={(e) => setPdfOrientation(e.target.value)}
-                                className="px-3 py-2 rounded-xl border border-default bg-card text-sm text-primary"
-                            >
-                                <option value="landscape">Landscape</option>
-                                <option value="portrait">Portrait</option>
-                            </select>
-
-                            <button className="px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-semibold"
-                                onClick={downloadPDF}>
-                                PDF
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* FILTERS */}
-                    <div className="bg-card border border-default rounded-2xl p-5 mb-6">
-                        <p className="text-xs font-bold text-secondary uppercase mb-3">
-                            Filter by Date Range
-                        </p>
-
-                        <div className="flex flex-wrap gap-3 items-end">
-                            <input
-                                type="date"
-                                value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
-                                className="border border-default bg-page text-primary rounded-xl px-3 py-2 text-sm"
-                            />
-
-                            <input
-                                type="date"
-                                value={endDate}
-                                onChange={(e) => setEndDate(e.target.value)}
-                                className="border border-default bg-page text-primary rounded-xl px-3 py-2 text-sm"
-                            />
-
-                            <select
-                                value={selectedLab}
-                                onChange={(e) => setSelectedLab(e.target.value)}
-                                className="border border-default bg-page text-primary rounded-xl px-3 py-2 text-sm"
-                            >
-                                <option value="">All Laboratories</option>
-
-                                {labs.map((lab) => (
-                                    <option key={lab.lab_id} value={lab.lab_id}>
-                                        {lab.lab_room}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <button
-                                onClick={fetchReports}
-                                className="px-5 py-2.5 rounded-xl bg-violet-700 text-white text-sm font-semibold"
-                            >
-                                Generate
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* STAT CARDS */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                        <StatCard label="Total Sit-Ins" value={stats?.total_sitins ?? 0} icon="bi-people-fill" iconBg="bg-violet-100" iconColor="text-violet-700" valueColor="text-primary" />
-                        <StatCard label="Active Sessions" value={stats?.active_sessions ?? 0} icon="bi-circle-fill" iconBg="bg-emerald-100" iconColor="text-emerald-600" valueColor="text-primary" />
-                        <StatCard label="Completed" value={stats?.ended_sessions ?? 0} icon="bi-check-circle-fill" iconBg="bg-sky-100" iconColor="text-sky-600" valueColor="text-primary" />
-                        <StatCard label="Unique Students" value={stats?.unique_students ?? 0} icon="bi-person-badge-fill" iconBg="bg-amber-100" iconColor="text-amber-600" valueColor="text-primary" />
-                    </div>
-
-                    {/* CHARTS */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
-
-                        <div className="bg-card border border-default rounded-2xl p-6">
-                            <p className="text-sm font-bold text-primary mb-2">
-                                Laboratory Usage
-                            </p>
-                            <p className="text-xs text-secondary mb-5">
-                                Sit-ins per lab room
-                            </p>
-                            <PieChart data={labPieData} centerLabel="SIT-INS" />
-                        </div>
-
-                        <div className="bg-card border border-default rounded-2xl p-6">
-                            <p className="text-sm font-bold text-primary mb-2">
-                                Session Status
-                            </p>
-                            <p className="text-xs text-secondary mb-5">
-                                Distribution by status
-                            </p>
-                            <PieChart data={statusPieData} centerLabel="SESSIONS" />
-                        </div>
-
-                    </div>
-
-                    {/* RECENT */}
-                    <div className="bg-card border border-default rounded-2xl overflow-hidden">
-                        <div className="px-6 py-4 border-b border-default flex justify-between">
-                            <p className="font-bold text-primary">Recent Sit-In Records</p>
-                        </div>
-
-                        <table className="w-full">
-                            <thead className="bg-surface">
-                                <tr>
-                                    {["Student", "Lab", "PC", "Purpose", "Status", "Date"].map((h) => (
-                                        <th key={h} className="px-5 py-3 text-xs text-secondary uppercase text-left">
-                                            {h}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {stats?.recent_records?.length > 0 ? (
-                                    stats.recent_records.map((r: any) => (
-                                        <tr key={r.sit_in_id} className="border-t border-default hover:bg-surface">
-                                            <td className="px-5 py-3 text-primary">
-                                                {r.first_name} {r.last_name}
-                                            </td>
-                                            <td className="px-5 py-3 text-secondary">{r.lab_room}</td>
-                                            <td className="px-5 py-3 text-secondary">PC {r.pc_num}</td>
-                                            <td className="px-5 py-3 text-secondary">{r.purpose}</td>
-                                            <td className="px-5 py-3">
-                                                <span className="text-xs px-2 py-1 rounded-full bg-surface text-primary">
-                                                    {r.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-5 py-3 text-secondary">
-                                                {new Date(r.created_at).toLocaleDateString()}
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={6} className="text-center py-16 text-secondary">
-                                            No records found
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-
-                </div>
-            </div>
+      {/* ───── activity ───── */}
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Sit-ins per {weekly ? "week" : "day"}</h2>
+            <p className="m-0 mt-0.5 text-[12px] text-tertiary">Coloured by purpose</p>
+          </div>
+          <Legend items={legend} colors={colors} />
         </div>
-    );
+        <div className="mt-5">
+          {rows.length || !loaded ? (
+            <ColumnChart
+              buckets={columns}
+              colors={colors}
+              height={220}
+              label={`Sit-ins per ${weekly ? "week" : "day"}, by purpose`}
+            />
+          ) : <Empty icon="bi-bar-chart" title="No sit-ins in this period" text="Try a longer period or another lab." />}
+        </div>
+      </Card>
+
+      {/* ───── breakdowns ───── */}
+      <div className="grid md:grid-cols-2 gap-3.5 items-start">
+        <Breakdown title="By purpose" subtitle="Share of sit-ins" empty={!rows.length}>
+          <SegmentedBar rows={purposeRows} colors={colors} total={rows.length} />
+        </Breakdown>
+        <Breakdown title="When students come in" subtitle="Sit-ins by time of day" empty={!rows.length}>
+          <ColumnChart buckets={hourCols} colors={{ "Sit-ins": "var(--c4)" }} height={150} label="Sit-ins by hour of the day" maxLabels={8} />
+          <dl className="m-0 mt-4 grid grid-cols-2 gap-3 border-t border-default pt-3">
+            <div><dt className="text-[11.5px] text-tertiary">Busiest hour</dt><dd className="m-0 text-[14px] font-semibold text-primary">{hourLabel(peakHour)}m – {hourLabel((peakHour + 1) % 24)}m</dd></div>
+            <div><dt className="text-[11.5px] text-tertiary">Busiest day</dt><dd className="m-0 text-[14px] font-semibold text-primary">{weekdays[peakDay]}</dd></div>
+          </dl>
+        </Breakdown>
+        <Breakdown title="By lab" empty={!rows.length}>
+          <BarList rows={byLab} total={rows.length} color="var(--c1)" />
+        </Breakdown>
+        <Breakdown title="By course" empty={!rows.length}>
+          <BarList rows={byCourse} total={rows.length} color="var(--c1)" />
+        </Breakdown>
+      </div>
+
+      {/* ───── recent ───── */}
+      <Card padded={false}>
+        <div className="flex items-start justify-between gap-3 px-[18px] pt-4 pb-3">
+          <div>
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Latest in this period</h2>
+            <p className="m-0 mt-0.5 text-[12px] text-tertiary">{rows.length > recent.length ? `${recent.length} of ${rows.length.toLocaleString()}. The rest are in Sit-In Records.` : "Every sit-in in this period"}</p>
+          </div>
+          <CornerLink to="/sitinrecords" label="Open Sit-In Records" />
+        </div>
+        {!recent.length ? (
+          <div className="border-t border-default"><Empty icon="bi-journal" title={loaded ? "No sit-ins in this period" : "Loading…"} /></div>
+        ) : (
+          <div className={table.wrap}>
+            <table className={table.table}>
+              <thead>
+                <tr className={table.headRow}>
+                  {["Student", "Lab · PC", "Purpose", "Date", "Status"].map(h => <th key={h} className={table.th}>{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map(r => (
+                  <tr key={r.sit_in_id} className={table.row}>
+                    <td className={`${table.td} whitespace-nowrap`}>
+                      <span className="block font-semibold text-primary">{r.first_name} {r.last_name}</span>
+                      <span className="block text-[11.5px] text-tertiary">{r.id_num}{r.course ? ` · ${r.course}` : ""}</span>
+                    </td>
+                    <td className={`${table.td} whitespace-nowrap`}>{labName(r.lab_room)}{r.pc_num ? <span className="text-secondary"> · PC {r.pc_num}</span> : null}</td>
+                    <td className={`${table.td} text-secondary max-w-[220px] truncate`}>{r.purpose}</td>
+                    <td className={`${table.td} text-secondary whitespace-nowrap`}>{fmtDate(r.created_at)} <span className="text-tertiary">· {fmtTime(r.created_at)}</span></td>
+                    <td className={table.td}><Badge tone={r.status === "Active" ? "green" : "gray"} dot>{r.status === "Active" ? "In lab" : r.status}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </AdminPage>
+  );
 }

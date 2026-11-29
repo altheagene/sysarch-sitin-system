@@ -1,370 +1,327 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
+import { DotSpark } from "~/components/admin/dots";
+import { FilterChip, Metric, change } from "~/components/admin/metric";
+import { AdminPage, Badge, Button, Card, Empty, IconAction, Notice, Pagination, SearchField, SelectField, fmtDate, heading, labName, parseDate, statusTone, table, usePagination } from "~/components/admin/ui";
 import SERVER from "../../config";
-import AdminSearchBar from "~/components/adminSearchbar";
-import SearchModal from "~/components/searchModal";
 
-type Reservation = {
-    reservation_id: number;
-    student_name?: string;
-    account_id: number;
-    lab_id: number;
-    lab_room?: string;
-    pc_num: number;
-    time_slot: string;
-    reason: string;
-    status: string;
-    created_at: string;
-};
-
-type Lab = {
-    lab_id: number;
-    lab_room: string;
-};
-
-const statusConfig: Record<string, { label: string; dot: string; badge: string; text: string }> = {
-    pending:   { label: "Pending",   dot: "bg-amber-400",   badge: "bg-amber-50 border-amber-200",     text: "text-amber-700"   },
-    approved:  { label: "Approved",  dot: "bg-emerald-400", badge: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
-    rejected:  { label: "Rejected",  dot: "bg-red-400",     badge: "bg-red-50 border-red-200",         text: "text-red-700"     },
-    completed: { label: "Completed", dot: "bg-sky-400",     badge: "bg-sky-50 border-sky-200",         text: "text-sky-700"     },
-    cancelled: {
-    label: "Cancelled",
-    dot: "bg-slate-400",
-    badge: "bg-slate-100 border-slate-200",
-    text: "text-slate-600"
-},
-};
-
-const statusTabs = [
-    { value: "pending",   label: "Pending"   },
-    { value: "approved",  label: "Approved"  },
-    { value: "completed", label: "Completed" },
-    { value: "rejected",  label: "Rejected"  },
-    { value: "cancelled", label: "Cancelled" },
-    { value: "",          label: "All"       },
-];
-
-export default function AdminReservations() {
-    const [showModal, setShowModal]         = useState(false);
-    const [reservations, setReservations]   = useState<Reservation[]>([]);
-    const [labs, setLabs]                   = useState<Lab[]>([]);
-    const [selectedLab, setSelectedLab]     = useState<string>("");
-    const [selectedStatus, setSelectedStatus] = useState("pending");
-    const [loading, setLoading]             = useState(true);
-    const [actionLoading, setActionLoading] = useState<number | null>(null);
-    const [search, setSearch] = useState("");
-
-    // ── fetch with filters sent to backend ──────────────────────────────
-    async function fetchReservations() {
-        setLoading(true);
-        try {
-            const params = new URLSearchParams();
-            if (selectedStatus) params.set("status", selectedStatus);
-            if (selectedLab)    params.set("lab_id", selectedLab);
-
-            const res  = await fetch(`${SERVER}/api/admin/reservations?${params}`, { credentials: "include" });
-            const data = await res.json();
-            if (data.success) setReservations(data.reservations);
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    async function fetchLabs() {
-        const res  = await fetch(`${SERVER}/api/laboratories`);
-        const data = await res.json();
-        setLabs(data);
-    }
-
-    const filteredReservations = reservations.filter(r => {
-        const keyword = search.toLowerCase();
-
-        return (
-            r.student_name?.toLowerCase().includes(keyword) ||
-            String(r.account_id).includes(keyword) ||
-            r.lab_room?.toLowerCase().includes(keyword) ||
-            String(r.pc_num).includes(keyword) ||
-            r.reason.toLowerCase().includes(keyword)
-        );
-    });
-
-    useEffect(() => { fetchLabs(); }, []);
-    useEffect(() => { fetchReservations(); }, [selectedLab, selectedStatus]);
-
-    // ── actions ──────────────────────────────────────────────────────────
-    async function handleApprove(id: number) {
-        setActionLoading(id);
-        const res  = await fetch(`${SERVER}/api/admin/reservations/${id}/approve`, { method: "POST", credentials: "include" });
-        const data = await res.json();
-        if (data.success) fetchReservations();
-        setActionLoading(null);
-    }
-
-    async function handleReject(id: number) {
-        setActionLoading(id);
-        const res  = await fetch(`${SERVER}/api/admin/reservations/${id}/reject`, { method: "POST", credentials: "include" });
-        const data = await res.json();
-        if (data.success) fetchReservations();
-        setActionLoading(null);
-    }
-
-  async function handleStartSession(id: number) {
-    setActionLoading(id);
-
-    const res = await fetch(
-        `${SERVER}/api/admin/reservations/${id}/start-session`,
-        {
-            method: "POST",
-            credentials: "include"
-        }
-    );
-
-    const data = await res.json();
-
-    if (data.success) {
-        // 🔥 force immediate UI update (no waiting for filter reload bugs)
-        setReservations(prev =>
-            prev.map(r =>
-                r.reservation_id === id
-                    ? { ...r, status: "completed" }
-                    : r
-            )
-        );
-    }
-
-    setActionLoading(null);
+export function meta() {
+  return [{ title: "Reservations | CCS Sit-In Admin" }];
 }
 
-    const pendingCount = reservations.filter(
-        r => r.status.toLowerCase() === "pending"
-    ).length;
+type Reservation = {
+  reservation_id: number;
+  student_name?: string;
+  id_num?: string | number;
+  account_id: number;
+  lab_id: number;
+  pc_id: number;
+  lab_room?: string;
+  pc_num: number;
+  reservation_date?: string;
+  time_slot: string;
+  reason: string;
+  status: string;
+  created_at: string | null; // older rows have no timestamp
+};
+type Lab = { lab_id: number; lab_room: string };
+type Status = "pending" | "approved" | "completed" | "rejected" | "cancelled" | "all";
 
-    return (
-        <div className="main-div flex min-h-screen bg-slate-50 dm-font">
-            <AdminNavbar chosen="reservations" />
-            {showModal && <SearchModal show={showModal} close={() => setShowModal(false)} />}
+const STATUSES: { value: Status; label: string }[] = [
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "completed", label: "Completed" },
+  { value: "rejected", label: "Rejected" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "all", label: "All" },
+];
 
-            <div className="main-div flex flex-col overflow-hidden">
-                <AdminSearchBar openModal={() => setShowModal(true)} />
+const DAY = 86_400_000;
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+// reservation dates are plain calendar days, so read them as local dates
+const localDay = (s?: string) => (s ? new Date(`${s.slice(0, 10)}T00:00:00`) : null);
+const fmtDay = (s?: string) => localDay(s)?.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) ?? "No date";
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+const initials = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 
-                <main className="bg-page flex-1 p-6 overflow-auto">
+/* "12:00-14:00" → "12:00 PM – 2:00 PM"; anything else is shown as stored */
+function fmtSlot(slot?: string) {
+  const m = slot?.match(/^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/);
+  if (!m) return slot ?? "";
+  const t = (h: string, mm: string) => { const n = Number(h); return `${n % 12 || 12}:${mm} ${n < 12 ? "AM" : "PM"}`; };
+  return `${t(m[1], m[2])} – ${t(m[3], m[4])}`;
+}
 
-                    {/* Page title */}
-                    <div className="flex items-center justify-between mb-6">
-                        <div>
-                            <h1 className="text-xl font-bold text-primary tracking-tight">Reservations</h1>
-                            <p className="text-sm text-slate-500 mt-0.5">Review and manage student lab requests</p>
-                        </div>
-                        {pendingCount > 0 && (
-                            <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium px-4 py-2 rounded-full">
-                                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block" />
-                                {pendingCount} awaiting review
-                            </div>
-                        )}
-                    </div>
-                    <div className="mb-4 flex items-center justify-between">
-                        <input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search student, lab, PC, reason..."
-                            className="w-full max-w-md px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-violet-500"
-                        />
-                    </div>
+function ago(s: string, now: Date) {
+  const d = Math.floor((startOfDay(now).getTime() - startOfDay(parseDate(s)).getTime()) / DAY);
+  return d <= 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`;
+}
 
-                    {/* Filters */}
-                    <div className="bg-card border border-default rounded-2xl p-4 mb-5 shadow-sm">
-                        <div className="flex flex-wrap gap-4 items-center justify-between">
+export default function AdminReservations() {
+  const [all, setAll] = useState<Reservation[]>([]);
+  const [labs, setLabs] = useState<Lab[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [now, setNow] = useState<Date | null>(null);
 
-                            {/* Status tabs */}
-                            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                                {statusTabs.map(tab => (
-                                    <button
-                                        key={tab.value}
-                                        onClick={() => setSelectedStatus(tab.value)}
-                                        className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${
-                                            selectedStatus === tab.value
-                                                ? "bg-white dark:bg-slate-900 text-primary shadow"
-                                                : "text-slate-500 hover:text-primary"
-                                        }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
+  const [status, setStatus] = useState<Status>("pending");
+  const [lab, setLab] = useState("");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
-                            {/* Lab filter */}
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Lab</span>
-                                <div className="flex gap-1.5 flex-wrap">
-                                    <button
-                                        onClick={() => setSelectedLab("")}
-                                        className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${
-                                            selectedLab === ""
-                                                ? "bg-slate-800 text-white border-slate-800"
-                                                : "bg-white text-secondary border-slate-200 hover:border-slate-300"
-                                        }`}
-                                    >
-                                        All
-                                    </button>
-                                    {labs.map(lab => (
-                                        <button
-                                            key={lab.lab_id}
-                                            onClick={() => setSelectedLab(String(lab.lab_id))}
-                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${
-                                                selectedLab === String(lab.lab_id)
-                                                    ? "bg-violet-700 text-white border-violet-700"
-                                                    : "bg-white text-secondary border-slate-200 hover:border-slate-300"
-                                            }`}
-                                        >
-                                            {lab.lab_room}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+  useEffect(() => { setNow(new Date()); }, [reload]);
 
-                    {/* Table */}
-                    <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
+  useEffect(() => {
+    fetch(`${SERVER}/api/laboratories`)
+      .then(res => res.json())
+      .then(d => setLabs(Array.isArray(d) ? d : []))
+      .catch(() => setLabs([]));
+  }, []);
 
-                        <div className="grid grid-cols-12 px-6 py-3 bg-surface border-b border-default text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                            <div className="col-span-2">Student</div>
-                            <div className="col-span-1">Lab</div>
-                            <div className="col-span-1">PC</div>
-                            <div className="col-span-2">Time Slot</div>
-                            <div className="col-span-3">Reason</div>
-                            <div className="col-span-1">Status</div>
-                            <div className="col-span-2 text-right">Actions</div>
-                        </div>
+  // everything is fetched once and filtered here, so the counts on every status stay visible
+  async function load() {
+    try {
+      const res = await fetch(`${SERVER}/api/admin/reservations`, { credentials: "include" });
+      const data = await res.json();
+      const rows: Reservation[] = data.success ? data.reservations : [];
+      setAll(rows);
+      // open on Pending only when there is something to review
+      if (!loaded && !rows.some(r => r.status === "pending")) setStatus("all");
+      return rows;
+    } catch {
+      setAll([]);
+      return [];
+    } finally {
+      setLoaded(true);
+    }
+  }
+  useEffect(() => { load(); }, [reload]);
 
-                        {loading ? (
-                            <div className="flex flex-col items-center justify-center py-20 gap-3">
-                                <div className="w-8 h-8 border-2 border-violet-600 border-t-transparent rounded-full animate-spin" />
-                                <p className="text-sm text-slate-400">Loading reservations…</p>
-                            </div>
-                        ) : reservations.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-20 gap-2">
-                                <div className="text-4xl"></div>
-                                <p className="text-sm font-medium text-secondary">No reservations found</p>
-                                <p className="text-xs text-slate-400">Try adjusting the filters above</p>
-                            </div>
-                        ) : (
-                            filteredReservations.map((r, i) => {
-                                const normalizedStatus = r.status.toLowerCase();
+  async function act(r: Reservation, action: "approve" | "reject" | "start-session") {
+    setBusy(r.reservation_id);
+    setNotice(null);
+    const name = r.student_name || `Student #${r.account_id}`;
+    try {
+      const res = await fetch(`${SERVER}/api/admin/reservations/${r.reservation_id}/${action}`, { method: "POST", credentials: "include" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(
+          data.message === "Conflict detected"
+            ? `PC ${r.pc_num} in ${labName(r.lab_room)} is already booked for that slot.`
+            : data.message,
+        );
+      }
+      const before = all;
+      const after = await load();
+      if (action === "approve") {
+        // approving also rejects other pending requests for the same PC and slot; say so
+        const bumped = after.filter(x =>
+          x.status === "rejected" && x.reservation_id !== r.reservation_id &&
+          before.some(b => b.reservation_id === x.reservation_id && b.status === "pending"),
+        ).length;
+        setNotice({ tone: "ok", text: `Approved ${name}'s reservation.${bumped ? ` ${bumped} other ${bumped === 1 ? "request" : "requests"} for the same PC and slot ${bumped === 1 ? "was" : "were"} rejected.` : ""}` });
+      } else if (action === "reject") {
+        setNotice({ tone: "ok", text: `Rejected ${name}'s reservation.` });
+      } else {
+        setNotice({ tone: "ok", text: `${name} is now sitting in at ${labName(r.lab_room)}, PC ${r.pc_num}.` });
+      }
+    } catch (err) {
+      setNotice({ tone: "error", text: (err as Error).message || "That didn't work. Try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
 
-                                const sc =
-                                    statusConfig[normalizedStatus] ??
-                                    {
-                                        label: r.status,
-                                        dot: "bg-slate-400",
-                                        badge: "bg-slate-100 border-slate-200",
-                                        text: "text-slate-600"
-                                    };
-                                const isLast = i === reservations.length - 1;
+  /* ───── derived ───── */
+  const today = now ? startOfDay(now) : null;
+  const daysFromToday = (s?: string) => {
+    const d = localDay(s);
+    return d && today ? Math.round((d.getTime() - today.getTime()) / DAY) : null;
+  };
+  const daysAgo = (s: string | null) => (today && s ? Math.floor((today.getTime() - startOfDay(parseDate(s)).getTime()) / DAY) : -1);
 
-                                return (
-                                    <div
-                                        key={r.reservation_id}
-                                        className={`grid grid-cols-12 px-6 py-4 items-center hover-surface transition-colors duration-100 ${!isLast ? "border-b border-default" : ""}`}
-                                    >
-                                        {/* Student */}
-                                        <div className="col-span-2 flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center shrink-0">
-                                                {(r.student_name || `U${r.account_id}`).charAt(0).toUpperCase()}
-                                            </div>
-                                            <span className="text-sm font-medium text-primary truncate">
-                                                {r.student_name || `User #${r.account_id}`}
-                                            </span>
-                                        </div>
+  const pending = all.filter(r => r.status === "pending");
+  const approved = all.filter(r => r.status === "approved");
+  const nextDays = (rows: Reservation[]) => Array.from({ length: 14 }, (_, i) => rows.filter(r => daysFromToday(r.reservation_date) === i).length);
+  const oldestPending = pending.reduce<Reservation | null>((o, r) => (!o || (r.created_at ?? "") < (o.created_at ?? "") ? r : o), null);
+  const todayApproved = approved.filter(r => daysFromToday(r.reservation_date) === 0);
 
-                                        {/* Lab */}
-                                        <div className="col-span-1 text-sm text-secondary">
-                                            {r.lab_room || `Lab ${r.lab_id}`}
-                                        </div>
+  const received = Array(14).fill(0);
+  all.forEach(r => { const i = daysAgo(r.created_at); if (i >= 0 && i < 14) received[13 - i]++; });
+  const thisWeek = received.slice(7).reduce((a, b) => a + b, 0);
+  const lastWeek = received.slice(0, 7).reduce((a, b) => a + b, 0);
 
-                                        {/* PC */}
-                                        <div className="col-span-1">
-                                            
-                                            <span className="text-xs font-semibold bg-slate-100 text-secondary px-2 py-1 rounded-md">
-                                                PC {r.pc_num}
-                                            </span>
-                                        </div>
-
-                                        {/* Time */}
-                                        <div className="col-span-2 text-sm text-secondary">{r.time_slot}</div>
-
-                                        {/* Reason */}
-                                        <div className="col-span-3 text-sm text-slate-500 truncate pr-4">{r.reason}</div>
-
-                                        {/* Status badge */}
-                                        <div className="col-span-1">
-                                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${sc.badge} ${sc.text}`}>
-                                                <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
-                                                {sc.label}
-                                            </span>
-                                        </div>
-
-                                        {/* Actions */}
-                                        <div className="col-span-2 flex gap-2 justify-end">
-
-                                            {normalizedStatus === "pending" && (
-                                                <>
-                                                    <button
-                                                        onClick={() => handleApprove(r.reservation_id)}
-                                                        disabled={actionLoading === r.reservation_id}
-                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition"
-                                                    >
-                                                        {actionLoading === r.reservation_id
-                                                            ? <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
-                                                            : "✓"
-                                                        }
-                                                        Approve
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleReject(r.reservation_id)}
-                                                        disabled={actionLoading === r.reservation_id}
-                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-red-50 border border-slate-200 hover:border-red-300 text-secondary hover:text-red-600 text-xs font-semibold rounded-lg transition"
-                                                    >
-                                                        ✕ Reject
-                                                    </button>
-                                                </>
-                                            )}
-
-                                            {/* Only approved (not completed) shows Start Session */}
-                                            {normalizedStatus === "approved" && (
-                                                <button
-                                                    onClick={() => handleStartSession(r.reservation_id)}
-                                                    disabled={actionLoading === r.reservation_id}
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-sky-100 hover:bg-sky-200 disabled:opacity-50 text-sky-700 text-xs font-semibold rounded-lg transition"
-                                                >
-                                                    {actionLoading === r.reservation_id
-                                                        ? <span className="w-3 h-3 border border-sky-700 border-t-transparent rounded-full animate-spin" />
-                                                        : "▶"
-                                                    }
-                                                    Start Session
-                                                </button>
-                                            )}
-
-                                            {/* Completed / Rejected — no actions */}
-                                            {(normalizedStatus === "completed" || normalizedStatus === "rejected" || normalizedStatus === "cancelled") && (
-                                                <span className="text-xs text-slate-300 dark:text-slate-600 italic">—</span>
-                                            )}
-
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-
-                    {!loading && reservations.length > 0 && (
-                        <p className="text-xs text-slate-400 mt-3 text-right">
-                            Showing {reservations.length} reservation{reservations.length !== 1 ? "s" : ""}
-                        </p>
-                    )}
-
-                </main>
-            </div>
-        </div>
+  const inLab = all.filter(r => !lab || String(r.lab_id) === lab);
+  const countOf = (s: Status) => (s === "all" ? inLab.length : inLab.filter(r => r.status === s).length);
+  const q = search.trim().toLowerCase();
+  const shown = inLab
+    .filter(r => status === "all" || r.status === status)
+    .filter(r => !q || `${r.student_name} ${r.id_num} ${labName(r.lab_room)} pc ${r.pc_num} ${r.reason}`.toLowerCase().includes(q))
+    // upcoming first for open requests; newest first for the rest
+    .sort((a, b) =>
+      status === "pending" || status === "approved"
+        ? `${a.reservation_date ?? "9"}${a.time_slot}`.localeCompare(`${b.reservation_date ?? "9"}${b.time_slot}`)
+        : `${b.created_at ?? b.reservation_date ?? ""}`.localeCompare(`${a.created_at ?? a.reservation_date ?? ""}`),
     );
+  const pager = usePagination(shown, 10);
+
+  // approved bookings for the next 7 days, grouped by day
+  const upcoming = approved
+    .filter(r => { const d = daysFromToday(r.reservation_date); return d !== null && d >= 0 && d < 7; })
+    .sort((a, b) => `${a.reservation_date}${a.time_slot}`.localeCompare(`${b.reservation_date}${b.time_slot}`));
+  const upcomingDays = [...new Set(upcoming.map(r => r.reservation_date!))];
+
+  const v = (n: number) => (loaded ? n.toLocaleString() : "—");
+
+  return (
+    <AdminPage
+      title="Reservations"
+      subtitle="Review student requests to use a lab PC, then start the session when they arrive."
+      actions={<IconAction icon="bi-arrow-clockwise" label="Refresh" onClick={() => setReload(n => n + 1)} />}
+    >
+      <div className="grid sm:grid-cols-3 gap-3.5">
+        <Metric
+          icon="bi-hourglass-split" chip="gold" title="Waiting for review"
+          value={v(pending.length)}
+          delta={loaded && now ? <span className="text-tertiary">{!oldestPending ? "You're all caught up" : oldestPending.created_at ? `Oldest sent ${ago(oldestPending.created_at, now).toLowerCase()}` : `${pending.length} to review`}</span> : null}
+          spark={<DotSpark values={nextDays(pending)} color="#C4A13A" label="Pending requests by reserved date, next 14 days" />}
+        />
+        <Metric
+          icon="bi-calendar-check" chip="violet" title="Booked for today"
+          value={v(todayApproved.length)}
+          delta={loaded ? <span className="text-tertiary">{approved.length} approved in total</span> : null}
+          spark={<DotSpark values={nextDays(approved)} color="var(--accent)" label="Approved reservations by date, next 14 days" />}
+        />
+        <Metric
+          icon="bi-inbox" chip="green" title="Requests this week"
+          value={v(thisWeek)}
+          delta={loaded ? change(thisWeek, lastWeek, "vs last week") : null}
+          spark={<DotSpark values={received} color="#3F9473" label="Requests received per day, last 14 days" />}
+        />
+      </div>
+
+      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_320px] gap-3.5 items-start">
+        <Card padded={false}>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] pt-4 pb-3">
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Requests</h2>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+              <SelectField label="Filter by lab" value={lab} onChange={setLab} className="w-full sm:w-[150px]">
+                <option value="">All labs</option>
+                {labs.map(l => <option key={l.lab_id} value={String(l.lab_id)}>{labName(l.lab_room)}</option>)}
+              </SelectField>
+              <SearchField value={search} onChange={setSearch} placeholder="Search student, PC or reason" className="w-full sm:w-[240px]" />
+            </div>
+          </div>
+
+          <div role="tablist" aria-label="Filter by status" className="admin-scroll flex gap-1.5 overflow-x-auto px-[18px] pb-3.5">
+            {STATUSES.map(s => (
+              <FilterChip key={s.value} label={s.label} count={loaded ? countOf(s.value) : undefined} active={status === s.value} onClick={() => setStatus(s.value)} />
+            ))}
+          </div>
+
+          {pager.rows.length ? (
+            <div className={table.wrap}>
+              <table className={`${table.table} min-w-[620px]`}>
+                <thead>
+                  <tr className={table.headRow}>
+                    {["Student", "Reserved for", "Lab · PC", "Reason", ...(status === "all" ? ["Status"] : []), ""].map((h, i) => <th key={i} className={table.th}>{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pager.rows.map(r => {
+                    const st = r.status.toLowerCase();
+                    const name = r.student_name || `Student #${r.account_id}`;
+                    const d = daysFromToday(r.reservation_date);
+                    const late = st === "pending" && d !== null && d < 0;
+                    const isBusy = busy === r.reservation_id;
+                    return (
+                      <tr key={r.reservation_id} className={table.row}>
+                        <td className={table.td}>
+                          <span className="flex items-center gap-2.5">
+                            <span className="w-7 h-7 rounded-full bg-[var(--accentPale)] text-[var(--accentDeep)] text-[10.5px] font-bold flex items-center justify-center shrink-0">{initials(name)}</span>
+                            <span className="leading-tight">
+                              <span className="block font-semibold whitespace-nowrap">{name}</span>
+                              {r.id_num && <span className="block text-[11.5px] text-tertiary tabular-nums">{r.id_num}</span>}
+                            </span>
+                          </span>
+                        </td>
+                        <td className={`${table.td} whitespace-nowrap leading-tight`}>
+                          <span className={`block font-semibold ${late ? "text-[#B4443A] dark:text-[#F29A92]" : ""}`}>
+                            {d === 0 ? "Today" : d === 1 ? "Tomorrow" : fmtDay(r.reservation_date)}
+                          </span>
+                          <span className="block text-[11.5px] text-tertiary">{late ? "Date has passed" : fmtSlot(r.time_slot)}</span>
+                        </td>
+                        <td className={`${table.td} whitespace-nowrap`}>{labName(r.lab_room || r.lab_id)}<span className="text-tertiary"> · PC {r.pc_num}</span></td>
+                        <td className={`${table.td} max-w-[220px] leading-tight`}>
+                          <span className="block text-secondary truncate" title={r.reason}>{r.reason}</span>
+                          {r.created_at && now && <span className="block text-[11.5px] text-tertiary" title={fmtDate(r.created_at)}>Sent {ago(r.created_at, now).toLowerCase()}</span>}
+                        </td>
+                        {status === "all" && <td className={table.td}><Badge tone={st === "completed" ? "blue" : statusTone(st)} dot>{capitalize(r.status)}</Badge></td>}
+                        <td className={`${table.td} text-right`}>
+                          <span className="inline-flex gap-1.5">
+                            {st === "pending" && <>
+                              <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => act(r, "reject")}>Reject</Button>
+                              <Button size="sm" variant="primary" icon="bi-check-lg" disabled={isBusy || late} title={late ? "The reserved date has passed" : undefined} onClick={() => act(r, "approve")}>Approve</Button>
+                            </>}
+                            {st === "approved" && (
+                              <Button size="sm" variant="soft" icon="bi-box-arrow-in-right" disabled={isBusy} onClick={() => act(r, "start-session")}>
+                                {isBusy ? "Starting…" : "Start session"}
+                              </Button>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="border-t border-default">
+              <Empty
+                icon="bi-calendar-x"
+                title={!loaded ? "Loading…" : q ? "No matching reservations" : status === "pending" ? "Nothing waiting for review" : `No ${status === "all" ? "" : status + " "}reservations`}
+                text={!loaded ? undefined : q ? "Try a different name, PC or reason." : status === "pending" ? "New requests from students will show up here." : "Try another status or lab."}
+              />
+            </div>
+          )}
+          {shown.length > 0 && <Pagination {...pager} />}
+        </Card>
+
+        {/* ───── coming up ───── */}
+        <Card>
+          <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>Coming up</h2>
+          <p className="m-0 mt-0.5 text-[11.5px] text-tertiary">Approved bookings for the next 7 days</p>
+          {upcomingDays.length ? (
+            <div className="mt-4 flex flex-col gap-4">
+              {upcomingDays.map(day => {
+                const d = daysFromToday(day);
+                return (
+                  <section key={day}>
+                    <p className="m-0 mb-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tertiary">{d === 0 ? "Today" : d === 1 ? "Tomorrow" : fmtDay(day)}</p>
+                    <ul className="list-none m-0 p-0 flex flex-col">
+                      {upcoming.filter(r => r.reservation_date === day).map(r => (
+                        <li key={r.reservation_id} className="flex items-center gap-3 py-2 border-b last:border-0 border-default">
+                          <span className="w-[3px] self-stretch rounded-full bg-[var(--accent)] shrink-0" aria-hidden />
+                          <span className="min-w-0 flex-1 leading-tight">
+                            <span className="block text-[13px] font-semibold truncate">{r.student_name || `Student #${r.account_id}`}</span>
+                            <span className="block text-[11.5px] text-tertiary truncate">{fmtSlot(r.time_slot)} · {labName(r.lab_room)} · PC {r.pc_num}</span>
+                          </span>
+                          {d === 0 && (
+                            <Button size="sm" variant="secondary" disabled={busy === r.reservation_id} onClick={() => act(r, "start-session")}>Start</Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          ) : <Empty icon="bi-calendar" title={loaded ? "Nothing booked this week" : "Loading…"} />}
+        </Card>
+      </div>
+    </AdminPage>
+  );
 }

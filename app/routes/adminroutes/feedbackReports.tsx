@@ -1,527 +1,272 @@
 import { useEffect, useState } from "react";
-import AdminNavbar from "~/components/adminNavbar";
-import AdminSearchBar from "~/components/adminSearchbar";
-import SearchModal from "~/components/searchModal";
+import { BarList, ColumnChart, LineSpark, SegmentedBar, type Bucket } from "~/components/admin/charts";
+import { FilterChip, Metric, change } from "~/components/admin/metric";
+import { DAY, ExportButtons, PeriodBar, downloadFile, filterQuery, startOfDay, useReportPeriod, type ReportFilterValues } from "~/components/admin/reportFilters";
+import { AdminPage, Card, Empty, Notice, fmtDate, heading, labName, parseDate } from "~/components/admin/ui";
 import SERVER from "../../config";
 
-function Stars({ rating }: { rating: number }) {
-    const safe = Number(rating || 0);
-    return (
-        <div className="flex items-center gap-0.5">
-            {[1, 2, 3, 4, 5].map((star) => (
-                <svg
-                    key={star}
-                    className={`w-3.5 h-3.5 ${star <= safe ? "text-amber-400" : "text-muted"}`}
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                >
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.176 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81H7.03a1 1 0 00.95-.69l1.07-3.292z" />
-                </svg>
-            ))}
-        </div>
-    );
+export function meta() {
+  return [{ title: "Feedback Reports | CCS Sit-In Admin" }];
 }
 
-function RatingBar({ label, count, max }: { label: string; count: number; max: number }) {
-    const pct = max === 0 ? 0 : (count / max) * 100;
+type Feedback = {
+  sit_in_id: number;
+  feedback?: string | null;
+  rating?: number | null;
+  created_at?: string;
+  ended_at?: string | null;
+  first_name?: string;
+  last_name?: string;
+  id_num?: string | number;
+  lab_room?: string;
+  pc_num?: number;
+};
 
-    return (
-        <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-muted w-4 text-right flex-shrink-0">
-                {label}
-            </span>
+type Summary = {
+  total: number;
+  average: number | null;
+  distribution: Record<number, number>;
+  sentiment: { positive: number; neutral: number; negative: number };
+  recent: Feedback[];
+};
 
-            <svg className="w-3 h-3 text-amber-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.176 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81H7.03a1 1 0 00.95-.69l1.07-3.292z" />
-            </svg>
+/* sit-in record: no rating here, but it has the comment and the dates for volume and response rate */
+type Rec = { sit_in_id: number; lab_room: string; status: string; created_at: string; ended_at?: string | null; feedback?: string | null };
 
-            <div className="flex-1 h-2 bg-surface rounded-full overflow-hidden">
-                <div
-                    className="h-full rounded-full bg-amber-400 transition-all duration-500"
-                    style={{ width: `${pct}%` }}
-                />
-            </div>
+const EMPTY: Summary = { total: 0, average: null, distribution: {}, sentiment: { positive: 0, neutral: 0, negative: 0 }, recent: [] };
+const SENTIMENT = { Positive: "var(--c2)", Neutral: "var(--cOther)", Negative: "#B4443A" };
+const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const hasComment = (r: { feedback?: string | null }) => !!r.feedback && r.feedback.trim() !== "";
 
-            <span className="text-xs text-muted w-6 text-right flex-shrink-0">
-                {count}
-            </span>
-        </div>
-    );
+async function loadSummary(f: ReportFilterValues): Promise<Summary> {
+  const res = await fetch(`${SERVER}/api/feedback/reports?${filterQuery(f)}`, { credentials: "include" });
+  const d = await res.json();
+  if (!res.ok || d.success === false) throw new Error(d.message);
+  const distribution: Record<number, number> = {};
+  (Array.isArray(d.rating_distribution) ? d.rating_distribution : []).forEach((x: { rating: number; total: number }) => { distribution[x.rating] = x.total; });
+  return {
+    total: Number(d.total_feedback || 0),
+    average: d.average_rating == null ? null : Number(d.average_rating),
+    distribution,
+    sentiment: { positive: 0, neutral: 0, negative: 0, ...(d.sentiment || {}) },
+    recent: Array.isArray(d.recent_feedback) ? d.recent_feedback : [],
+  };
+}
+
+function Stars({ rating }: { rating: number }) {
+  const r = Math.round(rating);
+  return (
+    <span className="inline-flex gap-0.5 text-[12px]" role="img" aria-label={`${r} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map(s => <i key={s} className={`bi ${s <= r ? "bi-star-fill text-[var(--c3)]" : "bi-star text-[var(--borderStrong)]"}`} aria-hidden />)}
+    </span>
+  );
+}
+
+function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>{title}</h2>
+      {subtitle && <p className="m-0 mt-0.5 text-[12px] text-tertiary">{subtitle}</p>}
+      <div className="mt-4">{children}</div>
+    </Card>
+  );
 }
 
 export default function FeedbackReports() {
-    const [feedbacks, setFeedbacks] = useState<any[]>([]);
-    const [stats, setStats] = useState<any>({});
-    const [showModal, setShowModal] = useState(false);
-    const [startDate, setStartDate] = useState("");
-    const [endDate, setEndDate] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [labs, setLabs] = useState<any[]>([]);
-    const [selectedLab, setSelectedLab] = useState("");
-    const [pdfOrientation, setPdfOrientation] = useState("portrait");
+  const [records, setRecords] = useState<Rec[]>([]);
+  const [recordsLoaded, setRecordsLoaded] = useState(false);
+  const [cur, setCur] = useState<Summary>(EMPTY);
+  const [prev, setPrev] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [stars, setStars] = useState<"all" | "low" | number>("all");
+  const [pdfOrientation, setPdfOrientation] = useState("portrait");
+  const [downloading, setDownloading] = useState<"csv" | "pdf" | null>(null);
 
-    async function fetchReports() {
-        setLoading(true);
+  useEffect(() => {
+    fetch(`${SERVER}/api/getsitinrecords`, { credentials: "include" })
+      .then(res => res.json())
+      .then(d => setRecords(Array.isArray(d.records) ? d.records : []))
+      .catch(() => setRecords([]))
+      .finally(() => setRecordsLoaded(true));
+  }, []);
 
-        try {
-            const query = new URLSearchParams();
+  const earliest = records.reduce<Date | null>((m, r) => { const d = startOfDay(parseDate(r.created_at)); return !m || d < m ? d : m; }, null);
+  const period = useReportPeriod(earliest);
+  const { start, end, days, prevStart, prevEnd, comparable, against } = period;
 
-            if (startDate) query.append("start", startDate);
-            if (endDate) query.append("end", endDate);
-            if (selectedLab) query.append("lab_id", selectedLab);
-            
+  /* ratings come from the feedback summary, fetched for this period and the one before it */
+  const q = filterQuery(period.query()).toString();
+  const pq = comparable ? filterQuery(period.prevQuery()).toString() : "";
+  useEffect(() => {
+    if (!start) return;
+    let live = true;
+    setLoading(true);
+    setError(null);
+    Promise.all([loadSummary(period.query()), comparable ? loadSummary(period.prevQuery()) : Promise.resolve(null)])
+      .then(([c, p]) => { if (live) { setCur(c); setPrev(p); } })
+      .catch(() => live && setError("Couldn't load feedback."))
+      .finally(() => live && setLoading(false));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, pq, !!start]);
 
-           const res = await fetch(
-                `${SERVER}/api/feedback/reports?${query.toString()}`,
-                { credentials: "include" }
-            );
-
-            const data = await res.json();
-
-            setFeedbacks(Array.isArray(data.recent_feedback) ? data.recent_feedback : []);
-
-            setStats({
-                total_feedbacks: data.total_feedback,
-                average_rating: data.average_rating,
-                sentiment: data.sentiment,
-                rating_distribution: data.rating_distribution,
-            });
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
+  async function exportReport(kind: "csv" | "pdf") {
+    setDownloading(kind);
+    setError(null);
+    const query = filterQuery(period.query());
+    if (kind === "pdf") query.append("orientation", pdfOrientation);
+    try {
+      await downloadFile(`${SERVER}/api/feedback/reports/download/${kind}?${query}`, `feedback_report.${kind}`);
+    } catch {
+      setError(`Couldn't download the ${kind.toUpperCase()}. Try again.`);
+    } finally {
+      setDownloading(null);
     }
+  }
 
-    useEffect(() => {
-        fetchReports();
-    }, []);
+  /* ───── from records: volume, response rate, labs ───── */
+  const inPeriod = (r: Rec, a: Date | null, b: Date | null) => period.inLab(r.lab_room) && period.within(parseDate(r.created_at), a, b);
+  const rows = records.filter(r => inPeriod(r, start, end));
+  const withComment = rows.filter(hasComment);
+  const finished = rows.filter(r => r.status !== "Active");
+  const responded = finished.filter(hasComment).length;
+  const responseRate = finished.length ? Math.round((responded / finished.length) * 100) : 0;
+  const prevFinished = records.filter(r => inPeriod(r, prevStart, prevEnd) && r.status !== "Active");
+  const prevRate = prevFinished.length ? Math.round((prevFinished.filter(hasComment).length / prevFinished.length) * 100) : null;
 
-    useEffect(() => {
-        async function fetchLabs() {
-            try {
-                const res = await fetch(`${SERVER}/api/laboratories`, {
-                    credentials: "include",
-                });
+  const weekly = days > 45;
+  const buckets: Bucket[] = start && end ? Array.from({ length: Math.ceil(days / (weekly ? 7 : 1)) }, (_, i) => {
+    const step = weekly ? 7 : 1;
+    const a = new Date(start.getTime() + i * step * DAY);
+    const b = new Date(Math.min(a.getTime() + (step - 1) * DAY, end.getTime()));
+    const n = withComment.filter(r => period.within(parseDate(r.created_at), a, b)).length;
+    return {
+      key: String(i),
+      label: short(a),
+      title: weekly ? `Week of ${short(a)}` : a.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+      segments: [{ key: "Feedback", value: n }],
+    };
+  }) : [];
+  const spark = buckets.slice(-12).map(b => b.segments[0].value);
 
-                const data = await res.json();
-                setLabs(data || []);
-            } catch (err) {
-                console.error(err);
-            }
-        }
+  const labCount: Record<string, number> = {};
+  withComment.forEach(r => { const k = labName(r.lab_room); labCount[k] = (labCount[k] ?? 0) + 1; });
+  const byLab = Object.entries(labCount).sort((a, b) => b[1] - a[1]);
 
-        fetchLabs();
-    }, []);
+  /* ───── from the summary: ratings ───── */
+  const s = cur.sentiment;
+  const rated = s.positive + s.neutral + s.negative;
+  const positivePct = rated ? Math.round((s.positive / rated) * 100) : 0;
+  const prevRated = prev ? prev.sentiment.positive + prev.sentiment.neutral + prev.sentiment.negative : 0;
+  const avgDiff = cur.average != null && prev?.average != null && prevRated ? cur.average - prev.average : null;
+  const ratingRows: [string, number][] = [5, 4, 3, 2, 1].map(n => [`${n} star${n === 1 ? "" : "s"}`, Number(cur.distribution[n] || 0)]);
+  const sentimentRows: [string, number][] = [["Positive", s.positive], ["Neutral", s.neutral], ["Negative", s.negative]];
 
-    const avg = Number(stats.average_rating || 0);
+  const shown = cur.recent.filter(f => stars === "all" || (stars === "low" ? (f.rating ?? 0) > 0 && (f.rating ?? 0) <= 2 : f.rating === stars));
+  const dash = (x: string) => (loading ? "—" : x);
 
-    const distArray = Array.isArray(stats.rating_distribution)
-        ? stats.rating_distribution
-        : [];
+  return (
+    <AdminPage
+      title="Feedback Reports"
+      subtitle="How students rate their lab sessions, and what they say."
+      actions={<ExportButtons onExport={exportReport} orientation={pdfOrientation} setOrientation={setPdfOrientation} busy={downloading} />}
+    >
+      {error && <Notice tone="error">{error}</Notice>}
 
-    const dist: Record<number, number> = {};
-    distArray.forEach((item: any) => {
-        dist[item.rating] = item.total;
-    });
+      <PeriodBar period={period} />
 
-    const distMax = Math.max(...Object.values(dist), 1);
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <Metric
+          icon="bi-star" chip="gold" title="Average rating"
+          value={loading ? "—" : cur.average != null && rated ? <>{cur.average.toFixed(1)}<span className="text-[0.5em] font-medium text-tertiary"> / 5</span></> : "—"}
+          delta={loading ? null : avgDiff != null && Math.abs(avgDiff) >= 0.05
+            ? <span className={avgDiff > 0 ? "text-[#2F7A5B] dark:text-[#5FC79B]" : "text-[#B4443A] dark:text-[#E8877D]"}>{avgDiff > 0 ? "▲" : "▼"} {Math.abs(avgDiff).toFixed(1)} <span className="text-tertiary">{against}</span></span>
+            : <span className="text-tertiary">{rated ? `From ${rated.toLocaleString()} rating${rated === 1 ? "" : "s"}` : "No ratings in this period"}</span>}
+        />
+        <Metric
+          icon="bi-chat-square-text" chip="violet" title="Feedback received"
+          value={dash(cur.total.toLocaleString())}
+          delta={loading ? null : comparable && prev ? change(cur.total, prev.total, against) : <span className="text-tertiary">Comments left after a session</span>}
+          spark={<LineSpark values={spark} label={`Feedback per ${weekly ? "week" : "day"}, most recent ${spark.length}`} />}
+        />
+        <Metric
+          to="/sitinrecords" icon="bi-reply" chip="violet" title="Response rate"
+          value={recordsLoaded ? (finished.length ? `${responseRate}%` : "—") : "—"}
+          delta={recordsLoaded
+            ? (prevRate != null && finished.length && comparable && responseRate !== prevRate
+              ? <span className={responseRate > prevRate ? "text-[#2F7A5B] dark:text-[#5FC79B]" : "text-[#B4443A] dark:text-[#E8877D]"}>{responseRate > prevRate ? "▲" : "▼"} {Math.abs(responseRate - prevRate)} pts <span className="text-tertiary">{against}</span></span>
+              : <span className="text-tertiary">{responded} of {finished.length} finished sessions</span>)
+            : null}
+        />
+        <Metric
+          icon="bi-hand-thumbs-up" chip="green" title="Rated 4 or 5 stars"
+          value={dash(rated ? `${positivePct}%` : "—")}
+          delta={loading ? null : <span className="text-tertiary">{rated ? `${s.positive} of ${rated} ratings` : "No ratings in this period"}</span>}
+        />
+      </div>
 
-    const sentimentLabel =
-        avg >= 4 ? "Excellent" : avg >= 3 ? "Good" : avg > 0 ? "Needs Improvement" : "—";
+      <div className="grid lg:grid-cols-2 gap-3.5 items-start">
+        <Panel title="Ratings" subtitle="Sessions by star rating">
+          {loading ? <p className="m-0 text-[13px] text-tertiary">Loading…</p> : rated ? (
+            <>
+              <BarList rows={ratingRows} total={rated} color="var(--c3)" />
+              <div className="mt-5 pt-4 border-t border-default">
+                <p className="m-0 mb-3 text-[12px] font-semibold text-secondary">Overall feeling <span className="font-normal text-tertiary">· positive is 4–5 stars, neutral 3, negative 1–2</span></p>
+                <SegmentedBar rows={sentimentRows} colors={SENTIMENT} total={rated} />
+              </div>
+            </>
+          ) : <p className="m-0 text-[13px] text-tertiary">No ratings in this period.</p>}
+        </Panel>
 
-    const sentimentColor =
-        avg >= 4 ? "text-emerald-500" : avg >= 3 ? "text-sky-500" : "text-red-500";
-
-    const sentimentBg =
-        avg >= 4
-            ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900"
-            : avg >= 3
-            ? "bg-sky-50 border-sky-200 dark:bg-sky-950/30 dark:border-sky-900"
-            : "bg-red-50 border-red-200 dark:bg-red-950/30 dark:border-red-900";
-
-    async function downloadCSV() {
-        try {
-            const query = new URLSearchParams();
-
-            if (startDate) query.append("start", startDate);
-            if (endDate) query.append("end", endDate);
-            if (selectedLab) query.append("lab_id", selectedLab);
-            const res = await fetch(
-                `${SERVER}/api/feedback/reports/download/csv?${query.toString()}`,
-                { credentials: "include" }
-            );
-
-            if (!res.ok) throw new Error();
-
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
-
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "feedback_report.csv";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-
-            window.URL.revokeObjectURL(url);
-        } catch (err) {
-            console.error(err);
-            alert("Failed to download CSV");
-        }
-    }
-
-    async function downloadPDF() {
-        try {
-            const query = new URLSearchParams();
-
-            if (startDate) query.append("start", startDate);
-            if (endDate) query.append("end", endDate);
-            if (selectedLab) query.append("lab_id", selectedLab);
-            query.append("orientation", pdfOrientation);
-            const res = await fetch(
-                `${SERVER}/api/feedback/reports/download/pdf?${query.toString()}`,
-                { credentials: "include" }
-            );
-
-            if (!res.ok) throw new Error();
-
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
-
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "feedback_report.pdf";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-
-            window.URL.revokeObjectURL(url);
-        } catch (err) {
-            console.error(err);
-            alert("Failed to download PDF");
-        }
-    }
-
-    return (
-        <div className="main-div dm-font bg-page text-primary">
-            <AdminNavbar chosen="feedbacks" />
-            <SearchModal show={showModal} close={() => setShowModal(false)} />
-
-            <div className="w-full overflow-y-auto">
-                <AdminSearchBar openModal={() => setShowModal(true)} />
-
-                <div className="bg-page min-h-[calc(100vh-60px)] p-6">
-
-                    {/* HEADER */}
-                    <div className="flex items-start justify-between gap-4 mb-6">
-                        <div>
-                            <h1 className="text-xl font-bold text-primary">
-                                Feedback Reports
-                            </h1>
-                            <p className="text-sm text-muted">
-                                Student feedback and laboratory satisfaction analytics
-                            </p>
-                        </div>
-
-                        <div className="flex gap-2 flex-shrink-0">
-                            <button
-                                onClick={downloadCSV}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
-                            >
-                                <span className="bi bi-filetype-csv" />
-                                CSV
-                            </button>
-                            
-                            <select
-                                value={pdfOrientation}
-                                onChange={(e) => setPdfOrientation(e.target.value)}
-                                className="border border-default bg-page text-primary rounded-xl px-3 py-2 text-sm"
-                            >
-                                <option value="portrait">Portrait PDF</option>
-                                <option value="landscape">Landscape PDF</option>
-                            </select>
-                            
-                            <button
-                                onClick={downloadPDF}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold"
-                            >
-                                <span className="bi bi-filetype-pdf" />
-                                PDF
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* FILTERS */}
-                    <div className="bg-card border border-default rounded-2xl p-5 mb-6 shadow-sm">
-                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-3">
-                            Filter by Date Range
-                        </p>
-
-                        <div className="flex flex-wrap gap-3 items-end">
-
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs text-muted">Start Date</label>
-                                <input
-                                    type="date"
-                                    value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
-                                    className="bg-card border border-default rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400"
-                                />
-                            </div>
-
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs text-muted">End Date</label>
-                                <input
-                                    type="date"
-                                    value={endDate}
-                                    onChange={(e) => setEndDate(e.target.value)}
-                                    className="bg-card border border-default rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400"
-                                />
-                            </div>
-
-                            <select
-                                value={selectedLab}
-                                onChange={(e) => setSelectedLab(e.target.value)}
-                                className="border border-default bg-page text-primary rounded-xl px-3 py-2 text-sm"
-                            >
-                                <option value="">All Laboratories</option>
-
-                                {labs.map((lab) => (
-                                    <option key={lab.lab_id} value={lab.lab_id}>
-                                        {lab.lab_room}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <button
-                                onClick={fetchReports}
-                                disabled={loading}
-                                className="px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold disabled:opacity-60"
-                            >
-                                {loading ? "Loading..." : "Generate"}
-                            </button>
-
-                            {(startDate || endDate || selectedLab) &&  (
-                                <button
-                                    onClick={() => {
-                                        setStartDate("");
-                                        setEndDate("");
-                                        setSelectedLab("");
-                                    }}
-                                    className="text-xs text-muted hover:text-primary underline"
-                                >
-                                    Clear
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* CONTENT stays SAME LOGIC */}
-                    {/* (kept unchanged below except replacing slate colors with theme tokens) */}
-
-                    {/* TOP ROW */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-
-                        {/* STATS */}
-                        <div className="flex flex-col gap-4">
-
-                            <div className="bg-card border border-default rounded-2xl p-5 shadow-sm flex items-center gap-4">
-                                <div className="w-11 h-11 rounded-xl bg-violet-100 dark:bg-violet-950/30 flex items-center justify-center">
-                                    <span className="bi bi-chat-square-text-fill text-violet-600" />
-                                </div>
-                                <div>
-                                    <p className="text-xs text-muted">Total Feedbacks</p>
-                                    <p className="text-2xl font-bold text-primary">
-                                        {stats.total_feedbacks || 0}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="bg-card border border-default rounded-2xl p-5 shadow-sm flex items-center gap-4">
-                                <div className="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center">
-                                    <span className="bi bi-star-fill text-amber-500" />
-                                </div>
-                                <div>
-                                    <p className="text-xs text-muted">Average Rating</p>
-                                    <div className="flex items-center gap-2">
-                                        <p className="text-2xl font-bold text-primary">
-                                            {avg.toFixed(1)}
-                                        </p>
-                                        <Stars rating={Math.round(avg)} />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className={`bg-card border rounded-2xl p-5 shadow-sm flex items-center gap-4 ${sentimentBg}`}>
-                                <div className="w-11 h-11 rounded-xl flex items-center justify-center">
-                                    <span className={`bi text-lg ${
-                                        avg >= 4 ? "bi-emoji-smile-fill text-emerald-500"
-                                        : avg >= 3 ? "bi-emoji-neutral-fill text-sky-500"
-                                        : "bi-emoji-frown-fill text-red-500"
-                                    }`} />
-                                </div>
-                                <div>
-                                    <p className="text-xs text-muted">Satisfaction</p>
-                                    <p className={`text-xl font-bold ${sentimentColor}`}>
-                                        {sentimentLabel}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* RATING DISTRIBUTION */}
-                        <div className="bg-card border border-default rounded-2xl p-6 shadow-sm lg:col-span-2">
-                            <div className="flex items-center gap-2.5 mb-5">
-                                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center">
-                                    <span className="bi bi-bar-chart-fill text-amber-500" />
-                                </div>
-                                <div>
-                                    <p className="font-bold text-primary text-sm">
-                                        Rating Distribution
-                                    </p>
-                                    <p className="text-xs text-muted">
-                                        Breakdown by star rating
-                                    </p>
-                                </div>
-                            </div>
-
-                            {Object.keys(dist).length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                                    <div className="w-14 h-14 rounded-2xl bg-surface flex items-center justify-center">
-                                        <span className="bi bi-funnel text-2xl text-muted" />
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm font-semibold text-primary">
-                                            No ratings found
-                                        </p>
-
-                                        <p className="text-xs text-muted mt-1">
-                                            {startDate || endDate || selectedLab
-                                                ? "Try adjusting your filters or selecting another laboratory."
-                                                : "No feedback data available yet."}
-                                        </p>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col gap-3.5">
-                                    {[5, 4, 3, 2, 1].map((star) => (
-                                        <RatingBar
-                                            key={star}
-                                            label={String(star)}
-                                            count={Number(dist[star] || 0)}
-                                            max={distMax}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* TABLE */}
-                    <div className="bg-card border border-default rounded-2xl shadow-sm overflow-hidden">
-
-                        <div className="px-5 py-4 border-b border-default flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-bold text-primary">
-                                    Recent Feedback
-                                </p>
-                                <p className="text-xs text-muted">
-                                    {feedbacks.length} entries
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead className="bg-surface">
-                                    <tr>
-                                        {["Student", "Lab", "Rating", "Feedback", "Date"].map((col) => (
-                                            <th
-                                                key={col}
-                                                className="px-5 py-3 text-left text-xs font-bold text-muted uppercase"
-                                            >
-                                                {col}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {feedbacks.length === 0 ? (
-                                        <tr>
-                                        <td colSpan={5} className="py-16">
-                                            <div className="flex flex-col items-center justify-center gap-3 text-center">
-                                                
-                                                <div className="w-16 h-16 rounded-2xl bg-surface flex items-center justify-center">
-                                                    <span className={`bi text-2xl ${
-                                                        startDate || endDate || selectedLab
-                                                            ? "bi-search"
-                                                            : "bi-chat-square-text"
-                                                    } text-muted`} />
-                                                </div>
-
-                                                <div>
-                                                    <p className="text-sm font-semibold text-primary">
-                                                        {startDate || endDate || selectedLab
-                                                            ? "No feedback matches your filters"
-                                                            : "No feedback yet"}
-                                                    </p>
-
-                                                    <p className="text-xs text-muted mt-1">
-                                                        {startDate || endDate || selectedLab
-                                                            ? "Try changing the selected date range or laboratory."
-                                                            : "Feedback submissions will appear here once students respond."}
-                                                    </p>
-                                                </div>
-
-                                                {(startDate || endDate || selectedLab) && (
-                                                    <button
-                                                        onClick={() => {
-                                                            setStartDate("");
-                                                            setEndDate("");
-                                                            setSelectedLab("");
-                                                            fetchReports();
-                                                        }}
-                                                        className="mt-1 px-4 py-2 rounded-xl border border-default bg-card hover:bg-surface text-sm font-medium"
-                                                    >
-                                                        Clear Filters
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    ) : (
-                                        feedbacks.map((fb) => (
-                                            <tr key={fb.sit_in_id} className="border-t border-default hover:bg-surface">
-                                                <td className="px-5 py-3.5 text-primary">
-                                                    {fb.first_name} {fb.last_name}
-                                                </td>
-                                                <td className="px-5 py-3.5 text-muted">
-                                                    {fb.lab_room}
-                                                </td>
-                                                <td className="px-5 py-3.5">
-                                                    <Stars rating={fb.rating} />
-                                                </td>
-                                                <td className="px-5 py-3.5 text-muted">
-                                                    {fb.feedback || "No comment"}
-                                                </td>
-                                                <td className="px-5 py-3.5 text-muted">
-                                                    {fb.created_at
-                                                        ? new Date(fb.created_at + "Z").toLocaleDateString()
-                                                        : "—"}
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
+        <div className="grid gap-3.5">
+          <Panel title={`Feedback per ${weekly ? "week" : "day"}`} subtitle="Sessions that ended with a comment">
+            {withComment.length || !recordsLoaded ? (
+              <ColumnChart buckets={buckets} colors={{ Feedback: "var(--c1)" }} height={170} unit={["comment", "comments"]} label={`Feedback per ${weekly ? "week" : "day"}`} />
+            ) : <p className="m-0 text-[13px] text-tertiary">No feedback in this period.</p>}
+          </Panel>
+          <Panel title="By lab" subtitle="Where the feedback came from">
+            {byLab.length ? <BarList rows={byLab} total={withComment.length} color="var(--c1)" /> : <p className="m-0 text-[13px] text-tertiary">No feedback in this period.</p>}
+          </Panel>
         </div>
-    );
+      </div>
+
+      {/* ───── comments ───── */}
+      <Card padded={false}>
+        <div className="flex flex-wrap items-start justify-between gap-3 px-[18px] pt-4 pb-3">
+          <div>
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>What students said</h2>
+            <p className="m-0 mt-0.5 text-[12px] text-tertiary">{cur.recent.length < cur.total ? `The ${cur.recent.length} most recent of ${cur.total.toLocaleString()} comments. Export for the full list.` : "Every comment in this period"}</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <FilterChip label="All" active={stars === "all"} onClick={() => setStars("all")} />
+            {[5, 4, 3].map(n => (
+              <FilterChip key={n} label={`${n}★`} count={cur.recent.filter(f => f.rating === n).length} active={stars === n} onClick={() => setStars(n)} />
+            ))}
+            <FilterChip label="1–2★" count={cur.recent.filter(f => (f.rating ?? 0) > 0 && (f.rating ?? 0) <= 2).length} active={stars === "low"} onClick={() => setStars("low")} />
+          </div>
+        </div>
+        {!shown.length ? (
+          <div className="border-t border-default">
+            <Empty icon="bi-chat-square-text" title={loading ? "Loading…" : cur.recent.length ? "No comments with this rating" : "No feedback in this period"} text={loading ? undefined : "Try another period, lab or rating."} />
+          </div>
+        ) : (
+          <ul className="list-none m-0 p-0">
+            {shown.map(f => (
+              <li key={f.sit_in_id} className="px-[18px] py-3.5 border-t border-default flex flex-col sm:flex-row sm:items-start gap-x-6 gap-y-1.5">
+                <div className="sm:w-[200px] shrink-0 leading-tight">
+                  <span className="block text-[13px] font-semibold text-primary truncate">{`${f.first_name ?? ""} ${f.last_name ?? ""}`.trim() || "Student"}</span>
+                  <span className="block mt-0.5 text-[11.5px] text-tertiary">{labName(f.lab_room)}{f.pc_num ? ` · PC ${f.pc_num}` : ""} · {fmtDate(f.ended_at || f.created_at)}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  {f.rating ? <Stars rating={f.rating} /> : <span className="text-[11.5px] text-tertiary">Not rated</span>}
+                  <p className="m-0 mt-1 text-[13px] text-secondary leading-relaxed whitespace-pre-wrap break-words">{f.feedback}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </AdminPage>
+  );
 }

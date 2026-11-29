@@ -1,4 +1,3 @@
-import Navbar from "~/components/navbar"
 import UserUI from "./userHome"
 import { Link } from "react-router"
 import { useEffect, useState } from "react";
@@ -32,7 +31,6 @@ export default function MyProfile(){
         }, []);
         return(
         <div className="main-div w-full bg-white flex dm-font">
-            <Navbar chosen='my-profile'></Navbar>
             <div className="w-full">
                 <div className="bg-card h-[55px] border-b border-default flex items-center px-[1rem]">
                     <p className="font-semibold text-xl"></p>
