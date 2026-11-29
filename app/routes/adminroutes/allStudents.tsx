@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { DotSpark } from "~/components/admin/dots";
+import { FilterChip, Metric } from "~/components/admin/metric";
 import {
-  AdminPage, Badge, Button, Card, CardHeader, Empty, FormField, IconAction, Loading, Modal, Pagination,
-  SearchField, SelectField, StatCard, inputCls, selectCls, table, usePagination, Notice,
+  AdminPage, Button, Card, Empty, FormField, Modal, Notice, Pagination,
+  SearchField, SelectField, fmtDate, fmtTime, heading, inputCls, labName, parseDate, selectCls, table, usePagination,
 } from "~/components/admin/ui";
 import SERVER from "../../config";
 
@@ -19,7 +21,9 @@ type Student = {
   sessions?: number;
   email: string;
   points?: number;
+  photo_path?: string | null;
 };
+type Visit = { sit_in_id: number; id_num: string | number; purpose: string; lab_room: string; pc_num?: number; status: string; created_at: string; ended_at?: string | null };
 
 type StudentForm = {
   id_num: string;
@@ -187,11 +191,41 @@ function StudentModal({ mode, student, onClose, onSaved }: {
 }
 
 /* ───────── page ───────── */
+type SessionFilter = "" | "low" | "none";
+type Sort = "name" | "sessions" | "points" | "visits" | "recent";
+
+const initials = (s: Student) => `${s.first_name?.[0] ?? ""}${s.last_name?.[0] ?? ""}`.toUpperCase();
+
+function Avatar({ s, size = "w-7 h-7 text-[10.5px]" }: { s: Student; size?: string }) {
+  return s.photo_path
+    ? <img src={`${SERVER}/static/${s.photo_path}`} alt="" className={`${size} rounded-full object-cover shrink-0`} />
+    : <span className={`${size} rounded-full bg-[var(--accentPale)] text-[var(--accentDeep)] font-bold flex items-center justify-center shrink-0`}>{initials(s)}</span>;
+}
+
+/* sessions left as a number with a thin bar out of the default allowance */
+function SessionMeter({ n }: { n: number }) {
+  const pct = Math.min(100, Math.round((n / DEFAULT_SESSIONS) * 100));
+  const color = n === 0 ? "#B4443A" : n <= 5 ? "#C4A13A" : "var(--accent)";
+  return (
+    <span className="flex items-center gap-2.5 min-w-[110px]">
+      <span className={`w-6 text-right font-semibold tabular-nums ${n === 0 ? "text-[#B4443A] dark:text-[#F29A92]" : n <= 5 ? "text-[var(--goldInk)]" : ""}`}>{n}</span>
+      <span className="flex-1 h-1.5 rounded-full bg-[var(--surface)] overflow-hidden">
+        <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
+      </span>
+    </span>
+  );
+}
+
 export default function AllStudents() {
   const [students, setStudents] = useState<Student[] | null>(null);
+  const [visits, setVisits] = useState<Visit[]>([]);
+  const [now, setNow] = useState<Date | null>(null);
+
   const [search, setSearch] = useState("");
   const [course, setCourse] = useState("");
   const [level, setLevel] = useState("");
+  const [sessionFilter, setSessionFilter] = useState<SessionFilter>("");
+  const [sort, setSort] = useState<Sort>("name");
 
   const [formMode, setFormMode] = useState<"add" | "edit" | null>(null);
   const [editing, setEditing] = useState<Student | null>(null);
@@ -201,19 +235,16 @@ export default function AllStudents() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   useEffect(() => {
+    setNow(new Date());
     fetch(`${SERVER}/api/getstudents`, { credentials: "include" })
       .then(res => res.json())
       .then(data => setStudents(Array.isArray(data.students) ? data.students : []))
       .catch(() => setStudents([]));
+    fetch(`${SERVER}/api/getsitinrecords`, { credentials: "include" })
+      .then(res => res.json())
+      .then(data => setVisits(Array.isArray(data.records) ? data.records : []))
+      .catch(() => setVisits([]));
   }, []);
-
-  const q = search.trim().toLowerCase();
-  const filtered = (students ?? []).filter(s =>
-    (!course || s.course === course) &&
-    (!level || String(s.level) === level) &&
-    (!q || `${s.id_num} ${s.first_name} ${s.last_name} ${s.email}`.toLowerCase().includes(q)),
-  );
-  const pager = usePagination(filtered, 10);
 
   async function handleResetSessions() {
     setResetting(true);
@@ -243,11 +274,57 @@ export default function AllStudents() {
     setNotice({ tone: "ok", text: `${formMode === "add" ? "Added" : "Saved"} ${s.first_name} ${s.last_name}.` });
   }
 
+  /* ───── derived ───── */
   const all = students ?? [];
-  const noSessions = all.filter(s => (s.sessions ?? 0) === 0).length;
-  const lowSessions = all.filter(s => (s.sessions ?? 0) > 0 && (s.sessions ?? 0) <= 5).length;
+  const byStudent = new Map<string, Visit[]>();
+  visits.forEach(v => {
+    const k = String(v.id_num);
+    byStudent.set(k, [...(byStudent.get(k) ?? []), v]);
+  });
+  const visitsOf = (s: Student) => byStudent.get(String(s.id_num)) ?? [];
+  const lastVisit = (s: Student) => visitsOf(s).reduce<string | null>((m, v) => (!m || v.created_at > m ? v.created_at : m), null);
+
+  const sessionsOf = (s: Student) => s.sessions ?? 0;
+  const noSessions = all.filter(s => sessionsOf(s) === 0).length;
+  const lowSessions = all.filter(s => sessionsOf(s) > 0 && sessionsOf(s) <= 5).length;
+  const sessionBuckets = [0, 5, 10, 15, 20, 25, 30].map((hi, i, arr) =>
+    all.filter(s => (i === 0 ? sessionsOf(s) === 0 : sessionsOf(s) > arr[i - 1] && sessionsOf(s) <= hi)).length,
+  );
+
+  const daysSince = (s: string) => (now ? (now.getTime() - parseDate(s).getTime()) / 86_400_000 : Infinity);
+  const active30 = new Set(visits.filter(v => daysSince(v.created_at) < 30).map(v => String(v.id_num))).size;
+  const weekly = now
+    ? Array.from({ length: 8 }, (_, w) => new Set(visits.filter(v => {
+        const d = daysSince(v.created_at);
+        return d >= (7 - w) * 7 && d < (8 - w) * 7;
+      }).map(v => String(v.id_num))).size)
+    : [];
+
+  const totalPoints = all.reduce((n, s) => n + (s.points ?? 0), 0);
+  const topPoints = [...all].sort((a, b) => (b.points ?? 0) - (a.points ?? 0))[0];
+
+  const q = search.trim().toLowerCase();
+  const inScope = all.filter(s =>
+    (!level || String(s.level) === level) &&
+    (!sessionFilter || (sessionFilter === "none" ? sessionsOf(s) === 0 : sessionsOf(s) <= 5)) &&
+    (!q || `${s.id_num} ${s.first_name} ${s.last_name} ${s.email}`.toLowerCase().includes(q)),
+  );
+  const courses = [...new Set([...COURSES, ...all.map(s => s.course).filter(Boolean)])];
+  const countCourse = (c: string) => (c ? inScope.filter(s => s.course === c).length : inScope.length);
+  const filtered = inScope
+    .filter(s => !course || s.course === course)
+    .sort((a, b) => {
+      if (sort === "sessions") return sessionsOf(a) - sessionsOf(b);
+      if (sort === "points") return (b.points ?? 0) - (a.points ?? 0);
+      if (sort === "visits") return visitsOf(b).length - visitsOf(a).length;
+      if (sort === "recent") return (lastVisit(b) ?? "").localeCompare(lastVisit(a) ?? "");
+      return `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`);
+    });
+  const pager = usePagination(filtered, 10);
+  const filtering = !!(q || course || level || sessionFilter);
   const v = (n: number) => (students ? n.toLocaleString() : "—");
-  const filtering = !!(q || course || level);
+
+  const recentVisits = viewing ? [...visitsOf(viewing)].sort((a, b) => b.created_at.localeCompare(a.created_at)) : [];
 
   return (
     <AdminPage
@@ -258,121 +335,177 @@ export default function AllStudents() {
         <Button variant="primary" icon="bi-plus-lg" onClick={() => { setEditing(null); setFormMode("add"); }}>Add student</Button>
       </>}
     >
-      {notice && (
-        <Notice tone={notice.tone}>{notice.text}</Notice>
-      )}
-
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <StatCard tone="blue" icon="bi-people" label="Students" value={v(all.length)} />
-        <StatCard tone="violet" icon="bi-mortarboard" label="BSIT · BSCS · ACT" value={students ? COURSES.map(c => all.filter(s => s.course === c).length).join(" · ") : "—"} />
-        <StatCard tone="gold" icon="bi-hourglass-split" label="5 or fewer sessions left" value={v(lowSessions)} />
-        <StatCard tone="rose" icon="bi-slash-circle" label="No sessions left" value={v(noSessions)} />
+      <div className="grid sm:grid-cols-3 gap-3.5">
+        <Metric
+          icon="bi-people" chip="violet" title="Students"
+          value={v(all.length)}
+          delta={students ? <span className="text-tertiary">{active30} sat in during the last 30 days</span> : null}
+          spark={<DotSpark values={weekly} color="var(--accent)" label="Students who sat in each week, last 8 weeks" />}
+        />
+        <Metric
+          icon="bi-hourglass-split" chip="gold" title="Low on sessions"
+          value={v(lowSessions + noSessions)}
+          delta={students ? <span className="text-tertiary">{noSessions ? `${noSessions} with none left` : "Everyone can still sit in"}</span> : null}
+          spark={<DotSpark values={sessionBuckets} color="#C4A13A" label="Students by sessions left: none, up to 5, up to 10, and so on up to 30" />}
+        />
+        <Metric
+          icon="bi-star" chip="green" title="Points awarded"
+          value={v(totalPoints)}
+          delta={students ? <span className="text-tertiary">{topPoints && (topPoints.points ?? 0) > 0 ? `Most: ${topPoints.first_name} ${topPoints.last_name} (${topPoints.points})` : "None given yet"}</span> : null}
+        />
       </div>
 
+      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+
       <Card padded={false}>
-        <div className="px-[18px] py-4">
-          <CardHeader
-            title="All students"
-            subtitle={!students ? "Loading…" : filtering ? `${filtered.length} of ${all.length} match` : `${all.length} students`}
-            action={<>
-              <SelectField label="Filter by course" value={course} onChange={setCourse} className="w-[140px]">
-                <option value="">All courses</option>
-                {COURSES.map(c => <option key={c} value={c}>{c}</option>)}
-              </SelectField>
-              <SelectField label="Filter by year" value={level} onChange={setLevel} className="w-[130px]">
-                <option value="">All years</option>
-                {YEAR_LEVELS.map(y => <option key={y} value={y}>Year {y}</option>)}
-              </SelectField>
-              <SearchField value={search} onChange={setSearch} placeholder="Search ID, name or email" className="w-full sm:w-[260px]" />
-            </>}
-          />
+        <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] pt-4 pb-3">
+          <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>
+            All students <span className="ml-1 text-tertiary font-medium">{students ? filtered.length.toLocaleString() : ""}</span>
+          </h2>
+          <div className="flex flex-wrap gap-2 w-full lg:w-auto">
+            <SelectField label="Filter by year" value={level} onChange={setLevel} className="w-[calc(50%-4px)] sm:w-[115px]">
+              <option value="">All years</option>
+              {YEAR_LEVELS.map(y => <option key={y} value={y}>Year {y}</option>)}
+            </SelectField>
+            <SelectField label="Filter by sessions left" value={sessionFilter} onChange={val => setSessionFilter(val as SessionFilter)} className="w-[calc(50%-4px)] sm:w-[150px]">
+              <option value="">Any sessions</option>
+              <option value="low">5 or fewer left</option>
+              <option value="none">None left</option>
+            </SelectField>
+            <SelectField label="Sort by" value={sort} onChange={val => setSort(val as Sort)} className="w-full sm:w-[170px]">
+              <option value="name">Sort: Name</option>
+              <option value="sessions">Sort: Fewest sessions</option>
+              <option value="points">Sort: Most points</option>
+              <option value="visits">Sort: Most sit-ins</option>
+              <option value="recent">Sort: Last visit</option>
+            </SelectField>
+            <SearchField value={search} onChange={setSearch} placeholder="Search ID, name or email" className="w-full sm:w-[220px]" />
+          </div>
         </div>
 
-        {!students ? <Loading text="Loading students…" /> : filtered.length === 0 ? (
-          <Empty icon="bi-people" title={filtering ? "No matching students" : "No students yet"} text={filtering ? "Try another name, course or year." : "Students appear here once they register."} />
+        <div className="flex items-center gap-1.5 px-[18px] pb-3.5">
+          <div role="tablist" aria-label="Filter by course" className="admin-scroll flex gap-1.5 overflow-x-auto">
+            <FilterChip label="All courses" count={students ? countCourse("") : undefined} active={!course} onClick={() => setCourse("")} />
+            {courses.map(c => <FilterChip key={c} label={c} count={students ? countCourse(c) : undefined} active={course === c} onClick={() => setCourse(c)} />)}
+          </div>
+          {filtering && (
+            <Button size="sm" variant="ghost" className="ml-auto" onClick={() => { setSearch(""); setCourse(""); setLevel(""); setSessionFilter(""); }}>Clear filters</Button>
+          )}
+        </div>
+
+        {pager.rows.length ? (
+          <div className={table.wrap}>
+            <table className={`${table.table} min-w-[780px]`}>
+              <thead>
+                <tr className={table.headRow}>
+                  {["Student", "Course · Year", "Sessions left", "Sit-ins", "Points", "Last visit", ""].map((h, i) => <th key={i} className={table.th}>{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {pager.rows.map(s => {
+                  const last = lastVisit(s);
+                  return (
+                    <tr key={String(s.id_num)} className={`${table.row} cursor-pointer`} onClick={() => setViewing(s)}>
+                      <td className={table.td}>
+                        <span className="flex items-center gap-2.5">
+                          <Avatar s={s} />
+                          <span className="leading-tight min-w-0">
+                            <span className="block font-semibold whitespace-nowrap">{fullName(s)}</span>
+                            <span className="block text-[11.5px] text-tertiary tabular-nums truncate max-w-[220px]">{s.id_num} · {s.email}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className={`${table.td} whitespace-nowrap`}>{s.course}<span className="text-tertiary"> · Year {s.level}</span></td>
+                      <td className={table.td}><SessionMeter n={sessionsOf(s)} /></td>
+                      <td className={`${table.td} tabular-nums`}>{visitsOf(s).length}</td>
+                      <td className={`${table.td} tabular-nums`}>{s.points ?? 0}</td>
+                      <td className={`${table.td} whitespace-nowrap text-secondary`}>{last ? fmtDate(last) : <span className="text-tertiary">Never</span>}</td>
+                      <td className={`${table.td} text-right whitespace-nowrap`} onClick={e => e.stopPropagation()}>
+                        <Button size="sm" variant="ghost" icon="bi-pencil-square" onClick={() => { setEditing(s); setFormMode("edit"); }} aria-label={`Edit ${s.first_name} ${s.last_name}`}>Edit</Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : (
-          <>
-            <div className={table.wrap}>
-              <table className={`${table.table} min-w-[820px]`}>
-                <thead>
-                  <tr className={table.headRow}>
-                    <th className={table.th}>Student</th>
-                    <th className={table.th}>ID number</th>
-                    <th className={table.th}>Course</th>
-                    <th className={table.th}>Year</th>
-                    <th className={table.th}>Sessions left</th>
-                    <th className={table.th}>Points</th>
-                    <th className={`${table.th} text-right`}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pager.rows.map(s => {
-                    const sessions = s.sessions ?? 0;
-                    return (
-                      <tr key={String(s.id_num)} className={table.row}>
-                        <td className={table.td}>
-                          <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-full bg-[#F1EEF6] dark:bg-[#4B2E83]/20 text-[#4B2E83] dark:text-[#C9BEE0] text-[0.74rem] font-bold flex items-center justify-center shrink-0">
-                              {s.first_name?.[0]}{s.last_name?.[0]}
-                            </span>
-                            <span className="leading-tight min-w-0">
-                              <span className="block font-medium whitespace-nowrap">{fullName(s)}</span>
-                              <span className="block text-[0.78rem] text-secondary truncate max-w-[220px]">{s.email}</span>
-                            </span>
-                          </div>
-                        </td>
-                        <td className={`${table.td} tabular-nums`}>{s.id_num}</td>
-                        <td className={table.td}>{s.course}</td>
-                        <td className={table.td}>Year {s.level}</td>
-                        <td className={table.td}>
-                          <Badge tone={sessions === 0 ? "red" : sessions <= 5 ? "amber" : "gray"} dot={sessions <= 5}>{sessions} left</Badge>
-                        </td>
-                        <td className={`${table.td} tabular-nums`}>{s.points ?? 0}</td>
-                        <td className={`${table.td} text-right whitespace-nowrap`}>
-                          <IconAction icon="bi-eye" label={`View ${s.first_name} ${s.last_name}`} onClick={() => setViewing(s)} />
-                          <IconAction icon="bi-pencil-square" label={`Edit ${s.first_name} ${s.last_name}`} onClick={() => { setEditing(s); setFormMode("edit"); }} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <Pagination {...pager} />
-          </>
+          <div className="border-t border-default">
+            <Empty
+              icon="bi-people"
+              title={!students ? "Loading…" : filtering ? "No matching students" : "No students yet"}
+              text={!students ? undefined : filtering ? "Try another name, course or year, or clear the filters." : "Students appear here once they register."}
+            />
+          </div>
         )}
+        {filtered.length > 0 && <Pagination {...pager} />}
       </Card>
 
       <StudentModal mode={formMode} student={editing} onClose={() => setFormMode(null)} onSaved={handleSaved} />
 
+      {/* profile */}
       <Modal
         open={!!viewing}
-        title={viewing ? fullName(viewing) : ""}
-        subtitle={viewing ? `ID ${viewing.id_num}` : undefined}
+        title="Student profile"
         onClose={() => setViewing(null)}
+        width="max-w-[500px]"
         footer={<>
           <Button variant="ghost" onClick={() => setViewing(null)}>Close</Button>
           <Button icon="bi-pencil-square" onClick={() => { setEditing(viewing); setViewing(null); setFormMode("edit"); }}>Edit</Button>
         </>}
       >
         {viewing && (
-          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 text-[0.88rem]">
-            {[
-              ["Course", viewing.course],
-              ["Year level", `Year ${viewing.level}`],
-              ["Sessions left", viewing.sessions ?? 0],
-              ["Points", viewing.points ?? 0],
-            ].map(([k, val]) => (
-              <div key={k as string}>
-                <dt className="text-[0.78rem] text-secondary">{k}</dt>
-                <dd className="m-0 font-medium">{val}</dd>
-              </div>
-            ))}
-            <div className="col-span-2">
-              <dt className="text-[0.78rem] text-secondary">Email</dt>
-              <dd className="m-0 font-medium break-all">{viewing.email}</dd>
+          <div className="flex flex-col gap-4 text-[13px]">
+            <div className="flex items-center gap-3">
+              <Avatar s={viewing} size="w-11 h-11 text-xs" />
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[15px] font-bold truncate">{fullName(viewing)}</span>
+                <span className="block mt-0.5 text-[11.5px] text-tertiary truncate">{viewing.id_num} · {viewing.course} · Year {viewing.level}</span>
+                <span className="block mt-0.5 text-[11.5px] text-tertiary break-all">{viewing.email}</span>
+              </span>
             </div>
-          </dl>
+
+            <div className="grid grid-cols-3 rounded-lg border border-default">
+              {([
+                ["Sessions left", sessionsOf(viewing)],
+                ["Sit-ins", visitsOf(viewing).length],
+                ["Points", viewing.points ?? 0],
+              ] as const).map(([k, val], i) => (
+                <div key={k} className={`px-3 py-2.5 ${i ? "border-l border-default" : ""}`}>
+                  <p className={`${heading} m-0 text-[18px] font-semibold tabular-nums`}>{val}</p>
+                  <p className="m-0 text-[11px] text-tertiary">{k}</p>
+                </div>
+              ))}
+            </div>
+            {sessionsOf(viewing) === 0 ? (
+              <Notice tone="error">No sessions left, so they can't start a sit-in until sessions are reset.</Notice>
+            ) : sessionsOf(viewing) <= 5 && (
+              <p className="m-0 flex items-center gap-2 rounded-lg bg-[var(--goldPale)] px-3 py-2 text-[12.5px] font-semibold text-[var(--goldInk)]">
+                <i className="bi bi-hourglass-split" />Only {sessionsOf(viewing)} {sessionsOf(viewing) === 1 ? "session" : "sessions"} left.
+              </p>
+            )}
+
+            <div>
+              <p className="m-0 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-tertiary">Recent sit-ins</p>
+              {recentVisits.length ? (
+                <ul className="list-none m-0 p-0 rounded-lg border border-default">
+                  {recentVisits.slice(0, 5).map(r => (
+                    <li key={r.sit_in_id} className="flex items-center justify-between gap-3 px-3 py-2 border-b last:border-0 border-default">
+                      <span className="min-w-0 leading-tight">
+                        <span className="block font-semibold truncate">{r.purpose}</span>
+                        <span className="block text-[11.5px] text-tertiary">{labName(r.lab_room)}{r.pc_num ? ` · PC ${r.pc_num}` : ""}</span>
+                      </span>
+                      <span className="text-right leading-tight shrink-0">
+                        <span className="block tabular-nums">{fmtDate(r.created_at)}</span>
+                        <span className="block text-[11.5px] text-tertiary">{r.status === "Active" ? "In lab now" : fmtTime(r.created_at)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="m-0 text-tertiary">No sit-ins yet.</p>}
+              {recentVisits.length > 5 && <p className="m-0 mt-1.5 text-[11.5px] text-tertiary">+{recentVisits.length - 5} older on the Sit-In Records page</p>}
+            </div>
+          </div>
         )}
       </Modal>
 
