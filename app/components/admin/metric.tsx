@@ -31,7 +31,7 @@ export function CornerLink({ to, label }: { to: string; label: string }) {
 }
 
 export function Metric({ to, icon, chip, title, value, delta, spark }: {
-  to?: string; icon: string; chip: keyof typeof CHIPS; title: string; value: string; delta: ReactNode; spark?: ReactNode;
+  to?: string; icon: string; chip: keyof typeof CHIPS; title: string; value: ReactNode; delta: ReactNode; spark?: ReactNode;
 }) {
   return (
     <section className="bg-card border border-default rounded-xl p-3.5 lg:p-[18px] min-w-0">

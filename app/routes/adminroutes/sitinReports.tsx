@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { BarList, ColumnChart, Legend, LineSpark, OTHER, SERIES, SegmentedBar, type Bucket } from "~/components/admin/charts";
-import { CornerLink, FilterChip, Metric, change } from "~/components/admin/metric";
-import { ExportButtons, downloadFile, filterQuery, useLabs } from "~/components/admin/reportFilters";
-import { AdminPage, Badge, Card, Empty, Notice, SelectField, fmtDate, fmtTime, heading, inputCls, labName, parseDate, table } from "~/components/admin/ui";
+import { CornerLink, Metric, change } from "~/components/admin/metric";
+import { DAY, ExportButtons, PeriodBar, downloadFile, filterQuery, startOfDay, useReportPeriod } from "~/components/admin/reportFilters";
+import { AdminPage, Badge, Card, Empty, Notice, fmtDate, fmtTime, heading, labName, parseDate, table } from "~/components/admin/ui";
 import SERVER from "../../config";
 
 export function meta() {
@@ -23,12 +23,6 @@ type Rec = {
   course?: string;
 };
 
-type Range = "7" | "30" | "month" | "all" | "custom";
-
-const DAY = 86_400_000;
-
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? "a" : "p"}`;
 function fmtMinutes(m: number) {
@@ -60,19 +54,10 @@ export default function Reports() {
   const [records, setRecords] = useState<Rec[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [today, setToday] = useState<Date | null>(null);
-
-  const [range, setRange] = useState<Range>("30");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [lab, setLab] = useState("");
-  const labs = useLabs();
-
   const [pdfOrientation, setPdfOrientation] = useState("landscape");
   const [downloading, setDownloading] = useState<"csv" | "pdf" | null>(null);
 
   useEffect(() => {
-    setToday(startOfDay(new Date()));
     fetch(`${SERVER}/api/getsitinrecords`, { credentials: "include" })
       .then(res => res.json())
       .then(d => setRecords(Array.isArray(d.records) ? d.records : []))
@@ -83,28 +68,11 @@ export default function Reports() {
   /* ───── period ───── */
   const day = (r: Rec) => startOfDay(parseDate(r.created_at));
   const earliest = records.reduce<Date | null>((m, r) => { const d = day(r); return !m || d < m ? d : m; }, null);
-  let start: Date | null = null, end: Date | null = today;
-  if (today) {
-    if (range === "7") start = new Date(today.getTime() - 6 * DAY);
-    else if (range === "30") start = new Date(today.getTime() - 29 * DAY);
-    else if (range === "month") start = new Date(today.getFullYear(), today.getMonth(), 1);
-    else if (range === "all") start = earliest ?? today;
-    else {
-      start = from ? new Date(from + "T00:00:00") : earliest ?? today;
-      end = to ? new Date(to + "T00:00:00") : today;
-    }
-  }
-  const days = start && end ? Math.max(1, Math.round((end.getTime() - start.getTime()) / DAY) + 1) : 0;
-  const prevStart = start ? new Date(start.getTime() - days * DAY) : null;
-
-  const labRoom = labs.find(l => String(l.lab_id) === lab)?.lab_room;
-  const inLab = (r: Rec) => !lab || String(r.lab_room) === String(labRoom);
-  const between = (r: Rec, a: Date | null, b: Date | null) => { const d = day(r); return !!a && !!b && d >= a && d <= b; };
-  const rows = records.filter(r => inLab(r) && between(r, start, end));
-  const prevEnd = start ? new Date(start.getTime() - DAY) : null;
-  const prevRows = records.filter(r => inLab(r) && between(r, prevStart, prevEnd));
-  const comparable = range !== "all";
-  const against = range === "month" ? "vs last month" : `vs prior ${days}d`;
+  const period = useReportPeriod(earliest);
+  const { start, end, days, prevStart, prevEnd, comparable, against } = period;
+  const between = (r: Rec, a: Date | null, b: Date | null) => period.within(parseDate(r.created_at), a, b);
+  const rows = records.filter(r => period.inLab(r.lab_room) && between(r, start, end));
+  const prevRows = records.filter(r => period.inLab(r.lab_room) && between(r, prevStart, prevEnd));
 
   /* ───── metrics ───── */
   const students = new Set(rows.map(r => String(r.id_num))).size;
@@ -166,7 +134,7 @@ export default function Reports() {
   async function exportReport(kind: "csv" | "pdf") {
     setDownloading(kind);
     setError(null);
-    const query = filterQuery({ start: start && range !== "all" ? ymd(start) : "", end: end && range !== "all" ? ymd(end) : "", lab });
+    const query = filterQuery(period.query());
     if (kind === "pdf") query.append("orientation", pdfOrientation);
     try {
       await downloadFile(`${SERVER}/api/reports/download/${kind}?${query}`, `sitin_report.${kind}`);
@@ -178,7 +146,6 @@ export default function Reports() {
   }
 
   const v = (n: number) => (loaded ? n.toLocaleString() : "—");
-  const periodText = start && end ? (range === "all" ? `All time · since ${fmtDate(ymd(start))}` : `${fmtDate(ymd(start))} – ${fmtDate(ymd(end))} · ${days} ${days === 1 ? "day" : "days"}`) : "";
   const recent = rows.slice(0, 8);
 
   return (
@@ -189,24 +156,7 @@ export default function Reports() {
     >
       {error && <Notice tone="error">{error}</Notice>}
 
-      {/* ───── period + lab ───── */}
-      <div className="flex flex-wrap items-center gap-2">
-        {([["7", "Last 7 days"], ["30", "Last 30 days"], ["month", "This month"], ["all", "All time"], ["custom", "Custom"]] as [Range, string][]).map(([k, l]) => (
-          <FilterChip key={k} label={l} active={range === k} onClick={() => setRange(k)} />
-        ))}
-        {range === "custom" && (
-          <span className="flex items-center gap-2 w-full sm:w-auto">
-            <input type="date" aria-label="From" className={`${inputCls} sm:!w-[150px] !h-[34px]`} value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} />
-            <span className="text-tertiary text-[12px]">to</span>
-            <input type="date" aria-label="To" className={`${inputCls} sm:!w-[150px] !h-[34px]`} value={to} min={from || undefined} onChange={e => setTo(e.target.value)} />
-          </span>
-        )}
-        <SelectField label="Laboratory" value={lab} onChange={setLab} className="w-full sm:w-[180px] sm:ml-auto">
-          <option value="">All laboratories</option>
-          {labs.map(l => <option key={l.lab_id} value={String(l.lab_id)}>{labName(l.lab_room)}</option>)}
-        </SelectField>
-      </div>
-      <p className="m-0 -mt-1.5 text-[12px] text-tertiary">{periodText}{lab && labRoom ? ` · ${labName(labRoom)}` : ""} · Exports use this period and lab.</p>
+      <PeriodBar period={period} />
 
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         <Metric

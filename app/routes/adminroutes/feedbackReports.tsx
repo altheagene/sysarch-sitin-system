@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { AdminPage, Card, CardHeader, Empty, Loading, StatCard, fmtDate, table, Notice, labName } from "~/components/admin/ui";
-import { ExportButtons, ReportFilters, downloadFile, filterQuery, useLabs, type ReportFilterValues } from "~/components/admin/reportFilters";
+import { BarList, ColumnChart, LineSpark, SegmentedBar, type Bucket } from "~/components/admin/charts";
+import { FilterChip, Metric, change } from "~/components/admin/metric";
+import { DAY, ExportButtons, PeriodBar, downloadFile, filterQuery, startOfDay, useReportPeriod, type ReportFilterValues } from "~/components/admin/reportFilters";
+import { AdminPage, Card, Empty, Notice, fmtDate, heading, labName, parseDate } from "~/components/admin/ui";
 import SERVER from "../../config";
 
 export function meta() {
@@ -20,66 +22,99 @@ type Feedback = {
   pc_num?: number;
 };
 
-type FeedbackStats = {
+type Summary = {
   total: number;
-  average: number;
+  average: number | null;
   distribution: Record<number, number>;
   sentiment: { positive: number; neutral: number; negative: number };
+  recent: Feedback[];
 };
 
-const EMPTY_STATS: FeedbackStats = { total: 0, average: 0, distribution: {}, sentiment: { positive: 0, neutral: 0, negative: 0 } };
+/* sit-in record: no rating here, but it has the comment and the dates for volume and response rate */
+type Rec = { sit_in_id: number; lab_room: string; status: string; created_at: string; ended_at?: string | null; feedback?: string | null };
 
-function Stars({ rating, size = "text-[0.85rem]" }: { rating: number; size?: string }) {
-  const r = Math.round(Number(rating || 0));
+const EMPTY: Summary = { total: 0, average: null, distribution: {}, sentiment: { positive: 0, neutral: 0, negative: 0 }, recent: [] };
+const SENTIMENT = { Positive: "var(--c2)", Neutral: "var(--cOther)", Negative: "#B4443A" };
+const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const hasComment = (r: { feedback?: string | null }) => !!r.feedback && r.feedback.trim() !== "";
+
+async function loadSummary(f: ReportFilterValues): Promise<Summary> {
+  const res = await fetch(`${SERVER}/api/feedback/reports?${filterQuery(f)}`, { credentials: "include" });
+  const d = await res.json();
+  if (!res.ok || d.success === false) throw new Error(d.message);
+  const distribution: Record<number, number> = {};
+  (Array.isArray(d.rating_distribution) ? d.rating_distribution : []).forEach((x: { rating: number; total: number }) => { distribution[x.rating] = x.total; });
+  return {
+    total: Number(d.total_feedback || 0),
+    average: d.average_rating == null ? null : Number(d.average_rating),
+    distribution,
+    sentiment: { positive: 0, neutral: 0, negative: 0, ...(d.sentiment || {}) },
+    recent: Array.isArray(d.recent_feedback) ? d.recent_feedback : [],
+  };
+}
+
+function Stars({ rating }: { rating: number }) {
+  const r = Math.round(rating);
   return (
-    <span className={`inline-flex gap-0.5 ${size}`} role="img" aria-label={`${r} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map(s => (
-        <i key={s} className={`bi ${s <= r ? "bi-star-fill text-[#E0A800] dark:text-[#F5C424]" : "bi-star text-tertiary"}`} aria-hidden />
-      ))}
+    <span className="inline-flex gap-0.5 text-[12px]" role="img" aria-label={`${r} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map(s => <i key={s} className={`bi ${s <= r ? "bi-star-fill text-[var(--c3)]" : "bi-star text-[var(--borderStrong)]"}`} aria-hidden />)}
     </span>
   );
 }
 
+function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>{title}</h2>
+      {subtitle && <p className="m-0 mt-0.5 text-[12px] text-tertiary">{subtitle}</p>}
+      <div className="mt-4">{children}</div>
+    </Card>
+  );
+}
+
 export default function FeedbackReports() {
-  const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
-  const [stats, setStats] = useState<FeedbackStats>(EMPTY_STATS);
-  const [filters, setFilters] = useState<ReportFilterValues>({ start: "", end: "", lab: "" });
+  const [records, setRecords] = useState<Rec[]>([]);
+  const [recordsLoaded, setRecordsLoaded] = useState(false);
+  const [cur, setCur] = useState<Summary>(EMPTY);
+  const [prev, setPrev] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [stars, setStars] = useState<"all" | "low" | number>("all");
   const [pdfOrientation, setPdfOrientation] = useState("portrait");
   const [downloading, setDownloading] = useState<"csv" | "pdf" | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const labs = useLabs();
 
-  async function fetchReports() {
+  useEffect(() => {
+    fetch(`${SERVER}/api/getsitinrecords`, { credentials: "include" })
+      .then(res => res.json())
+      .then(d => setRecords(Array.isArray(d.records) ? d.records : []))
+      .catch(() => setRecords([]))
+      .finally(() => setRecordsLoaded(true));
+  }, []);
+
+  const earliest = records.reduce<Date | null>((m, r) => { const d = startOfDay(parseDate(r.created_at)); return !m || d < m ? d : m; }, null);
+  const period = useReportPeriod(earliest);
+  const { start, end, days, prevStart, prevEnd, comparable, against } = period;
+
+  /* ratings come from the feedback summary, fetched for this period and the one before it */
+  const q = filterQuery(period.query()).toString();
+  const pq = comparable ? filterQuery(period.prevQuery()).toString() : "";
+  useEffect(() => {
+    if (!start) return;
+    let live = true;
     setLoading(true);
     setError(null);
-    try {
-      const res = await fetch(`${SERVER}/api/feedback/reports?${filterQuery(filters)}`, { credentials: "include" });
-      const data = await res.json();
-      setFeedbacks(Array.isArray(data.recent_feedback) ? data.recent_feedback : []);
-      const distribution: Record<number, number> = {};
-      (Array.isArray(data.rating_distribution) ? data.rating_distribution : []).forEach((d: { rating: number; total: number }) => {
-        distribution[d.rating] = d.total;
-      });
-      setStats({
-        total: Number(data.total_feedback || 0),
-        average: Number(data.average_rating || 0),
-        distribution,
-        sentiment: { positive: 0, neutral: 0, negative: 0, ...(data.sentiment || {}) },
-      });
-    } catch {
-      setError("Couldn't load feedback.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { fetchReports(); }, []);
+    Promise.all([loadSummary(period.query()), comparable ? loadSummary(period.prevQuery()) : Promise.resolve(null)])
+      .then(([c, p]) => { if (live) { setCur(c); setPrev(p); } })
+      .catch(() => live && setError("Couldn't load feedback."))
+      .finally(() => live && setLoading(false));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, pq, !!start]);
 
   async function exportReport(kind: "csv" | "pdf") {
     setDownloading(kind);
     setError(null);
-    const query = filterQuery(filters);
+    const query = filterQuery(period.query());
     if (kind === "pdf") query.append("orientation", pdfOrientation);
     try {
       await downloadFile(`${SERVER}/api/feedback/reports/download/${kind}?${query}`, `feedback_report.${kind}`);
@@ -90,129 +125,146 @@ export default function FeedbackReports() {
     }
   }
 
-  const rated = stats.sentiment.positive + stats.sentiment.neutral + stats.sentiment.negative;
-  const positivePct = rated ? Math.round((stats.sentiment.positive / rated) * 100) : 0;
-  const distMax = Math.max(1, ...Object.values(stats.distribution));
-  const filtered = !!(filters.start || filters.end || filters.lab);
-  const v = (x: string | number) => (loading ? "—" : x);
+  /* ───── from records: volume, response rate, labs ───── */
+  const inPeriod = (r: Rec, a: Date | null, b: Date | null) => period.inLab(r.lab_room) && period.within(parseDate(r.created_at), a, b);
+  const rows = records.filter(r => inPeriod(r, start, end));
+  const withComment = rows.filter(hasComment);
+  const finished = rows.filter(r => r.status !== "Active");
+  const responded = finished.filter(hasComment).length;
+  const responseRate = finished.length ? Math.round((responded / finished.length) * 100) : 0;
+  const prevFinished = records.filter(r => inPeriod(r, prevStart, prevEnd) && r.status !== "Active");
+  const prevRate = prevFinished.length ? Math.round((prevFinished.filter(hasComment).length / prevFinished.length) * 100) : null;
+
+  const weekly = days > 45;
+  const buckets: Bucket[] = start && end ? Array.from({ length: Math.ceil(days / (weekly ? 7 : 1)) }, (_, i) => {
+    const step = weekly ? 7 : 1;
+    const a = new Date(start.getTime() + i * step * DAY);
+    const b = new Date(Math.min(a.getTime() + (step - 1) * DAY, end.getTime()));
+    const n = withComment.filter(r => period.within(parseDate(r.created_at), a, b)).length;
+    return {
+      key: String(i),
+      label: short(a),
+      title: weekly ? `Week of ${short(a)}` : a.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+      segments: [{ key: "Feedback", value: n }],
+    };
+  }) : [];
+  const spark = buckets.slice(-12).map(b => b.segments[0].value);
+
+  const labCount: Record<string, number> = {};
+  withComment.forEach(r => { const k = labName(r.lab_room); labCount[k] = (labCount[k] ?? 0) + 1; });
+  const byLab = Object.entries(labCount).sort((a, b) => b[1] - a[1]);
+
+  /* ───── from the summary: ratings ───── */
+  const s = cur.sentiment;
+  const rated = s.positive + s.neutral + s.negative;
+  const positivePct = rated ? Math.round((s.positive / rated) * 100) : 0;
+  const prevRated = prev ? prev.sentiment.positive + prev.sentiment.neutral + prev.sentiment.negative : 0;
+  const avgDiff = cur.average != null && prev?.average != null && prevRated ? cur.average - prev.average : null;
+  const ratingRows: [string, number][] = [5, 4, 3, 2, 1].map(n => [`${n} star${n === 1 ? "" : "s"}`, Number(cur.distribution[n] || 0)]);
+  const sentimentRows: [string, number][] = [["Positive", s.positive], ["Neutral", s.neutral], ["Negative", s.negative]];
+
+  const shown = cur.recent.filter(f => stars === "all" || (stars === "low" ? (f.rating ?? 0) > 0 && (f.rating ?? 0) <= 2 : f.rating === stars));
+  const dash = (x: string) => (loading ? "—" : x);
 
   return (
     <AdminPage
       title="Feedback Reports"
-      subtitle="How students rate their lab sessions."
+      subtitle="How students rate their lab sessions, and what they say."
       actions={<ExportButtons onExport={exportReport} orientation={pdfOrientation} setOrientation={setPdfOrientation} busy={downloading} />}
     >
       {error && <Notice tone="error">{error}</Notice>}
 
-      <ReportFilters value={filters} onChange={setFilters} onApply={fetchReports} labs={labs} loading={loading} />
+      <PeriodBar period={period} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <StatCard tone="violet" icon="bi-chat-square-text" label="Feedback received" value={v(stats.total.toLocaleString())} />
-        <StatCard
-          tone="gold"
-          icon="bi-star"
-          label="Average rating"
-          value={v(rated ? stats.average.toFixed(1) : "—")}
-          note={!loading && rated ? `out of 5, from ${rated} rating${rated === 1 ? "" : "s"}` : undefined}
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <Metric
+          icon="bi-star" chip="gold" title="Average rating"
+          value={loading ? "—" : cur.average != null && rated ? <>{cur.average.toFixed(1)}<span className="text-[0.5em] font-medium text-tertiary"> / 5</span></> : "—"}
+          delta={loading ? null : avgDiff != null && Math.abs(avgDiff) >= 0.05
+            ? <span className={avgDiff > 0 ? "text-[#2F7A5B] dark:text-[#5FC79B]" : "text-[#B4443A] dark:text-[#E8877D]"}>{avgDiff > 0 ? "▲" : "▼"} {Math.abs(avgDiff).toFixed(1)} <span className="text-tertiary">{against}</span></span>
+            : <span className="text-tertiary">{rated ? `From ${rated.toLocaleString()} rating${rated === 1 ? "" : "s"}` : "No ratings in this period"}</span>}
         />
-        <StatCard
-          tone="green"
-          icon="bi-hand-thumbs-up"
-          label="Rated 4 stars or more"
-          value={v(rated ? `${positivePct}%` : "—")}
-          note={!loading && rated ? `${stats.sentiment.positive} of ${rated} ratings` : undefined}
+        <Metric
+          icon="bi-chat-square-text" chip="violet" title="Feedback received"
+          value={dash(cur.total.toLocaleString())}
+          delta={loading ? null : comparable && prev ? change(cur.total, prev.total, against) : <span className="text-tertiary">Comments left after a session</span>}
+          spark={<LineSpark values={spark} label={`Feedback per ${weekly ? "week" : "day"}, most recent ${spark.length}`} />}
+        />
+        <Metric
+          to="/sitinrecords" icon="bi-reply" chip="violet" title="Response rate"
+          value={recordsLoaded ? (finished.length ? `${responseRate}%` : "—") : "—"}
+          delta={recordsLoaded
+            ? (prevRate != null && finished.length && comparable && responseRate !== prevRate
+              ? <span className={responseRate > prevRate ? "text-[#2F7A5B] dark:text-[#5FC79B]" : "text-[#B4443A] dark:text-[#E8877D]"}>{responseRate > prevRate ? "▲" : "▼"} {Math.abs(responseRate - prevRate)} pts <span className="text-tertiary">{against}</span></span>
+              : <span className="text-tertiary">{responded} of {finished.length} finished sessions</span>)
+            : null}
+        />
+        <Metric
+          icon="bi-hand-thumbs-up" chip="green" title="Rated 4 or 5 stars"
+          value={dash(rated ? `${positivePct}%` : "—")}
+          delta={loading ? null : <span className="text-tertiary">{rated ? `${s.positive} of ${rated} ratings` : "No ratings in this period"}</span>}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-[18px]">
-        <Card className="lg:col-span-3">
-          <CardHeader title="Rating breakdown" subtitle="Number of sessions by star rating" className="mb-4" />
-          {loading ? <Loading /> : rated === 0 ? (
-            <Empty icon="bi-star" title="No ratings yet" text={filtered ? "Try a wider date range or another lab." : "Ratings appear once students rate a session."} />
-          ) : (
-            <ul className="list-none m-0 p-0 flex flex-col gap-3.5">
-              {[5, 4, 3, 2, 1].map(star => {
-                const count = Number(stats.distribution[star] || 0);
-                return (
-                  <li key={star} className="flex items-center gap-3 text-[13px]">
-                    <span className="w-14 shrink-0 font-medium tabular-nums">{star} star{star === 1 ? "" : "s"}</span>
-                    <div className="flex-1 h-2.5 rounded-full bg-[var(--surface)] overflow-hidden">
-                      <div className="h-full rounded-full bg-[#E0A800] dark:bg-[#F5C424]" style={{ width: `${(count / distMax) * 100}%` }} />
-                    </div>
-                    <span className="w-8 text-right font-semibold tabular-nums">{count}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader title="Sentiment" subtitle="Grouped by rating" className="mb-4" />
-          {loading ? <Loading /> : rated === 0 ? (
-            <Empty icon="bi-emoji-neutral" title="Nothing to group yet" />
-          ) : (
+      <div className="grid lg:grid-cols-2 gap-3.5 items-start">
+        <Panel title="Ratings" subtitle="Sessions by star rating">
+          {loading ? <p className="m-0 text-[13px] text-tertiary">Loading…</p> : rated ? (
             <>
-              <div className="flex h-3 rounded-full overflow-hidden bg-[var(--surface)]" aria-hidden>
-                <div className="bg-emerald-500" style={{ width: `${(stats.sentiment.positive / rated) * 100}%` }} />
-                <div className="bg-gray-300 dark:bg-gray-500" style={{ width: `${(stats.sentiment.neutral / rated) * 100}%` }} />
-                <div className="bg-red-400" style={{ width: `${(stats.sentiment.negative / rated) * 100}%` }} />
+              <BarList rows={ratingRows} total={rated} color="var(--c3)" />
+              <div className="mt-5 pt-4 border-t border-default">
+                <p className="m-0 mb-3 text-[12px] font-semibold text-secondary">Overall feeling <span className="font-normal text-tertiary">· positive is 4–5 stars, neutral 3, negative 1–2</span></p>
+                <SegmentedBar rows={sentimentRows} colors={SENTIMENT} total={rated} />
               </div>
-              <ul className="list-none m-0 mt-5 p-0 flex flex-col gap-3 text-[13px]">
-                {[
-                  ["Positive", "4–5 stars", stats.sentiment.positive, "bg-emerald-500"],
-                  ["Neutral", "3 stars", stats.sentiment.neutral, "bg-gray-300 dark:bg-gray-500"],
-                  ["Negative", "1–2 stars", stats.sentiment.negative, "bg-red-400"],
-                ].map(([label, hint, count, color]) => (
-                  <li key={label as string} className="flex items-center gap-3">
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${color}`} />
-                    <span className="flex-1">{label} <span className="text-secondary">· {hint}</span></span>
-                    <span className="font-semibold tabular-nums">{count}</span>
-                    <span className="w-11 text-right text-secondary tabular-nums">{Math.round((Number(count) / rated) * 100)}%</span>
-                  </li>
-                ))}
-              </ul>
             </>
-          )}
-        </Card>
+          ) : <p className="m-0 text-[13px] text-tertiary">No ratings in this period.</p>}
+        </Panel>
+
+        <div className="grid gap-3.5">
+          <Panel title={`Feedback per ${weekly ? "week" : "day"}`} subtitle="Sessions that ended with a comment">
+            {withComment.length || !recordsLoaded ? (
+              <ColumnChart buckets={buckets} colors={{ Feedback: "var(--c1)" }} height={170} unit={["comment", "comments"]} label={`Feedback per ${weekly ? "week" : "day"}`} />
+            ) : <p className="m-0 text-[13px] text-tertiary">No feedback in this period.</p>}
+          </Panel>
+          <Panel title="By lab" subtitle="Where the feedback came from">
+            {byLab.length ? <BarList rows={byLab} total={withComment.length} color="var(--c1)" /> : <p className="m-0 text-[13px] text-tertiary">No feedback in this period.</p>}
+          </Panel>
+        </div>
       </div>
 
+      {/* ───── comments ───── */}
       <Card padded={false}>
-        <div className="px-[18px] py-4">
-          <CardHeader title="Recent feedback" subtitle={loading ? "Loading…" : `Latest ${feedbacks.length} entr${feedbacks.length === 1 ? "y" : "ies"}`} />
-        </div>
-        {loading ? <Loading /> : feedbacks.length === 0 ? (
-          <Empty
-            icon={filtered ? "bi-search" : "bi-chat-square-text"}
-            title={filtered ? "No feedback matches these filters" : "No feedback yet"}
-            text={filtered ? "Try a wider date range or another lab." : "Feedback appears here once students respond after a session."}
-          />
-        ) : (
-          <div className={table.wrap}>
-            <table className={table.table}>
-              <thead>
-                <tr className={table.headRow}>
-                  {["Student", "Lab", "Rating", "Comment", "Date"].map(h => <th key={h} className={table.th}>{h}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {feedbacks.map(fb => (
-                  <tr key={fb.sit_in_id} className={table.row}>
-                    <td className={table.td}>
-                      <span className="block font-semibold whitespace-nowrap">{fb.first_name} {fb.last_name}</span>
-                      {fb.id_num && <span className="block text-[0.8rem] text-secondary tabular-nums">{fb.id_num}</span>}
-                    </td>
-                    <td className={`${table.td} whitespace-nowrap`}>{labName(fb.lab_room)}{fb.pc_num ? <span className="text-secondary"> · PC {fb.pc_num}</span> : null}</td>
-                    <td className={table.td}>{fb.rating ? <Stars rating={fb.rating} /> : <span className="text-secondary">Not rated</span>}</td>
-                    <td className={`${table.td} max-w-[360px]`}>
-                      {fb.feedback ? <span className="line-clamp-2">{fb.feedback}</span> : <span className="text-secondary">No comment</span>}
-                    </td>
-                    <td className={`${table.td} text-secondary whitespace-nowrap`}>{fmtDate(fb.ended_at || fb.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="flex flex-wrap items-start justify-between gap-3 px-[18px] pt-4 pb-3">
+          <div>
+            <h2 className={`${heading} m-0 text-[15.5px] font-semibold text-primary`}>What students said</h2>
+            <p className="m-0 mt-0.5 text-[12px] text-tertiary">{cur.recent.length < cur.total ? `The ${cur.recent.length} most recent of ${cur.total.toLocaleString()} comments. Export for the full list.` : "Every comment in this period"}</p>
           </div>
+          <div className="flex flex-wrap gap-1.5">
+            <FilterChip label="All" active={stars === "all"} onClick={() => setStars("all")} />
+            {[5, 4, 3].map(n => (
+              <FilterChip key={n} label={`${n}★`} count={cur.recent.filter(f => f.rating === n).length} active={stars === n} onClick={() => setStars(n)} />
+            ))}
+            <FilterChip label="1–2★" count={cur.recent.filter(f => (f.rating ?? 0) > 0 && (f.rating ?? 0) <= 2).length} active={stars === "low"} onClick={() => setStars("low")} />
+          </div>
+        </div>
+        {!shown.length ? (
+          <div className="border-t border-default">
+            <Empty icon="bi-chat-square-text" title={loading ? "Loading…" : cur.recent.length ? "No comments with this rating" : "No feedback in this period"} text={loading ? undefined : "Try another period, lab or rating."} />
+          </div>
+        ) : (
+          <ul className="list-none m-0 p-0">
+            {shown.map(f => (
+              <li key={f.sit_in_id} className="px-[18px] py-3.5 border-t border-default flex flex-col sm:flex-row sm:items-start gap-x-6 gap-y-1.5">
+                <div className="sm:w-[200px] shrink-0 leading-tight">
+                  <span className="block text-[13px] font-semibold text-primary truncate">{`${f.first_name ?? ""} ${f.last_name ?? ""}`.trim() || "Student"}</span>
+                  <span className="block mt-0.5 text-[11.5px] text-tertiary">{labName(f.lab_room)}{f.pc_num ? ` · PC ${f.pc_num}` : ""} · {fmtDate(f.ended_at || f.created_at)}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  {f.rating ? <Stars rating={f.rating} /> : <span className="text-[11.5px] text-tertiary">Not rated</span>}
+                  <p className="m-0 mt-1 text-[13px] text-secondary leading-relaxed whitespace-pre-wrap break-words">{f.feedback}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
     </AdminPage>

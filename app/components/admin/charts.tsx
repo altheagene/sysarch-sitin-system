@@ -134,7 +134,7 @@ export function BarList({ rows, total, color = "var(--c1)" }: { rows: [string, n
             <span className="shrink-0 tabular-nums text-secondary"><b className="font-semibold text-primary">{v.toLocaleString()}</b> · {total ? Math.round((v / total) * 100) : 0}%</span>
           </div>
           <div className="mt-1.5 h-2.5">
-            <div className="h-full rounded-r-[4px]" style={{ width: `${Math.max(1.5, (v / max) * 100)}%`, background: color }} />
+            {v > 0 && <div className="h-full rounded-r-[4px]" style={{ width: `${Math.max(1.5, (v / max) * 100)}%`, background: color }} />}
           </div>
         </li>
       ))}
