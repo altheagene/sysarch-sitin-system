@@ -15,7 +15,7 @@ export default function Side() {
         <p className="m-0 text-[0.8rem] font-semibold text-white/60">CCS Sit-In Monitoring System</p>
 
         <div>
-          <i className="bi bi-mortarboard-fill text-[#F5C424] text-[1.6rem] block mb-5" aria-hidden />
+          <i className="bi bi-mortarboard-fill text-[#DDB64E] text-[1.6rem] block mb-5" aria-hidden />
           <h2 className="font-['Plus_Jakarta_Sans',sans-serif] text-[1.9rem] xl:text-[2.2rem] font-semibold leading-[1.2] tracking-[-0.01em] text-white/95 m-0 max-w-[360px]">
             Learn, build and code in the CCS labs.
           </h2>
