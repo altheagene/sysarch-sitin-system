@@ -253,6 +253,13 @@ button:active{
   --gold: #F5C424;
   --goldPale: #FDF3D6;
   --goldInk: #8A5F00;
+  /* report chart series, in fixed order (checked for colour-blind separation) */
+  --c1: #6A50A7;
+  --c2: #2E9E74;
+  --c3: #C2972A;
+  --c4: #4C7CC4;
+  --cOther: #A9A5B6;
+  --grid: #ECEBF1;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -273,5 +280,11 @@ button:active{
   --gold: #F5C424;
   --goldPale: rgba(245, 196, 36, 0.12);
   --goldInk: #F5D46A;
+  --c1: #8E78C4;
+  --c2: #2A9670;
+  --c3: #B88E25;
+  --c4: #5B86C8;
+  --cOther: #5F5A75;
+  --grid: #251F3D;
 }
 .admin-theme .admin-scroll { scrollbar-width: thin; scrollbar-color: var(--borderStrong) transparent; }
