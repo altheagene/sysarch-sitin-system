@@ -1,3 +1,5 @@
+import AdminProfileMenu from "./adminProfileMenu";
+
 interface Props{
     openModal : () => void
 }
@@ -11,6 +13,9 @@ export default function AdminSearchBar({openModal} : Props){
                     onClick={openModal}
                     className="h-full w-full  border-[#D1D5DB]  border border-default rounded-[10px] pl-[2rem]"
                     placeholder="Search student"></input>
+            </div>
+            <div className="ml-auto">
+                <AdminProfileMenu compact />
             </div>
         </div>
         )

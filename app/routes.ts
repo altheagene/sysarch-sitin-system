@@ -36,5 +36,6 @@ export default [
     route("/labmanagement", "routes/adminroutes/labManagement.tsx"),
     route("/testimonials", "routes/adminroutes/testimonials.tsx"),
     route("/admin-announcements", "routes/adminroutes/announcements.tsx"),
+    route("/admin-settings", "routes/adminroutes/settings.tsx"),
   ]),
 ] satisfies RouteConfig;

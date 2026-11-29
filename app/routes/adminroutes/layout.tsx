@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import AdminNavbar from "~/components/adminNavbar";
 import { adminLoader } from "~/loaders/adminLoader";
@@ -29,6 +30,12 @@ const ACTIVE: Record<string, string> = {
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
+
+  // apply the saved theme (the switch lives in the profile menu)
+  useEffect(() => {
+    if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
+  }, []);
+
   return (
     <div className="flex h-dvh w-full">
       <AdminNavbar chosen={ACTIVE[pathname.toLowerCase()] ?? ""} />
