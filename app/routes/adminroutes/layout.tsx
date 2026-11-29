@@ -41,8 +41,14 @@ export default function AdminLayout() {
     // and collapse again whenever the window narrows to phone width
     const phone = window.matchMedia("(max-width: 767px)");
     const onChange = (e: MediaQueryListEvent) => { if (e.matches) setCollapsed(true); };
+    // the Settings page can change the saved choice; apply it right away on wider screens
+    const onPref = (e: Event) => { if (!phone.matches) setCollapsed((e as CustomEvent<boolean>).detail); };
+    window.addEventListener("adminsidebar", onPref);
     phone.addEventListener("change", onChange);
-    return () => phone.removeEventListener("change", onChange);
+    return () => {
+      phone.removeEventListener("change", onChange);
+      window.removeEventListener("adminsidebar", onPref);
+    };
   }, []);
 
   function toggleSidebar() {
