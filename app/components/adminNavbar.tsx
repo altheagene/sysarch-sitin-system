@@ -55,12 +55,10 @@ export function AdminTopbar({ collapsed, onToggle }: { collapsed: boolean; onTog
           <img src="/images/ccs_logo.png" alt="" className="h-[34px] w-[34px] object-contain shrink-0" />
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-[13.5px] font-extrabold tracking-[0.2px] text-primary">CCS Sit-In</span>
-            <span className="block truncate text-[10.5px] text-tertiary">Laboratory Control Center</span>
+            <span className="block truncate text-[10.5px] text-tertiary">College of Computer Studies</span>
           </span>
         </Link>
-        <span className="hidden sm:inline-block ml-2.5 shrink-0 rounded-full border border-[var(--gold)] bg-[var(--goldPale)] px-[7px] py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[var(--accentDeep)] dark:text-[var(--goldInk)]">
-          Admin
-        </span>
+        <span className="hidden sm:block ml-4 pl-4 border-l border-default text-[13px] font-semibold text-secondary">Admin</span>
       </div>
 
       <AdminProfileMenu />
